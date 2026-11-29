@@ -10942,6 +10942,50 @@ export type Database = {
           },
         ]
       }
+      hc_pilot_claim_postings: {
+        Row: {
+          amount_cents: number
+          claim_id: string
+          clinic_id: string
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          line_index: number | null
+          note: string | null
+        }
+        Insert: {
+          amount_cents: number
+          claim_id: string
+          clinic_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind: string
+          line_index?: number | null
+          note?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          claim_id?: string
+          clinic_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          line_index?: number | null
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_claim_postings_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_claims"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hc_pilot_claims: {
         Row: {
           clinic_id: string
