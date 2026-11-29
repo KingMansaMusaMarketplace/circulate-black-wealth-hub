@@ -11080,6 +11080,59 @@ export type Database = {
           },
         ]
       }
+      hc_pilot_eligibility_checks: {
+        Row: {
+          clinic_id: string
+          copay_cents: number | null
+          created_at: string
+          created_by: string
+          deductible_left_cents: number | null
+          id: string
+          method: string
+          note: string | null
+          patient_id: string
+          payer_name: string
+          plan_active: boolean
+          reference: string | null
+        }
+        Insert: {
+          clinic_id: string
+          copay_cents?: number | null
+          created_at?: string
+          created_by?: string
+          deductible_left_cents?: number | null
+          id?: string
+          method: string
+          note?: string | null
+          patient_id: string
+          payer_name: string
+          plan_active: boolean
+          reference?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          copay_cents?: number | null
+          created_at?: string
+          created_by?: string
+          deductible_left_cents?: number | null
+          id?: string
+          method?: string
+          note?: string | null
+          patient_id?: string
+          payer_name?: string
+          plan_active?: boolean
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_eligibility_checks_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hc_pilot_glass_breaks: {
         Row: {
           clinic_id: string
@@ -11578,6 +11631,68 @@ export type Database = {
             columns: ["renewed_from"]
             isOneToOne: false
             referencedRelation: "hc_pilot_prescriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hc_pilot_prior_auths: {
+        Row: {
+          auth_number: string | null
+          clinic_id: string
+          code: string | null
+          created_at: string
+          created_by: string
+          id: string
+          needed_by: string | null
+          note: string | null
+          patient_id: string
+          payer_name: string
+          service: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+          valid_through: string | null
+        }
+        Insert: {
+          auth_number?: string | null
+          clinic_id: string
+          code?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          needed_by?: string | null
+          note?: string | null
+          patient_id: string
+          payer_name: string
+          service: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          valid_through?: string | null
+        }
+        Update: {
+          auth_number?: string | null
+          clinic_id?: string
+          code?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          needed_by?: string | null
+          note?: string | null
+          patient_id?: string
+          payer_name?: string
+          service?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          valid_through?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_prior_auths_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
             referencedColumns: ["id"]
           },
         ]
@@ -30965,6 +31080,11 @@ export type Database = {
         Returns: number
       }
       hc_pilot_portal_revoke: { Args: { _link: string }; Returns: boolean }
+      hc_pilot_rcm_patient_ok: {
+        Args: { _clinic: string; _patient: string }
+        Returns: boolean
+      }
+      hc_pilot_rcm_text_ok: { Args: { t: string[] }; Returns: boolean }
       hc_pilot_reset: { Args: { _clinic: string }; Returns: number }
       hc_pilot_seed_samples: { Args: { _clinic: string }; Returns: number }
       hc_pilot_video_end: { Args: { _room: string }; Returns: undefined }

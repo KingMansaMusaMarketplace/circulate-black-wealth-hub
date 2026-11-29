@@ -8,6 +8,7 @@ import { formatCents } from '@/lib/clinical/practice-billing';
 import {
   DENIAL_NEXT_STEP, RCM_NOTICE, agingSummary, classifyDenial, denialCarc, denialLabel, draftAppealLetter, prebillScrub, scrubBlocks,
 } from '@/lib/clinical/rcm';
+import { filingAlerts } from '@/lib/clinical/rcm-front';
 import type { Row } from './hc';
 
 type Props = { claims: Row[]; visits: Row[]; patientName: (patientId: string) => string; clinicName?: string; onOpen: (id: string) => void };
@@ -16,6 +17,8 @@ type Props = { claims: Row[]; visits: Row[]; patientName: (patientId: string) =>
 export default function PilotRevenueDesk({ claims, visits, patientName, clinicName, onOpen }: Props) {
   const [letterFor, setLetterFor] = useState<string | null>(null);
   const aging = useMemo(() => agingSummary(claims as never[], new Date()), [claims]);
+  const deadlines = useMemo(() => filingAlerts(claims as never[], new Date()), [claims]);
+  const claimById = useMemo(() => new Map(claims.map((c) => [c.id, c])), [claims]);
   const denied = claims.filter((c) => c.status === 'practice_denied');
   const visitByNote = useMemo(() => new Map(visits.map((v) => [v.note_id, v])), [visits]);
   const letterClaim = denied.find((c) => c.id === letterFor);
@@ -35,6 +38,15 @@ export default function PilotRevenueDesk({ claims, visits, patientName, clinicNa
             <div key={b.label} className="rounded-md border p-2"><div className="text-xs text-muted-foreground">{b.label}</div>
               <div className="font-semibold">{formatCents(b.cents)}</div><div className="text-xs text-muted-foreground">{b.count} claim{b.count === 1 ? '' : 's'}</div></div>
           ))}</div>
+        </section>
+        <section aria-label="Filing deadlines" className="space-y-2">
+          <h3 className="text-sm font-medium">Filing deadlines</h3>
+          {deadlines.length === 0 ? <p className="text-sm text-muted-foreground">No unsent claims near the insurer’s filing deadline.</p>
+            : deadlines.map((d) => { const c = claimById.get(d.id)!; return (
+              <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 p-2 text-sm">
+                <span><b>{patientName(c.patient_id)}</b> · {c.service_date} · {c.payer_name} — {d.daysLeft < 0 ? `${-d.daysLeft} day(s) past` : `${d.daysLeft} day(s) left on`} the typical {d.limit}-day limit</span>
+                <Button size="sm" variant="outline" onClick={() => onOpen(d.id)}>Open claim</Button></div>); })}
+          <p className="text-xs text-muted-foreground">Typical limits: Medicare 365 days, Medicaid 180, others 90. Your insurer contracts set the real limit.</p>
         </section>
         <section aria-label="Denial work queue" className="space-y-2">
           <h3 className="text-sm font-medium">Denial work queue</h3>
