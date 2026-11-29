@@ -40,6 +40,7 @@ const individual = (b: Benefit) => !b.coverageLevelCode || b.coverageLevelCode =
 /** Turns a Stedi eligibility answer into the few facts a front desk needs. Never returns names or member numbers. */
 // deno-lint-ignore no-explicit-any
 export function summarizeEligibility(r: any) {
+  if (Array.isArray(r?.plans)) return summarizePlans(r);
   const benefits: Benefit[] = Array.isArray(r?.benefitsInformation) ? r.benefitsInformation : [];
   const plans: Benefit[] = Array.isArray(r?.planStatus) ? r.planStatus : [];
   const codes = new Set([...plans.map((p) => p.statusCode), ...benefits.map((b) => b.code)]);
@@ -59,6 +60,36 @@ export function summarizeEligibility(r: any) {
     deductible: deductible ? money(deductible.benefitAmount) : null,
     deductibleLeft: deductibleLeft ? money(deductibleLeft.benefitAmount) : null,
     outOfPocketMax: oop ? money(oop.benefitAmount) : null,
+    errors,
+  };
+}
+
+// Stedi's 2026-06-01 answer groups benefits under plans[].benefits by kind.
+// deno-lint-ignore no-explicit-any
+function summarizePlans(r: any) {
+  const b: Benefit = r.plans[0]?.benefits ?? {};
+  const list = (k: string): Benefit[] => (Array.isArray(b[k]) ? b[k] : []);
+  const inNet = (x: Benefit) => x.network?.indicator !== 'OUT_OF_NETWORK';
+  const ind = (x: Benefit) => !x.coverageLevel || ['INDIVIDUAL', 'EMPLOYEE_ONLY'].includes(x.coverageLevel);
+  const find = (k: string, field: string, period?: string) => {
+    const ok = list(k).filter((x) => inNet(x) && ind(x) && money(x[field]) !== null && (!period || x.timePeriod === period));
+    return ok.find((x) => x.service?.value === '98') ?? ok.find((x) => x.service?.value === '30') ?? ok[0];
+  };
+  const statuses = list('statuses');
+  const active = statuses.some((x) => x.status === 'ACTIVE_COVERAGE') ? true : statuses.some((x) => /INACTIVE/.test(String(x.status))) ? false : null;
+  const planName = statuses.find((x) => x.planCoverageDescription)?.planCoverageDescription ?? null;
+  const copay = find('coPayment', 'amount'), coins = find('coInsurance', 'percent');
+  const ded = find('deductible', 'amount', 'CONTRACT') ?? find('deductible', 'amount');
+  const dedLeft = find('deductible', 'amount', 'REMAINING');
+  const oop = find('outOfPocket', 'amount', 'CONTRACT') ?? find('outOfPocket', 'amount');
+  const errors = (Array.isArray(r?.errors) ? r.errors : []).map((e: Benefit) => String(e.description ?? e.code ?? 'error')).slice(0, 3);
+  return {
+    active, planName: planName ? String(planName).slice(0, 120) : null,
+    copay: copay ? money(copay.amount) : null,
+    coinsurancePercent: coins ? Math.round(Number(coins.percent) * 100) : null,
+    deductible: ded ? money(ded.amount) : null,
+    deductibleLeft: dedLeft ? money(dedLeft.amount) : null,
+    outOfPocketMax: oop ? money(oop.amount) : null,
     errors,
   };
 }
