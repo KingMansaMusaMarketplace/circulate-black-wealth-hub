@@ -6,12 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { dollarsToCents, formatCents, type ClaimLine } from '@/lib/clinical/practice-billing';
-import { POSTING_KINDS, POSTING_LABELS, postingSummary, validatePosting, type PostingKind } from '@/lib/clinical/rcm';
+import { POSTING_KINDS, POSTING_LABELS, patientStatement, postingSummary, validatePosting, type PostingKind } from '@/lib/clinical/rcm';
 import { db, Row, useRows } from './hc';
 import DataLoadErrors from './DataLoadErrors';
 
 /** Phase 3: record insurer payments, write-offs and patient share per claim (append-only, nothing sent). */
-export default function PilotPaymentPosting({ claim: c, clinicId }: { claim: Row; clinicId: string }) {
+export default function PilotPaymentPosting({ claim: c, clinicId, patientName = 'Test patient', clinicName }: { claim: Row; clinicId: string; patientName?: string; clinicName?: string }) {
+  const [showStatement, setShowStatement] = useState(false);
   const postings = useRows('hc_pilot_claim_postings', clinicId, { order: 'created_at', asc: true, eq: ['claim_id', c.id] });
   const total = Number(c.total_cents ?? 0);
   const s = useMemo(() => postingSummary(total, postings.rows as never[]), [total, postings.rows]);
@@ -42,6 +43,9 @@ export default function PilotPaymentPosting({ claim: c, clinicId }: { claim: Row
     } catch (e) { setError(e instanceof Error ? e.message : 'Entry could not be saved.'); }
     finally { busy.current = false; setSaving(false); }
   };
+
+  const statement = showStatement ? patientStatement({ clinicName, patientName, serviceDate: c.service_date, payer: c.payer_name, totalCents: total, postings: postings.rows as never[], today: new Date() }) : '';
+  const copyStatement = async () => { try { await navigator.clipboard.writeText(statement); toast.success('Statement copied'); } catch { toast.error('Could not copy — select the text instead.'); } };
 
   return (
     <section aria-label="Payment posting" className="space-y-3 rounded-md border p-3">
@@ -74,6 +78,16 @@ export default function PilotPaymentPosting({ claim: c, clinicId }: { claim: Row
         </div>
       ) : <p className="text-xs text-muted-foreground">Payments can be posted after the claim is marked sent.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {s.patientOwes > 0 && (
+        <div className="space-y-2">
+          <Button size="sm" variant="outline" onClick={() => setShowStatement((v) => !v)}>{showStatement ? 'Hide patient statement' : 'Patient statement'}</Button>
+          {showStatement && (<>
+            <pre aria-label="Patient statement" className="max-h-80 overflow-auto whitespace-pre-wrap rounded bg-muted p-3 text-xs">{statement}</pre>
+            <div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => void copyStatement()}>Copy statement</Button>
+              <span className="text-xs text-muted-foreground">Practice only — nothing is mailed, emailed or charged.</span></div>
+          </>)}
+        </div>
+      )}
     </section>
   );
 }

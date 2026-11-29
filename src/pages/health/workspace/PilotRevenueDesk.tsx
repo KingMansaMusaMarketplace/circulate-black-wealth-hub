@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCents } from '@/lib/clinical/practice-billing';
 import {
-  DENIAL_NEXT_STEP, RCM_NOTICE, agingSummary, billingReport, classifyDenial, denialCarc, denialLabel, draftAppealLetter, prebillScrub, scrubBlocks,
+  DENIAL_NEXT_STEP, RCM_NOTICE, agingSummary, appealTracker, billingReport, classifyDenial, denialCarc, denialLabel, draftAppealLetter, prebillScrub, scrubBlocks,
 } from '@/lib/clinical/rcm';
 import { filingAlerts } from '@/lib/clinical/rcm-front';
 import type { Row } from './hc';
@@ -17,6 +17,7 @@ type Props = { claims: Row[]; visits: Row[]; patientName: (patientId: string) =>
 export default function PilotRevenueDesk({ claims, visits, patientName, clinicName, onOpen }: Props) {
   const [letterFor, setLetterFor] = useState<string | null>(null);
   const aging = useMemo(() => agingSummary(claims as never[], new Date()), [claims]);
+  const appeals = useMemo(() => new Map(appealTracker(claims as never[], new Date()).map((a) => [a.id, a])), [claims]);
   const report = useMemo(() => billingReport(claims as never[]), [claims]);
   const deadlines = useMemo(() => filingAlerts(claims as never[], new Date()), [claims]);
   const claimById = useMemo(() => new Map(claims.map((c) => [c.id, c])), [claims]);
@@ -77,13 +78,15 @@ export default function PilotRevenueDesk({ claims, visits, patientName, clinicNa
               return (
                 <div key={c.id} className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm">
                   <div className="space-y-1"><div><b>{patientName(c.patient_id)}</b> · {c.service_date} · {c.payer_name} · {formatCents(c.total_cents)}</div>
-                    <div className="flex flex-wrap items-center gap-2"><Badge variant="destructive">{denialLabel(k)}</Badge><span className="text-xs text-muted-foreground">{denialCarc(k)} · “{c.denial_reason}”</span></div>
+                    <div className="flex flex-wrap items-center gap-2"><Badge variant="destructive">{denialLabel(k)}</Badge><span className="text-xs text-muted-foreground">{denialCarc(k)} · “{c.denial_reason}”</span>
+                      {(() => { const a = appeals.get(c.id); return a ? <Badge variant={a.level === 'ok' ? 'outline' : 'destructive'}>{a.daysLeft < 0 ? `Appeal window passed ${-a.daysLeft} day(s) ago` : `${a.daysLeft} day(s) left to appeal`}</Badge> : null; })()}</div>
                     <p className="text-xs">Next step: {DENIAL_NEXT_STEP[k]}</p></div>
                   <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => onOpen(c.id)}>Open claim</Button>
                     <Button size="sm" onClick={() => setLetterFor(letterFor === c.id ? null : c.id)}><FileText className="mr-1 h-4 w-4" />{letterFor === c.id ? 'Hide appeal' : 'Draft appeal letter'}</Button></div>
                 </div>
               );
             })}
+          {denied.length > 0 && <p className="text-xs text-muted-foreground">Typical appeal windows from the denial date: Medicare 120 days, Medicaid 90, others 180. Your insurer contracts set the real limit.</p>}
           {letterClaim && (
             <div className="space-y-2 rounded-md border border-mansagold/40 bg-mansagold/5 p-3">
               <p className="flex gap-2 text-xs text-muted-foreground"><AlertTriangle className="h-4 w-4 shrink-0 text-mansagold" />Draft only. It quotes the signed assessment word for word — the doctor reviews, edits and signs it. Nothing is sent.</p>

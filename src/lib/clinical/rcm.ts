@@ -170,3 +170,30 @@ export function billingReport(claims: ReportRow[]) {
     reasons: [...byReason.entries()].map(([key, count]) => ({ key, label: denialLabel(key), count })).sort((a, b) => b.count - a.count),
   };
 }
+
+// ---- Appeal tracking + patient statements (browser-only; nothing saved or sent) ----
+/** Typical first-level appeal windows: Medicare 120 days, Medicaid 90, others 180. Contracts set the real limit. */
+export function appealLimitDays(payer: string | null | undefined): number {
+  if (/medicare/i.test(payer ?? '')) return 120;
+  if (/medicaid/i.test(payer ?? '')) return 90;
+  return 180;
+}
+type DeniedRow = { id: string; status: string; payer_name?: string | null; closed_at?: string | null; updated_at?: string | null };
+/** Denied claims with days left to appeal (from the recorded denial date), most urgent first. */
+export function appealTracker(claims: DeniedRow[], now: Date) {
+  return claims.filter((c) => c.status === 'practice_denied' && (c.closed_at || c.updated_at)).map((c) => {
+    const limit = appealLimitDays(c.payer_name);
+    const since = Math.floor((now.getTime() - Date.parse((c.closed_at || c.updated_at)!)) / DAY);
+    const daysLeft = limit - since;
+    return { id: c.id, limit, daysLeft, level: daysLeft < 0 ? 'past' as const : daysLeft <= 14 ? 'urgent' as const : 'ok' as const };
+  }).sort((a, b) => a.daysLeft - b.daysLeft);
+}
+export const STATEMENT_STAMP = 'PRACTICE STATEMENT — TEST PATIENT, NOT A REAL BILL';
+export function patientStatement(a: { clinicName?: string; patientName: string; serviceDate: string; payer: string; totalCents: number; postings: Posting[]; today: Date }): string {
+  const s = postingSummary(a.totalCents, a.postings);
+  return [STATEMENT_STAMP, '', a.clinicName || 'Your clinic', `Statement date: ${a.today.toISOString().slice(0, 10)}`, '',
+    `Patient: ${a.patientName}`, `Visit date: ${a.serviceDate}`, `Insurance: ${a.payer}`, '',
+    `Charges: ${formatCents(a.totalCents)}`, `Insurance paid: ${formatCents(s.insurer)}`, `Insurance adjustment: ${formatCents(s.writeOff)}`,
+    `Your share (copay / deductible): ${formatCents(s.patientOwes)}`, `You paid: ${formatCents(s.patientPaid)}`, '',
+    `AMOUNT YOU OWE: ${formatCents(s.patientBalance)}`, '', 'Questions about this bill? Call the clinic front desk.'].join('\n');
+}

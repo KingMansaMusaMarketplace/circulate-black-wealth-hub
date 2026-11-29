@@ -24,3 +24,26 @@ describe('billing reports', () => {
     expect(billingReport([c('practice_submitted', 'Aetna', 100)]).cleanClaimRate).toBeNull();
   });
 });
+
+import { appealTracker, patientStatement, STATEMENT_STAMP } from '@/lib/clinical/rcm';
+describe('appeal tracking', () => {
+  it('counts days left from the denial date using typical payer windows', () => {
+    const now = new Date('2026-11-29T00:00:00Z');
+    const t = appealTracker([
+      { id: 'a', status: 'practice_denied', payer_name: 'Medicare', closed_at: '2026-08-01T00:00:00Z' },
+      { id: 'b', status: 'practice_denied', payer_name: 'Aetna', closed_at: '2026-11-19T00:00:00Z' },
+      { id: 'c', status: 'practice_paid', payer_name: 'Aetna', closed_at: '2026-11-19T00:00:00Z' },
+    ], now);
+    expect(t.map((x) => x.id)).toEqual(['a', 'b']);
+    expect(t[0]).toMatchObject({ limit: 120, daysLeft: 0, level: 'urgent' });
+    expect(t[1]).toMatchObject({ limit: 180, daysLeft: 170, level: 'ok' });
+  });
+});
+describe('patient statement', () => {
+  it('shows what the patient still owes and the practice stamp', () => {
+    const text = patientStatement({ patientName: 'Test Patient', serviceDate: '2026-11-01', payer: 'Aetna', totalCents: 20000, today: new Date('2026-11-29'),
+      postings: [{ kind: 'insurer_payment', amount_cents: 15000 }, { kind: 'patient_responsibility', amount_cents: 4000 }, { kind: 'patient_payment', amount_cents: 1500 }] });
+    expect(text.startsWith(STATEMENT_STAMP)).toBe(true);
+    expect(text).toContain('AMOUNT YOU OWE: $25.00');
+  });
+});

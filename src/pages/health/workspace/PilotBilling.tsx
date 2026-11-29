@@ -221,7 +221,7 @@ function ClaimEditor({ clinicId, claim: c, patient, clinicName, patientName, vis
 
           {draft && <PrebillChecks claim={{ payer_name: payer, member_id: member, diagnosis_codes: dxList, lines: built }} visit={visit} />}
           {c.status === 'practice_paid' && <p className="text-sm">Paid (practice): <b>{formatCents(c.paid_cents)}</b> of {formatCents(c.total_cents)}</p>}
-          {c.status !== 'void' && c.status !== 'draft' && c.status !== 'ready' && <PilotPaymentPosting claim={c} clinicId={clinicId} />}
+          {c.status !== 'void' && c.status !== 'draft' && c.status !== 'ready' && <PilotPaymentPosting claim={c} clinicId={clinicId} patientName={patientName} clinicName={clinicName} />}
           {c.denial_reason && <p className="text-sm text-destructive">Last denial: {c.denial_reason}</p>}
           {c.status === 'void' && c.void_reason && <p className="text-sm text-muted-foreground">Voided: {c.void_reason}</p>}
           {c.submitted_at && <p className="text-xs text-muted-foreground">Marked sent {format(new Date(c.submitted_at), 'MMM d, yyyy h:mm a')} — practice only, nothing was transmitted.</p>}
