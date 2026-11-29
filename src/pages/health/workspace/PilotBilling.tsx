@@ -14,6 +14,7 @@ import DataLoadErrors from './DataLoadErrors';
 import { usePilotPrivacy } from './PilotPrivacy';
 import ClaimHandoffPreview from './PilotClaimHandoff';
 import PilotFrontDesk from './PilotFrontDesk';
+import PilotStediSandbox from './PilotStediSandbox';
 import PilotPaymentPosting from './PilotPaymentPosting';
 import PilotRevenueDesk, { PrebillChecks } from './PilotRevenueDesk';
 import {
@@ -94,6 +95,7 @@ export default function PilotBilling({ clinicId, patients, perms, clinicName }: 
             ))}
         </CardContent>
       </Card>
+      <PilotStediSandbox />
       <PilotFrontDesk clinicId={clinicId} patients={patients} patientName={(id) => (patientById.get(id) ? name(patientById.get(id)!) : 'Test patient')} />
       <PilotRevenueDesk claims={claims.rows} visits={visits} clinicName={clinicName} onOpen={setOpenId}
         patientName={(id) => (patientById.get(id) ? name(patientById.get(id)!) : 'Test patient')} />

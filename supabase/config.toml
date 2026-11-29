@@ -10,6 +10,8 @@ project_id = "agoclnqfyinwjxdmjnns"
     verify_jwt = false
   [functions.health-athena-sandbox]
     verify_jwt = false
+  [functions.health-stedi-sandbox]
+    verify_jwt = false
   [functions.health-kayla-voice]
     verify_jwt = false
   [functions.admin-abandoned-checkouts]
