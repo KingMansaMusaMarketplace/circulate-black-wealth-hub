@@ -137,3 +137,36 @@ export function validatePosting(kind: PostingKind, cents: number | null, totalCe
   if (kind === 'patient_payment' && cents > s.patientBalance) return `That is more than the ${formatCents(s.patientBalance)} the patient owes.`;
   return null;
 }
+
+// ---- Billing reports (computed in the browser from practice claims; nothing saved) ----
+type ReportRow = { status: string; payer_name?: string | null; total_cents: number | null; paid_cents?: number | null; submitted_at?: string | null; closed_at?: string | null; denial_reason?: string | null };
+const DAY = 86_400_000;
+const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : null);
+/** Clean-claim rate = paid ÷ (paid + denied); collections = paid money ÷ charges sent; days to paid = sent → closed. */
+export function billingReport(claims: ReportRow[]) {
+  const sent = claims.filter((c) => ['practice_submitted', 'practice_paid', 'practice_denied'].includes(c.status));
+  const paid = sent.filter((c) => c.status === 'practice_paid');
+  const denied = sent.filter((c) => c.status === 'practice_denied');
+  const charges = sent.reduce((s, c) => s + Number(c.total_cents ?? 0), 0);
+  const collected = paid.reduce((s, c) => s + Number(c.paid_cents ?? 0), 0);
+  const days = paid.filter((c) => c.submitted_at && c.closed_at)
+    .map((c) => Math.max(0, Math.round((Date.parse(c.closed_at!) - Date.parse(c.submitted_at!)) / DAY)));
+  const byPayer = new Map<string, { payer: string; sent: number; paid: number; denied: number }>();
+  for (const c of sent) {
+    const p = (c.payer_name || 'Unknown').trim();
+    const r = byPayer.get(p) ?? { payer: p, sent: 0, paid: 0, denied: 0 };
+    r.sent++; if (c.status === 'practice_paid') r.paid++; if (c.status === 'practice_denied') r.denied++;
+    byPayer.set(p, r);
+  }
+  const byReason = new Map<DenialCategoryKey, number>();
+  for (const c of denied) { const k = classifyDenial(c.denial_reason); byReason.set(k, (byReason.get(k) ?? 0) + 1); }
+  return {
+    sentCount: sent.length, paidCount: paid.length, deniedCount: denied.length,
+    cleanClaimRate: pct(paid.length, paid.length + denied.length),
+    denialRate: pct(denied.length, paid.length + denied.length),
+    chargesCents: charges, collectedCents: collected, collectionRate: pct(collected, charges),
+    avgDaysToPaid: days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : null,
+    payers: [...byPayer.values()].map((r) => ({ ...r, denialRate: pct(r.denied, r.paid + r.denied) })).sort((a, b) => b.sent - a.sent),
+    reasons: [...byReason.entries()].map(([key, count]) => ({ key, label: denialLabel(key), count })).sort((a, b) => b.count - a.count),
+  };
+}

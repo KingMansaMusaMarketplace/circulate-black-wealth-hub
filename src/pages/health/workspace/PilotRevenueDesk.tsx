@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, FileText, Inbox, Timer } from 'lucide-react';
+import { AlertTriangle, BarChart3, CheckCircle2, Copy, FileText, Inbox, Timer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCents } from '@/lib/clinical/practice-billing';
 import {
-  DENIAL_NEXT_STEP, RCM_NOTICE, agingSummary, classifyDenial, denialCarc, denialLabel, draftAppealLetter, prebillScrub, scrubBlocks,
+  DENIAL_NEXT_STEP, RCM_NOTICE, agingSummary, billingReport, classifyDenial, denialCarc, denialLabel, draftAppealLetter, prebillScrub, scrubBlocks,
 } from '@/lib/clinical/rcm';
 import { filingAlerts } from '@/lib/clinical/rcm-front';
 import type { Row } from './hc';
@@ -17,6 +17,7 @@ type Props = { claims: Row[]; visits: Row[]; patientName: (patientId: string) =>
 export default function PilotRevenueDesk({ claims, visits, patientName, clinicName, onOpen }: Props) {
   const [letterFor, setLetterFor] = useState<string | null>(null);
   const aging = useMemo(() => agingSummary(claims as never[], new Date()), [claims]);
+  const report = useMemo(() => billingReport(claims as never[]), [claims]);
   const deadlines = useMemo(() => filingAlerts(claims as never[], new Date()), [claims]);
   const claimById = useMemo(() => new Map(claims.map((c) => [c.id, c])), [claims]);
   const denied = claims.filter((c) => c.status === 'practice_denied');
@@ -38,6 +39,26 @@ export default function PilotRevenueDesk({ claims, visits, patientName, clinicNa
             <div key={b.label} className="rounded-md border p-2"><div className="text-xs text-muted-foreground">{b.label}</div>
               <div className="font-semibold">{formatCents(b.cents)}</div><div className="text-xs text-muted-foreground">{b.count} claim{b.count === 1 ? '' : 's'}</div></div>
           ))}</div>
+        </section>
+        <section aria-label="Billing reports" className="space-y-2">
+          <h3 className="flex items-center gap-2 text-sm font-medium"><BarChart3 className="h-4 w-4" />Billing reports</h3>
+          {report.sentCount === 0 ? <p className="text-sm text-muted-foreground">No claims marked sent yet. Reports fill in as you record sent, paid and denied claims.</p> : (<>
+            <div className="grid gap-2 sm:grid-cols-4">{[
+              ['Clean-claim rate', report.cleanClaimRate == null ? '—' : `${report.cleanClaimRate}%`, `${report.paidCount} paid of ${report.paidCount + report.deniedCount} answered`],
+              ['Denial rate', report.denialRate == null ? '—' : `${report.denialRate}%`, `${report.deniedCount} denied`],
+              ['Collected vs charges', report.collectionRate == null ? '—' : `${report.collectionRate}%`, `${formatCents(report.collectedCents)} of ${formatCents(report.chargesCents)}`],
+              ['Average days to paid', report.avgDaysToPaid == null ? '—' : `${report.avgDaysToPaid}`, 'from marked sent to paid'],
+            ].map(([t, v, sub]) => (
+              <div key={t} className="rounded-md border p-2"><div className="text-xs text-muted-foreground">{t}</div><div className="font-semibold">{v}</div><div className="text-xs text-muted-foreground">{sub}</div></div>
+            ))}</div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-md border p-2 text-sm"><div className="mb-1 text-xs font-medium text-muted-foreground">By insurer</div>
+                {report.payers.map((p) => <div key={p.payer} className="flex justify-between"><span>{p.payer}</span><span className="text-muted-foreground">{p.sent} sent · {p.denialRate == null ? 'no answers yet' : `${p.denialRate}% denied`}</span></div>)}</div>
+              <div className="rounded-md border p-2 text-sm"><div className="mb-1 text-xs font-medium text-muted-foreground">Denials by reason</div>
+                {report.reasons.length === 0 ? <span className="text-muted-foreground">No denials</span> : report.reasons.map((r) => <div key={r.key} className="flex justify-between"><span>{r.label}</span><span className="text-muted-foreground">{r.count}</span></div>)}</div>
+            </div>
+            <p className="text-xs text-muted-foreground">Practice numbers from test-patient claims only — not real financial results.</p>
+          </>)}
         </section>
         <section aria-label="Filing deadlines" className="space-y-2">
           <h3 className="text-sm font-medium">Filing deadlines</h3>
