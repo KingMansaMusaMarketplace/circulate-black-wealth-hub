@@ -8,6 +8,8 @@ project_id = "agoclnqfyinwjxdmjnns"
 
   [functions.health-pilot-dictation]
     verify_jwt = false
+  [functions.health-athena-sandbox]
+    verify_jwt = false
   [functions.health-kayla-voice]
     verify_jwt = false
   [functions.admin-abandoned-checkouts]

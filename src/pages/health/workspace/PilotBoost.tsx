@@ -10,6 +10,7 @@ import {
 } from '@/lib/clinical/boost-smart';
 import { EGFR_NOTE } from '@/lib/clinical/fairness';
 import { RX_CHECKER_NOTICE } from '@/lib/clinical/prescriptions';
+import PilotAthenaSandbox from './PilotAthenaSandbox';
 
 type Chart = { source: string; name: string; birthDate: string | null; gender: string | null; conditions: string[]; medicines: string[]; allergies: string[]; creatinine: ReturnType<typeof latestCreatinine>; insights: BoostInsights };
 
@@ -89,6 +90,8 @@ export default function PilotBoost() {
           <p className="text-xs text-muted-foreground">Epic sign-in uses Epic’s published sandbox test logins (for example FHIR / EpicFhir11!). Only Epic’s Non-Production test ID is used; real hospitals need their own approval before go-live.</p>
         </CardContent>
       </Card>
+
+      <PilotAthenaSandbox onChart={(c) => { clearSmartSession(); setError(''); setStatus('idle'); setChart(c); }} />
 
       {chart && (
         <div className="grid gap-4 lg:grid-cols-2">
