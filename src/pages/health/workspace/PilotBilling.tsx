@@ -13,6 +13,7 @@ import { db, Row, useRows } from './hc';
 import DataLoadErrors from './DataLoadErrors';
 import { usePilotPrivacy } from './PilotPrivacy';
 import ClaimHandoffPreview from './PilotClaimHandoff';
+import PilotRevenueDesk, { PrebillChecks } from './PilotRevenueDesk';
 import {
   CLAIM_NOT_SENT_NOTICE, CLAIM_STATUS_LABELS, MAX_DX, MAX_LINES, claimTotalCents, dollarsToCents, formatCents, isClosedClaim, normalizeDx,
   summarizeClaims, validateClaimDraft, validateClaimReason, validatePaidAmount, type ClaimLine, type ClaimStatus,
@@ -91,6 +92,8 @@ export default function PilotBilling({ clinicId, patients, perms, clinicName }: 
             ))}
         </CardContent>
       </Card>
+      <PilotRevenueDesk claims={claims.rows} visits={visits} clinicName={clinicName} onOpen={setOpenId}
+        patientName={(id) => (patientById.get(id) ? name(patientById.get(id)!) : 'Test patient')} />
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Receipt className="h-4 w-4" />Practice claims</CardTitle></CardHeader>
         <CardContent>
@@ -213,6 +216,7 @@ function ClaimEditor({ claim: c, patient, clinicName, patientName, visit, onClos
             <p className="text-right text-lg font-semibold">Total: {formatCents(draft ? total : c.total_cents)}</p>
           </section>
 
+          {draft && <PrebillChecks claim={{ payer_name: payer, member_id: member, diagnosis_codes: dxList, lines: built }} visit={visit} />}
           {c.status === 'practice_paid' && <p className="text-sm">Paid (practice): <b>{formatCents(c.paid_cents)}</b> of {formatCents(c.total_cents)}</p>}
           {c.denial_reason && <p className="text-sm text-destructive">Last denial: {c.denial_reason}</p>}
           {c.status === 'void' && c.void_reason && <p className="text-sm text-muted-foreground">Voided: {c.void_reason}</p>}

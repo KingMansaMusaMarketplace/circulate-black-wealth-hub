@@ -1,0 +1,115 @@
+// 1325 Revenue Desk: native pre-billing checks, denial work queue, appeal-letter drafts and
+// accounts-receivable aging for pilot practice claims. Runs entirely in the browser on rows the
+// caller can already read: nothing is sent to an insurer, no codes are suggested, and appeal
+// letters only quote the signed note word for word. The doctor reviews, edits and signs any letter.
+import { claimTotalCents, formatCents, normalizeDx, type ClaimLine } from './practice-billing';
+
+export const RCM_NOTICE =
+  'Practice revenue desk. Checks and appeal letters are drafts built from your own saved claim and the doctor’s signed note — nothing is sent to an insurer, and 1325 never suggests codes. A licensed clinician reviews and signs every appeal.';
+export const APPEAL_STAMP = 'DRAFT — PRACTICE REHEARSAL, NOT SENT';
+
+export type ScrubLevel = 'block' | 'warn';
+export type ScrubFinding = { id: string; level: ScrubLevel; message: string };
+type ClaimLike = { payer_name?: string | null; member_id?: string | null; diagnosis_codes?: string[] | null; lines?: ClaimLine[] | null };
+type VisitLike = { assessment?: string | null; signer_email?: string | null } | null | undefined;
+
+/** Pre-billing scrub: problems insurers commonly deny for, found before the claim is marked ready. */
+export function prebillScrub(claim: ClaimLike, visit: VisitLike): ScrubFinding[] {
+  const out: ScrubFinding[] = [];
+  const dx = normalizeDx(claim.diagnosis_codes ?? []);
+  const lines = claim.lines ?? [];
+  const selfPay = /^self[\s-]?pay$/i.test((claim.payer_name ?? '').trim());
+  if (!visit) out.push({ id: 'no-signed-note', level: 'block', message: 'No signed visit note found for this claim.' });
+  else if ((visit.assessment ?? '').trim().length < 2) out.push({ id: 'no-assessment', level: 'block', message: 'The signed note has no assessment to support medical necessity.' });
+  if (dx.length === 0) out.push({ id: 'no-dx', level: 'block', message: 'Add at least one diagnosis code.' });
+  if (lines.length === 0) out.push({ id: 'no-lines', level: 'block', message: 'Add at least one charge line.' });
+  if (!selfPay && !(claim.member_id ?? '').trim()) out.push({ id: 'no-member', level: 'warn', message: 'Member ID is missing — a common reason for “missing information” denials.' });
+  lines.forEach((l, i) => {
+    if (!l.dx_pointers?.length) out.push({ id: `line-${i}-dx`, level: 'block', message: `Charge line ${i + 1} is not linked to a diagnosis.` });
+    if (l.charge_cents === 0) out.push({ id: `line-${i}-zero`, level: 'warn', message: `Charge line ${i + 1} has a $0 charge.` });
+  });
+  const seen = new Set<string>();
+  lines.forEach((l, i) => {
+    const key = `${l.code}|${l.modifier ?? ''}`;
+    if (seen.has(key)) out.push({ id: `line-${i}-dup`, level: 'warn', message: `Charge line ${i + 1} repeats an earlier code — duplicate lines are often denied.` });
+    seen.add(key);
+  });
+  const used = new Set(lines.flatMap((l) => l.dx_pointers ?? []));
+  dx.forEach((d, i) => { if (lines.length && !used.has(i + 1)) out.push({ id: `dx-${i}-unused`, level: 'warn', message: `Diagnosis ${d} is not linked to any charge line.` }); });
+  return out;
+}
+export const scrubBlocks = (f: ScrubFinding[]) => f.some((x) => x.level === 'block');
+
+/** Common insurer denial categories, keyed to standard claim adjustment reason codes (CARC). */
+export const DENIAL_CATEGORIES = [
+  { key: 'necessity', carc: 'CO-50', label: 'Medical necessity', words: /necess|not covered|co-?50\b/i, appealable: true },
+  { key: 'missing_info', carc: 'CO-16', label: 'Missing or invalid information', words: /missing|invalid|incomplete|member id|co-?16\b/i, appealable: false },
+  { key: 'prior_auth', carc: 'CO-197', label: 'Prior authorization', words: /prior auth|pre-?auth|authori[sz]ation|co-?197\b/i, appealable: true },
+  { key: 'coding', carc: 'CO-11 / CO-4', label: 'Coding or modifier', words: /modifier|diagnosis.*(inconsist|mismatch)|co-?(11|4)\b/i, appealable: false },
+  { key: 'duplicate', carc: 'CO-18', label: 'Duplicate claim', words: /duplicate|co-?18\b/i, appealable: false },
+  { key: 'timely', carc: 'CO-29', label: 'Filing deadline passed', words: /timely|late|deadline|co-?29\b/i, appealable: true },
+] as const;
+export type DenialCategoryKey = (typeof DENIAL_CATEGORIES)[number]['key'] | 'other';
+export const DENIAL_NEXT_STEP: Record<DenialCategoryKey, string> = {
+  necessity: 'Draft an appeal quoting the doctor’s signed assessment.',
+  missing_info: 'Fix the missing details and resend — no appeal needed.',
+  prior_auth: 'Check whether authorization was obtained; appeal with the visit details if it was.',
+  coding: 'Have the doctor or biller review the codes, then fix and resend.',
+  duplicate: 'Confirm the earlier claim was paid; void this one if so.',
+  timely: 'Appeal only with proof the claim was sent on time.',
+  other: 'Read the insurer’s reason and decide whether to fix or appeal.',
+};
+
+export function classifyDenial(reason: string | null | undefined): DenialCategoryKey {
+  const r = reason ?? '';
+  return DENIAL_CATEGORIES.find((c) => c.words.test(r))?.key ?? 'other';
+}
+export const denialLabel = (k: DenialCategoryKey) => DENIAL_CATEGORIES.find((c) => c.key === k)?.label ?? 'Other';
+export const denialCarc = (k: DenialCategoryKey) => DENIAL_CATEGORIES.find((c) => c.key === k)?.carc ?? '—';
+
+export const AGING_BUCKETS = ['0–30 days', '31–60 days', '61–90 days', '91–120 days', '120+ days'] as const;
+export function agingBucket(fromIso: string | null | undefined, now: Date): number {
+  if (!fromIso) return 0;
+  const days = Math.floor((now.getTime() - new Date(fromIso).getTime()) / 86_400_000);
+  if (days <= 30) return 0; if (days <= 60) return 1; if (days <= 90) return 2; if (days <= 120) return 3; return 4;
+}
+type AgingRow = { status: string; total_cents: number | null; submitted_at?: string | null; service_date?: string | null };
+/** Unpaid money (sent or denied, not void/paid) by age since it was marked sent (or the visit date). */
+export function agingSummary(claims: AgingRow[], now: Date) {
+  const cents = [0, 0, 0, 0, 0]; const counts = [0, 0, 0, 0, 0];
+  for (const c of claims) {
+    if (c.status !== 'practice_submitted' && c.status !== 'practice_denied') continue;
+    const b = agingBucket(c.submitted_at ?? c.service_date, now);
+    cents[b] += Number(c.total_cents ?? 0); counts[b] += 1;
+  }
+  return AGING_BUCKETS.map((label, i) => ({ label, cents: cents[i], count: counts[i] }));
+}
+
+export type AppealInput = {
+  claim: { service_date: string; payer_name: string; member_id?: string | null; diagnosis_codes?: string[] | null; lines?: ClaimLine[] | null; denial_reason?: string | null };
+  assessment: string | null | undefined; patientName: string; clinicName?: string | null; today: Date;
+};
+/** Appeal letter draft. Quotes the signed assessment verbatim; never adds clinical facts. */
+export function draftAppealLetter(a: AppealInput): string {
+  const cat = classifyDenial(a.claim.denial_reason);
+  const lines = a.claim.lines ?? [];
+  const dx = normalizeDx(a.claim.diagnosis_codes ?? []);
+  const assessment = (a.assessment ?? '').trim();
+  const services = lines.map((l, i) => `  ${i + 1}. ${l.code}${l.modifier ? `-${l.modifier}` : ''} × ${l.units} — ${formatCents(l.units * l.charge_cents)}`).join('\n') || '  (no charge lines recorded)';
+  return [
+    APPEAL_STAMP, '',
+    a.today.toISOString().slice(0, 10), '',
+    `To: ${a.claim.payer_name} — Appeals Department`,
+    `From: ${a.clinicName || 'The clinic'}`,
+    `Re: Request for reconsideration — ${a.patientName}, date of service ${a.claim.service_date}`,
+    `Member ID: ${a.claim.member_id || '[clinic to supply]'}`,
+    `Denial reason given: ${a.claim.denial_reason || '[not recorded]'} (${denialLabel(cat)}, ${denialCarc(cat)})`, '',
+    'To whom it may concern,', '',
+    `We respectfully ask you to reconsider the denial of the claim above. The services billed were:`, services,
+    `Total billed: ${formatCents(claimTotalCents(lines))}. Diagnosis codes: ${dx.join(', ') || '[none recorded]'}.`, '',
+    assessment ? 'The treating clinician’s signed assessment for this visit states, word for word:' : 'The signed note has no assessment recorded. [Clinician to add supporting documentation.]',
+    ...(assessment ? [`  “${assessment}”`] : []), '',
+    'Based on this documentation, the services were medically necessary for this patient. A copy of the signed visit note is enclosed.', '',
+    'Sincerely,', '', '[Treating clinician signature]', '[Name, credentials, NPI — clinic to supply]',
+  ].join('\n');
+}
