@@ -113,3 +113,27 @@ export function draftAppealLetter(a: AppealInput): string {
     'Sincerely,', '', '[Treating clinician signature]', '[Name, credentials, NPI — clinic to supply]',
   ].join('\n');
 }
+
+// ---- Phase 3: payment posting (mirrors hc_pilot_claim_postings_validate) ----
+export const POSTING_KINDS = ['insurer_payment', 'write_off', 'patient_responsibility', 'patient_payment'] as const;
+export type PostingKind = (typeof POSTING_KINDS)[number];
+export const POSTING_LABELS: Record<PostingKind, string> = {
+  insurer_payment: 'Insurer payment', write_off: 'Contract write-off', patient_responsibility: 'Patient owes (copay / deductible)', patient_payment: 'Patient payment',
+};
+type Posting = { kind: string; amount_cents: number | null };
+/** Balance math: insurer payments, write-offs and patient share settle the claim; patient payments settle the patient share. */
+export function postingSummary(totalCents: number, postings: Posting[]) {
+  const sum = (k: PostingKind) => postings.filter((p) => p.kind === k).reduce((t, p) => t + Number(p.amount_cents ?? 0), 0);
+  const insurer = sum('insurer_payment'); const writeOff = sum('write_off'); const patientOwes = sum('patient_responsibility'); const patientPaid = sum('patient_payment');
+  return { insurer, writeOff, patientOwes, patientPaid,
+    insurerBalance: Math.max(totalCents - insurer - writeOff - patientOwes, 0), patientBalance: Math.max(patientOwes - patientPaid, 0) };
+}
+export function validatePosting(kind: PostingKind, cents: number | null, totalCents: number, postings: Posting[], note: string): string | null {
+  if (cents === null || cents < 1 || cents > 10_000_000) return 'Amount must be between $0.01 and $100,000.';
+  if (note.trim().length > 200) return 'Note is too long (200 characters max).';
+  if (/\d{3}-\d{2}-\d{4}/.test(note)) return 'Social Security numbers are not allowed.';
+  const s = postingSummary(totalCents, postings);
+  if (kind !== 'patient_payment' && cents > s.insurerBalance) return `That is more than the ${formatCents(s.insurerBalance)} still open on the claim.`;
+  if (kind === 'patient_payment' && cents > s.patientBalance) return `That is more than the ${formatCents(s.patientBalance)} the patient owes.`;
+  return null;
+}

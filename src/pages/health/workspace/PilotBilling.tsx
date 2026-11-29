@@ -13,6 +13,7 @@ import { db, Row, useRows } from './hc';
 import DataLoadErrors from './DataLoadErrors';
 import { usePilotPrivacy } from './PilotPrivacy';
 import ClaimHandoffPreview from './PilotClaimHandoff';
+import PilotPaymentPosting from './PilotPaymentPosting';
 import PilotRevenueDesk, { PrebillChecks } from './PilotRevenueDesk';
 import {
   CLAIM_NOT_SENT_NOTICE, CLAIM_STATUS_LABELS, MAX_DX, MAX_LINES, claimTotalCents, dollarsToCents, formatCents, isClosedClaim, normalizeDx,
@@ -66,7 +67,7 @@ export default function PilotBilling({ clinicId, patients, perms, clinicName }: 
 
   if (open) {
     const visit = visits.find((v) => v.note_id === open.visit_note_id);
-    return <ClaimEditor claim={open} patient={patientById.get(open.patient_id) ?? null} clinicName={clinicName} patientName={patientById.get(open.patient_id) ? name(patientById.get(open.patient_id)!) : 'Test patient'} visit={visit}
+    return <ClaimEditor clinicId={clinicId} claim={open} patient={patientById.get(open.patient_id) ?? null} clinicName={clinicName} patientName={patientById.get(open.patient_id) ? name(patientById.get(open.patient_id)!) : 'Test patient'} visit={visit}
       onClose={() => setOpenId(null)} onChanged={async () => { await claims.reload(); await loadVisits(); }} />;
   }
 
@@ -125,7 +126,7 @@ const fromForm = (l: LineForm): ClaimLine => ({
   units: Number(l.units), charge_cents: dollarsToCents(l.charge) ?? -1, dx_pointers: [...l.dx].sort((a, b) => a - b),
 });
 
-function ClaimEditor({ claim: c, patient, clinicName, patientName, visit, onClose, onChanged }: { claim: Row; patient: Row | null; clinicName?: string; patientName: string; visit?: Row; onClose: () => void; onChanged: () => Promise<unknown> }) {
+function ClaimEditor({ clinicId, claim: c, patient, clinicName, patientName, visit, onClose, onChanged }: { clinicId: string; claim: Row; patient: Row | null; clinicName?: string; patientName: string; visit?: Row; onClose: () => void; onChanged: () => Promise<unknown> }) {
   const draft = c.status === 'draft';
   const [payer, setPayer] = useState<string>(c.payer_name ?? '');
   const [member, setMember] = useState<string>(c.member_id ?? '');
@@ -218,6 +219,7 @@ function ClaimEditor({ claim: c, patient, clinicName, patientName, visit, onClos
 
           {draft && <PrebillChecks claim={{ payer_name: payer, member_id: member, diagnosis_codes: dxList, lines: built }} visit={visit} />}
           {c.status === 'practice_paid' && <p className="text-sm">Paid (practice): <b>{formatCents(c.paid_cents)}</b> of {formatCents(c.total_cents)}</p>}
+          {c.status !== 'void' && c.status !== 'draft' && c.status !== 'ready' && <PilotPaymentPosting claim={c} clinicId={clinicId} />}
           {c.denial_reason && <p className="text-sm text-destructive">Last denial: {c.denial_reason}</p>}
           {c.status === 'void' && c.void_reason && <p className="text-sm text-muted-foreground">Voided: {c.void_reason}</p>}
           {c.submitted_at && <p className="text-xs text-muted-foreground">Marked sent {format(new Date(c.submitted_at), 'MMM d, yyyy h:mm a')} — practice only, nothing was transmitted.</p>}

@@ -58,3 +58,16 @@ describe('appeal letter', () => {
     expect(text).toContain('[clinic to supply]');
   });
 });
+
+import { postingSummary, validatePosting } from '@/lib/clinical/rcm';
+describe('payment posting', () => {
+  const posts = [{ kind: 'insurer_payment', amount_cents: 8000 }, { kind: 'write_off', amount_cents: 2500 }, { kind: 'patient_responsibility', amount_cents: 2000 }, { kind: 'patient_payment', amount_cents: 500 }];
+  it('settles the claim from insurer, write-off and patient share', () => {
+    expect(postingSummary(12500, posts)).toMatchObject({ insurerBalance: 0, patientBalance: 1500 });
+  });
+  it('refuses entries beyond what is still open', () => {
+    expect(validatePosting('insurer_payment', 1, 12500, posts, '')).not.toBeNull();
+    expect(validatePosting('patient_payment', 1500, 12500, posts, '')).toBeNull();
+    expect(validatePosting('patient_payment', 1501, 12500, posts, '')).not.toBeNull();
+  });
+});
