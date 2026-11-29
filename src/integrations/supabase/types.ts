@@ -29346,20 +29346,6 @@ export type Database = {
           price_per_night: number | null
           property_id: string | null
         }
-        Insert: {
-          created_at?: string | null
-          date?: string | null
-          id?: string | null
-          price_per_night?: number | null
-          property_id?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          date?: string | null
-          id?: string | null
-          price_per_night?: number | null
-          property_id?: string | null
-        }
         Relationships: [
           {
             foreignKeyName: "property_price_overrides_property_id_fkey"
