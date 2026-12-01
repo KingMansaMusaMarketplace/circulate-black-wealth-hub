@@ -16,7 +16,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === 'development' ? componentTagger() : null,
-    mcpPlugin(),
+    // Generates into a reference copy; supabase/functions/mcp/index.ts is project-owned (see its AGENTS.md).
+    mcpPlugin({ functionsDir: ".lovable/mcp-generated" }),
     // PWA plugin DISABLED - was causing stale cached assets ("old version" bug)
     // VitePWA removed to prevent service worker from serving outdated bundles
   ].filter(Boolean),

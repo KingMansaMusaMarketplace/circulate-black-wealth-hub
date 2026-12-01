@@ -1,2 +1,2 @@
 # MCP function
-- supabase/functions/mcp/index.ts is project-owned (generator banner removed) so hardening.ts can wrap it: trusted-origin CORS, nosniff and a 401 scope hint, which the SDK cannot configure. After MCP tool changes, regenerate by restoring the banner, then re-add the harden() wrapper; never set requiredScopes (Supabase tokens have no scopes).
+- supabase/functions/mcp/index.ts is project-owned (generator banner removed) so hardening.ts can wrap it: trusted-origin CORS, nosniff and a 401 scope hint, which the SDK cannot configure. The Vite plugin regenerates into .lovable/mcp-generated/mcp/index.ts; after MCP tool changes copy it over, keeping the harden() wrapper and no generator banner; never set requiredScopes (Supabase tokens have no scopes).
