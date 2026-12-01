@@ -25,7 +25,7 @@
 - Each Agentic AI Employee reads its own approved/rejected history via `agentLessons` in `_shared/kayla-agent-learning.ts`; team handoffs (max 2 per question) live only in `_shared/kayla-handoffs.ts` and are logged to `kayla_agent_handoffs`; per-employee test questions are `kayla_benchmark_cases.agent_name`. Keeps learning and teamwork in one place.
 - Non-Black-owned "Ally" listings use `businesses.listing_type='ally'` and, once approved, `listing_status='ally_live'` (forced by a trigger, with is_verified false); every main-directory query filters `live`, so allies can never leak in. Allies are read only through `get_ally_businesses` (public, anon + authenticated).
 - Listing approval reviewers coordinate through `listing_review_claims` (one claim per business, 10-minute expiry) and approve/reject updates filter on the current status; prevents two admins reviewing or approving the same listing.
-- The MCP edge function is deployed manually with the Supabase CLI using the project secret SB_DEPLOY_TOKEN (edge-functions-only, expires ~Jan 2027); GitHub Actions workflow deploy-mcp.yml is a backup needing repo secret SUPABASE_ACCESS_TOKEN. Lovable cannot deploy it to this user-managed Supabase project.
+- The MCP edge function is deployed manually with the Supabase CLI using the project secret SB_DEPLOY_TOKEN (edge-functions-only, expires ~Jan 2027); GitHub Actions workflow deploy-mcp.yml is a backup needing repo secret SUPABASE_ACCESS_TOKEN. Lovable cannot deploy it here.
 - Clinical `hc_*` data uses approved clinic membership, private `hc-sample-docs` storage and fixed fictional sources; client clinical writes stay blocked until healthcare clearance.
 - Subdirectories have their own AGENTS.md (clinical rules: src/pages/health/AGENTS.md); read them before changing files there.
 - /health/marketplace in both routers uses owner-approved health-access requests; no private screens, dossier, membership or checkout. Future subscription prices/totals share a tested catalog separate from preview fees and billing entitlements, so displayed prices never grant access.
@@ -48,3 +48,4 @@
 - Kayla safety (harm stages) and chat privacy (Memory Off, 18+) rules live in supabase/functions/_shared/AGENTS.md; read it before changing Kayla chat channels.
 - Claim RPCs set app.trusted_claim; businesses triggers honor it only for owner/claim fields.
 - In the bundled app (capacitor://), uploaded /__l5e media goes through assetUrl (or TapToPlayVideo/ClinicalVideo; public HTML pages rewrite it inline) and YouTube opens externally, since neither resolves inside the app; assetUrl-native.test.ts guards it.
+- MCP function hardening rules: supabase/functions/mcp/AGENTS.md.
