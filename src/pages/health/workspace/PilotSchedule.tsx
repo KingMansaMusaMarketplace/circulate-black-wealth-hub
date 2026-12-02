@@ -15,6 +15,7 @@ import {
   validateAmaReason, validateAppointment, validateCancelReason, type ApptStatus, type VisitType,
 } from '@/lib/clinical/scheduling';
 import { roleLabel, type PilotPermissions } from '@/lib/clinical/pilot-roles';
+import PilotAccessDesk from './PilotAccessDesk';
 
 const gold = 'bg-mansagold text-mansablue hover:bg-mansagold-dark';
 const dayKey = (d: Date) => format(d, 'yyyy-MM-dd');
@@ -34,9 +35,9 @@ export function useClinicTeam(clinicId: string) {
 }
 export const memberName = (m?: Row | null) => (m ? m.display_name || m.email || 'Team member' : 'Unknown');
 
-type Props = { clinicId: string; patients: Row[]; perms: PilotPermissions; onOpenPatient?: (id: string) => void };
+type Props = { clinicId: string; patients: Row[]; perms: PilotPermissions; onOpenPatient?: (id: string) => void; onPatientChanged?: () => Promise<unknown> };
 
-export default function PilotSchedule({ clinicId, patients, perms, onOpenPatient }: Props) {
+export default function PilotSchedule({ clinicId, patients, perms, onOpenPatient, onPatientChanged }: Props) {
   const { name } = usePilotPrivacy();
   const team = useClinicTeam(clinicId);
   const providers = team.filter((m) => ['owner', 'doctor', 'nurse'].includes(m.role));
@@ -118,6 +119,7 @@ export default function PilotSchedule({ clinicId, patients, perms, onOpenPatient
             ))}
         </CardContent>
       </Card>
+      {perms.bookAppointments && <PilotAccessDesk clinicId={clinicId} patients={patients} providers={providers} onChanged={async () => { await load(); await onPatientChanged?.(); }} />}
     </div>
   );
 }

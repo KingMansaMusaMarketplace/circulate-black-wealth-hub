@@ -44,8 +44,9 @@ import PilotBoost from './PilotBoost';
 import { ChartVideoCard } from './PilotVideoVisit';
 import { CareRemindersCard } from './PilotCareReminders';
 import { PortalInbox, PortalTeamPanel } from './PilotPortal';
+import PilotWorkQueue from './PilotWorkQueue';
 
-export type PilotView = 'dashboard' | 'patients' | 'schedule' | 'inbox' | 'billing' | 'boost' | 'chartlog' | 'activity' | 'golive';
+export type PilotView = 'dashboard' | 'patients' | 'work' | 'schedule' | 'inbox' | 'billing' | 'boost' | 'chartlog' | 'activity' | 'golive';
 type View = PilotView;
 type Props = { clinicId: string; isOwner?: boolean; userId?: string | null; role?: string | null; clinicName?: string; initialView?: PilotView };
 
@@ -90,6 +91,7 @@ function PilotPatientsInner({ clinicId, isOwner, userId = null, role = null, cli
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [view, setView] = useState<View>(initialView ?? 'dashboard');
+  const [billingFocus, setBillingFocus] = useState<{ patientId: string; claimId?: string } | null>(null);
   const [openTab, setOpenTab] = useState<string | undefined>(undefined);
   const openPatient = (id: string, tab?: string) => { setOpenTab(tab); setOpenId(id); };
   const [q, setQ] = useState('');
@@ -135,6 +137,7 @@ function PilotPatientsInner({ clinicId, isOwner, userId = null, role = null, cli
   const nav: { k: View; l: string; i: typeof Users; owner?: boolean; show?: boolean }[] = [
     { k: 'dashboard', l: 'Dashboard', i: LayoutDashboard },
     { k: 'patients', l: 'Test patients', i: Users },
+    { k: 'work', l: 'Work queue', i: ShieldCheck, show: perms.readChart || perms.workClaims },
     { k: 'schedule', l: 'Schedule', i: CalendarDays },
     { k: 'inbox', l: 'Portal inbox', i: Inbox, show: perms.portalTeam },
     { k: 'billing', l: 'Practice billing', i: Receipt, show: perms.workClaims },
@@ -149,7 +152,7 @@ function PilotPatientsInner({ clinicId, isOwner, userId = null, role = null, cli
       <TestOnlyNotice />
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Pilot Patients sections">
         {nav.filter((n) => (!n.owner || isOwner) && n.show !== false).map((n) => (
-          <Button key={n.k} role="tab" aria-selected={view === n.k} size="sm" variant={view === n.k ? 'default' : 'outline'} onClick={() => { setView(n.k); if (n.k !== 'patients' && isOwner) void audit.reload(); }}>
+          <Button key={n.k} role="tab" aria-selected={view === n.k} size="sm" variant={view === n.k ? 'default' : 'outline'} onClick={() => { setView(n.k); setBillingFocus(null); if (n.k !== 'patients' && isOwner) void audit.reload(); }}>
             <n.i className="mr-1 h-4 w-4" />{n.l}
           </Button>
         ))}
@@ -178,9 +181,10 @@ function PilotPatientsInner({ clinicId, isOwner, userId = null, role = null, cli
       )}
       {view === 'chartlog' && isOwner && <><DataLoadErrors sources={[audit]} /><PilotChartLog audit={audit.rows} patients={patients.rows} loading={audit.loading} /></>}
       {view === 'activity' && isOwner && <ActivityLog audit={audit} patients={patients.rows} />}
-      {view === 'schedule' && <PilotSchedule clinicId={clinicId} patients={patients.rows} perms={perms} onOpenPatient={(id) => openPatient(id)} />}
+      {view === 'work' && <PilotWorkQueue clinicId={clinicId} patients={patients.rows} role={myRole} userId={userId} onOpen={(id, kind, sourceId) => { if (kind === 'claim' || kind === 'billing_note') { setBillingFocus({ patientId: id, claimId: kind === 'claim' ? sourceId : undefined }); setView('billing'); } else openPatient(id, kind === 'note' ? 'notes' : kind === 'lab' ? 'results' : 'summary'); }} />}
+      {view === 'schedule' && <PilotSchedule clinicId={clinicId} patients={patients.rows} perms={perms} onOpenPatient={(id) => openPatient(id)} onPatientChanged={patients.reload} />}
       {view === 'inbox' && <PortalInbox clinicId={clinicId} patients={patients.rows} perms={perms} onOpenPatient={(id) => openPatient(id, 'portal')} />}
-      {view === 'billing' && <PilotBilling clinicId={clinicId} patients={patients.rows} perms={perms} clinicName={clinicName} />}
+      {view === 'billing' && <PilotBilling key={`billing:${billingFocus?.patientId ?? 'all'}:${billingFocus?.claimId ?? ''}`} clinicId={clinicId} patients={patients.rows} perms={perms} clinicName={clinicName} initialPatientId={billingFocus?.patientId} initialClaimId={billingFocus?.claimId} />}
       {view === 'boost' && perms.useBoost && <PilotBoost />}
       {view === 'golive' && <PilotGoLive clinicId={clinicId} onPatientSaved={async (id) => { await patients.reload(); setOpenId(id); }} />}
       {view === 'patients' && (

@@ -27,14 +27,15 @@ const gold = 'bg-mansagold text-mansablue hover:bg-mansagold-dark';
 const fmt = (d?: string | null) => (d ? format(parseISO(d), 'MMM d, yyyy') : '—');
 const statusVariant = (s: string) => (s === 'practice_denied' || s === 'void' ? 'destructive' : s === 'practice_paid' ? 'default' : s === 'draft' ? 'outline' : 'secondary') as 'destructive' | 'default' | 'outline' | 'secondary';
 
-type Props = { clinicId: string; patients: Row[]; perms: PilotPermissions; clinicName?: string };
+type Props = { clinicId: string; patients: Row[]; perms: PilotPermissions; clinicName?: string; initialPatientId?: string; initialClaimId?: string };
 
-export default function PilotBilling({ clinicId, patients, perms, clinicName }: Props) {
+export default function PilotBilling({ clinicId, patients, perms, clinicName, initialPatientId, initialClaimId }: Props) {
   const { name } = usePilotPrivacy();
   const claims = useRows('hc_pilot_claims', perms.workClaims ? clinicId : null, { order: 'service_date', asc: false });
   const [visits, setVisits] = useState<Row[]>([]);
   const [visitsError, setVisitsError] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialClaimId ?? null);
+  const [patientFilter, setPatientFilter] = useState(initialPatientId ?? '');
   const [starting, setStarting] = useState<string | null>(null);
   const loadVisits = useCallback(async () => {
     const { data, error } = await db.rpc('hc_pilot_billable_visits', { _clinic: clinicId });
@@ -43,8 +44,10 @@ export default function PilotBilling({ clinicId, patients, perms, clinicName }: 
   }, [clinicId]);
   useEffect(() => { if (perms.workClaims) void loadVisits(); }, [loadVisits, perms.workClaims]);
   const patientById = useMemo(() => new Map(patients.map((p) => [p.id, p])), [patients]);
-  const summary = useMemo(() => summarizeClaims(claims.rows as never[]), [claims.rows]);
-  const unbilled = visits.filter((v) => !v.has_claim);
+  const filteredClaims = useMemo(() => claims.rows.filter((c) => !patientFilter || c.patient_id === patientFilter), [claims.rows, patientFilter]);
+  const filteredVisits = visits.filter((v) => !patientFilter || v.patient_id === patientFilter);
+  const summary = useMemo(() => summarizeClaims(filteredClaims as never[]), [filteredClaims]);
+  const unbilled = filteredVisits.filter((v) => !v.has_claim);
   const open = claims.rows.find((c) => c.id === openId);
 
   if (!perms.workClaims) return <p className="text-sm text-muted-foreground">Practice billing is for the clinic owner, doctors and billers.</p>;
@@ -75,6 +78,7 @@ export default function PilotBilling({ clinicId, patients, perms, clinicName }: 
 
   return (
     <div className="space-y-4">
+      {patientFilter && <div className="flex flex-wrap items-center justify-between gap-2 border-y py-3 text-sm"><span>Billing work for <b>{name(patientById.get(patientFilter))}</b></span><Button size="sm" variant="outline" onClick={() => setPatientFilter('')}>Show all test patients</Button></div>}
       <p role="note" className="flex gap-2 rounded-md border border-mansagold/40 bg-mansagold/10 p-3 text-xs text-muted-foreground"><AlertTriangle className="h-4 w-4 shrink-0 text-mansagold" />{CLAIM_NOT_SENT_NOTICE}</p>
       <div className="grid gap-3 sm:grid-cols-4">
         {[['Billed (practice)', summary.billed], ['Waiting on payer', summary.waiting], ['Paid (practice)', summary.paid], ['Denied', summary.denied]].map(([l, v]) => (
@@ -96,19 +100,19 @@ export default function PilotBilling({ clinicId, patients, perms, clinicName }: 
         </CardContent>
       </Card>
       <PilotStediSandbox />
-      <PilotFrontDesk clinicId={clinicId} patients={patients} patientName={(id) => (patientById.get(id) ? name(patientById.get(id)!) : 'Test patient')} />
-      <PilotRevenueDesk claims={claims.rows} visits={visits} clinicName={clinicName} onOpen={setOpenId}
+      <PilotFrontDesk clinicId={clinicId} patients={patients.filter((p) => !patientFilter || p.id === patientFilter)} patientName={(id) => (patientById.get(id) ? name(patientById.get(id)!) : 'Test patient')} />
+      <PilotRevenueDesk claims={filteredClaims} visits={filteredVisits} clinicName={clinicName} onOpen={setOpenId}
         patientName={(id) => (patientById.get(id) ? name(patientById.get(id)!) : 'Test patient')} />
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Receipt className="h-4 w-4" />Practice claims</CardTitle></CardHeader>
         <CardContent>
           <DataLoadErrors sources={[claims]} />
           {claims.loading ? <p role="status" className="text-sm text-muted-foreground">Loading claims…</p>
-            : claims.rows.length === 0 ? <p className="text-sm text-muted-foreground">No practice claims yet.</p>
+            : filteredClaims.length === 0 ? <p className="text-sm text-muted-foreground">No practice claims yet.</p>
             : (
               <Table>
                 <TableHeader><TableRow><TableHead>Patient</TableHead><TableHead>Visit date</TableHead><TableHead>Payer</TableHead><TableHead>Total</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-                <TableBody>{claims.rows.map((c) => (
+                <TableBody>{filteredClaims.map((c) => (
                   <TableRow key={c.id} className="cursor-pointer" onClick={() => setOpenId(c.id)}>
                     <TableCell className="font-medium">{patientById.get(c.patient_id) ? name(patientById.get(c.patient_id)!) : 'Test patient'}</TableCell>
                     <TableCell>{fmt(c.service_date)}</TableCell><TableCell>{c.payer_name}</TableCell><TableCell>{formatCents(c.total_cents)}</TableCell>

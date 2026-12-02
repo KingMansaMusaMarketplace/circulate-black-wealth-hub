@@ -1,0 +1,3 @@
+REVOKE ALL ON public.hc_pilot_work_items,public.hc_pilot_booking_slots,public.hc_pilot_waitlist,public.hc_pilot_checkins FROM anon,authenticated;
+GRANT SELECT ON public.hc_pilot_work_items,public.hc_pilot_booking_slots,public.hc_pilot_waitlist,public.hc_pilot_checkins TO authenticated;
+GRANT ALL ON public.hc_pilot_work_items,public.hc_pilot_booking_slots,public.hc_pilot_waitlist,public.hc_pilot_checkins TO service_role;

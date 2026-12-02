@@ -7,8 +7,9 @@
 - [x] 6. Patient statements & appeal tracking
 - Later (needs clearinghouse contract + BAA + attorney go-live): electronic eligibility, claim sending, payment files, card payments
 
-## Next pilot additions — awaiting plan approval
-- [ ] Visit-completion work queue with assignees and due dates
-- [ ] Patient self-scheduling and cancellation waitlist in the linked tester portal
-- [ ] Fictional pre-visit check-in with staff review
-- [ ] Permission, fictional-only and double-booking tests; signed-in desktop/mobile workflow checks
+## Approved fictional-patient pilot additions
+- [x] Visit-completion work queue with assignees and due dates
+- [x] Patient self-scheduling and cancellation waitlist in the linked tester portal
+- [x] Fictional pre-visit check-in with staff review
+- [x] Permission, fictional-only, booking-conflict and check-in merge tests; deployed anonymous-denial checks; isolated desktop/mobile screen-flow checks
+- [ ] Signed-in clinician and linked-tester saved-flow verification — blocked: externally managed Supabase cannot supply a testing session here; no credentials requested or access bypassed

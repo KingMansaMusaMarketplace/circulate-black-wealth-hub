@@ -22,6 +22,7 @@ import {
 import { APPT_STATUS_LABELS, VISIT_TYPE_LABELS, type ApptStatus, type VisitType } from '@/lib/clinical/scheduling';
 import { LAB_FLAG_LABELS, type LabFlag } from '@/lib/clinical/real-patient-chart';
 import type { PilotPermissions } from '@/lib/clinical/pilot-roles';
+import { PortalBooking, PortalCheckins } from './PilotPortalAccess';
 
 const gold = 'bg-mansagold text-mansablue hover:bg-mansagold-dark';
 const fmt = (d?: string | null) => (d ? format(parseISO(d), 'MMM d, yyyy') : '—');
@@ -228,14 +229,17 @@ function PortalBody({ link }: { link: Row }) {
   const [loadError, setLoadError] = useState('');
   const messages = useRows('hc_pilot_portal_messages', cid, { eq: ['patient_id', pid], order: 'created_at', asc: true });
   const [tab, setTab] = useState('home');
+  const loadRevision = useRef(0);
   const load = useCallback(async () => {
+    const revision = ++loadRevision.current;
     const q = (t: string, order: string, asc = false) => db.from(t).select('*').eq('clinic_id', cid).eq('patient_id', pid).order(order, { ascending: asc });
     const [a, r, rec, n, me] = await Promise.all([q('hc_pilot_appointments', 'starts_at', true), q('hc_pilot_prescriptions', 'prescribed_on'), q('hc_pilot_records', 'recorded_on'), q('hc_pilot_visit_notes', 'visit_date'),
       db.from('hc_pilot_patients').select('*').eq('id', pid).eq('clinic_id', cid).maybeSingle()]);
-    if (a.error || r.error || rec.error || n.error || me.error) { setLoadError('Part of your portal could not be loaded. Try again.'); }
+    if (revision !== loadRevision.current) return;
+    setLoadError(a.error || r.error || rec.error || n.error || me.error ? 'Part of your portal could not be loaded. Try again.' : '');
     setData({ appts: a.data ?? [], rx: r.data ?? [], records: rec.data ?? [], notes: n.data ?? [], me: me.data ?? null });
   }, [cid, pid]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); return () => { ++loadRevision.current; }; }, [load]);
   const unread = unreadFor('patient', messages.rows);
   const marked = useRef(false);
   useEffect(() => {
@@ -274,6 +278,7 @@ function PortalBody({ link }: { link: Row }) {
           <TabsList className="flex h-auto flex-wrap justify-start">
             <TabsTrigger value="home">Overview</TabsTrigger>
             <TabsTrigger value="visits">Appointments</TabsTrigger>
+            <TabsTrigger value="checkin">Pre-visit check-in</TabsTrigger>
             <TabsTrigger value="meds">Medicines</TabsTrigger>
             <TabsTrigger value="labs">Test results</TabsTrigger>
             <TabsTrigger value="notes">Visit summaries</TabsTrigger>
@@ -281,7 +286,7 @@ function PortalBody({ link }: { link: Row }) {
           </TabsList>
           <TabsContent value="home" className="grid gap-3 md:grid-cols-2">
             <Card><CardHeader className="pb-1"><CardTitle className="flex items-center gap-2 text-sm"><CalendarDays className="h-4 w-4" />Next appointment</CardTitle></CardHeader>
-              <CardContent className="text-sm">{upcoming[0] ? `${format(new Date(upcoming[0].starts_at), 'EEEE, MMM d · h:mm a')} · ${VISIT_TYPE_LABELS[upcoming[0].visit_type as VisitType] ?? ''}` : 'None booked. Send an appointment request in Messages.'}</CardContent></Card>
+              <CardContent className="text-sm">{upcoming[0] ? `${format(new Date(upcoming[0].starts_at), 'EEEE, MMM d · h:mm a')} · ${VISIT_TYPE_LABELS[upcoming[0].visit_type as VisitType] ?? ''}` : 'None booked.'}<Button size="sm" variant="link" className="block px-0" onClick={() => setTab('visits')}>View appointment availability</Button></CardContent></Card>
             <Card><CardHeader className="pb-1"><CardTitle className="flex items-center gap-2 text-sm"><Pill className="h-4 w-4" />Current medicines</CardTitle></CardHeader>
               <CardContent className="text-sm">{activeRx.length ? activeRx.map((r) => r.drug_name).join(', ') : 'None on file'}</CardContent></Card>
             <Card><CardHeader className="pb-1"><CardTitle className="text-sm">Allergies</CardTitle></CardHeader>
@@ -293,11 +298,13 @@ function PortalBody({ link }: { link: Row }) {
                 <p className="text-xs text-muted-foreground">Something wrong? Send your care team a message so they can update it.</p></CardContent></Card>
           </TabsContent>
           <TabsContent value="visits" className="space-y-2">
+            <PortalBooking patientId={pid} clinicId={cid} patient={data.me} appointments={data.appts} onChanged={load} />
             <h3 className="font-medium">Upcoming</h3>
             {upcoming.length ? upcoming.map((a) => <p key={a.id} className="rounded-md border p-2 text-sm">{format(new Date(a.starts_at), 'EEE, MMM d · h:mm a')} · {VISIT_TYPE_LABELS[a.visit_type as VisitType] ?? a.visit_type}{a.reason ? ` · ${a.reason}` : ''}</p>) : <p className="text-sm text-muted-foreground">No upcoming appointments.</p>}
             <h3 className="pt-2 font-medium">Past</h3>
             {past.length ? past.map((a) => <p key={a.id} className="text-sm text-muted-foreground">{format(new Date(a.starts_at), 'MMM d, yyyy')} · {APPT_STATUS_LABELS[a.status as ApptStatus] ?? a.status}</p>) : <p className="text-sm text-muted-foreground">None yet.</p>}
           </TabsContent>
+          <TabsContent value="checkin"><PortalCheckins patientId={pid} clinicId={cid} patient={data.me} appointments={data.appts} onChanged={load} /></TabsContent>
           <TabsContent value="meds" className="space-y-2">
             {data.rx.length === 0 ? <p className="text-sm text-muted-foreground">No prescriptions on file.</p> : data.rx.map((r) => (
               <div key={r.id} className="rounded-md border p-3 text-sm"><b>{r.drug_name}</b>{r.strength ? ` ${r.strength}` : ''} <Badge variant={r.status === 'active' ? 'default' : 'outline'} className="ml-1 capitalize">{r.status}</Badge>

@@ -112,6 +112,11 @@ export function shouldLoadSamples(s: { loading: boolean; error: unknown; totalPa
 }
 
 export const AUDIT_LABELS: Record<string, string> = {
+  work_created: 'Created a fictional-patient work assignment',
+  work_updated: 'Updated a fictional-patient work assignment',
+  checkin_submitted: 'Tester submitted a sample pre-visit form',
+  checkin_accepted: 'Staff accepted fictional pre-visit details',
+  checkin_returned: 'Staff returned a sample form for correction',
   pilot_reset: 'Reset the pilot and reloaded the sample patients',
   patient_created: 'Added patient',
   go_live_unlocked: 'Unlocked real patients (go-live approval recorded)',

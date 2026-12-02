@@ -11105,6 +11105,144 @@ export type Database = {
           },
         ]
       }
+      hc_pilot_booking_slots: {
+        Row: {
+          appointment_id: string | null
+          clinic_id: string
+          created_at: string
+          created_by: string
+          duration_min: number
+          id: string
+          provider_id: string
+          published: boolean
+          starts_at: string
+          updated_at: string
+          visit_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          clinic_id: string
+          created_at?: string
+          created_by?: string
+          duration_min: number
+          id?: string
+          provider_id: string
+          published?: boolean
+          starts_at: string
+          updated_at?: string
+          visit_type: string
+        }
+        Update: {
+          appointment_id?: string | null
+          clinic_id?: string
+          created_at?: string
+          created_by?: string
+          duration_min?: number
+          id?: string
+          provider_id?: string
+          published?: boolean
+          starts_at?: string
+          updated_at?: string
+          visit_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_booking_slots_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_booking_slots_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "hc_clinics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hc_pilot_checkins: {
+        Row: {
+          acknowledgment_version: string
+          appointment_id: string
+          baseline: NonNullable<Json>
+          clinic_id: string
+          created_at: string
+          details: NonNullable<Json>
+          fictional_confirmed: boolean
+          id: string
+          patient_id: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_by: string
+          updated_at: string
+          visit_focus: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledgment_version: string
+          appointment_id: string
+          baseline: NonNullable<Json>
+          clinic_id: string
+          created_at?: string
+          details: NonNullable<Json>
+          fictional_confirmed: boolean
+          id?: string
+          patient_id: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string
+          updated_at?: string
+          visit_focus: string
+        }
+        Update: {
+          acknowledgment_version?: string
+          appointment_id?: string
+          baseline?: NonNullable<Json>
+          clinic_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          fictional_confirmed?: boolean
+          id?: string
+          patient_id?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string
+          updated_at?: string
+          visit_focus?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_checkins_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_checkins_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "hc_clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_checkins_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hc_pilot_claim_postings: {
         Row: {
           amount_cents: number
@@ -12280,6 +12418,128 @@ export type Database = {
           },
           {
             foreignKeyName: "hc_pilot_visit_notes_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hc_pilot_waitlist: {
+        Row: {
+          clinic_id: string
+          created_at: string
+          created_by: string
+          declined_slots: string[]
+          duration_min: number
+          earliest_at: string
+          id: string
+          latest_at: string
+          patient_id: string
+          provider_id: string
+          status: string
+          updated_at: string
+          visit_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          created_by?: string
+          declined_slots?: string[]
+          duration_min: number
+          earliest_at: string
+          id?: string
+          latest_at: string
+          patient_id: string
+          provider_id: string
+          status?: string
+          updated_at?: string
+          visit_type: string
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          created_by?: string
+          declined_slots?: string[]
+          duration_min?: number
+          earliest_at?: string
+          id?: string
+          latest_at?: string
+          patient_id?: string
+          provider_id?: string
+          status?: string
+          updated_at?: string
+          visit_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_waitlist_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "hc_clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_waitlist_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hc_pilot_work_items: {
+        Row: {
+          assigned_to: string | null
+          clinic_id: string
+          created_at: string
+          due_at: string | null
+          followup_label: string | null
+          id: string
+          kind: string
+          patient_id: string
+          source_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          clinic_id: string
+          created_at?: string
+          due_at?: string | null
+          followup_label?: string | null
+          id?: string
+          kind: string
+          patient_id: string
+          source_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          clinic_id?: string
+          created_at?: string
+          due_at?: string | null
+          followup_label?: string | null
+          id?: string
+          kind?: string
+          patient_id?: string
+          source_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_work_items_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "hc_clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_work_items_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "hc_pilot_patients"
@@ -31584,6 +31844,20 @@ export type Database = {
         }[]
       }
       hc_member_role: { Args: { _clinic: string }; Returns: string }
+      hc_pilot_assign_work: {
+        Args: {
+          _assignee: string
+          _clinic: string
+          _done?: boolean
+          _due: string
+          _expected?: string
+          _kind: string
+          _label?: string
+          _patient: string
+          _source: string
+        }
+        Returns: string
+      }
       hc_pilot_billable_visits: {
         Args: { _clinic: string }
         Returns: {
@@ -31596,13 +31870,31 @@ export type Database = {
           visit_reason: string
         }[]
       }
+      hc_pilot_book_slot: {
+        Args: { _move?: string; _patient: string; _slot: string }
+        Returns: string
+      }
       hc_pilot_break_glass: {
         Args: { _patient: string; _reason: string }
         Returns: string
       }
+      hc_pilot_checkin_details: { Args: { _patient: string }; Returns: Json }
       hc_pilot_log_chart_view: {
         Args: { _patient: string }
         Returns: undefined
+      }
+      hc_pilot_move_slot: {
+        Args: {
+          _expected: string
+          _move: string
+          _patient: string
+          _slot: string
+        }
+        Returns: string
+      }
+      hc_pilot_portal_cancel: {
+        Args: { _appointment: string; _expected: string; _reason: string }
+        Returns: string
       }
       hc_pilot_portal_invite: {
         Args: { _email: string; _patient: string }
@@ -31612,17 +31904,110 @@ export type Database = {
         Args: { _patient: string; _side: string }
         Returns: number
       }
+      hc_pilot_portal_providers: {
+        Args: { _patient: string }
+        Returns: {
+          display_name: string
+          user_id: string
+        }[]
+      }
       hc_pilot_portal_revoke: { Args: { _link: string }; Returns: boolean }
+      hc_pilot_portal_slots: {
+        Args: { _patient: string }
+        Returns: {
+          duration_min: number
+          id: string
+          is_offer: boolean
+          provider_id: string
+          provider_name: string
+          starts_at: string
+          visit_type: string
+        }[]
+      }
+      hc_pilot_publish_slot: {
+        Args: {
+          _clinic: string
+          _duration: number
+          _provider: string
+          _start: string
+          _type: string
+        }
+        Returns: string
+      }
       hc_pilot_rcm_patient_ok: {
         Args: { _clinic: string; _patient: string }
         Returns: boolean
       }
       hc_pilot_rcm_text_ok: { Args: { t: string[] }; Returns: boolean }
       hc_pilot_reset: { Args: { _clinic: string }; Returns: number }
+      hc_pilot_review_checkin: {
+        Args: {
+          _decision: string
+          _expected: string
+          _reason?: string
+          _submission: string
+        }
+        Returns: string
+      }
       hc_pilot_seed_samples: { Args: { _clinic: string }; Returns: number }
+      hc_pilot_slot_first_waiter: { Args: { _slot: string }; Returns: string }
+      hc_pilot_staff_slots: {
+        Args: { _clinic: string }
+        Returns: {
+          appointment_id: string
+          clinic_id: string
+          created_at: string
+          duration_min: number
+          id: string
+          offer_patient_id: string
+          provider_id: string
+          published: boolean
+          starts_at: string
+          updated_at: string
+          visit_type: string
+        }[]
+      }
+      hc_pilot_submit_checkin: {
+        Args: {
+          _ack: string
+          _appointment: string
+          _details: Json
+          _fictional: boolean
+          _focus: string
+        }
+        Returns: string
+      }
       hc_pilot_video_end: { Args: { _room: string }; Returns: undefined }
       hc_pilot_video_open: { Args: { _appointment: string }; Returns: string }
       hc_pilot_video_side: { Args: { _room: string }; Returns: string }
+      hc_pilot_waitlist_action: {
+        Args: {
+          _action: string
+          _duration?: number
+          _earliest?: string
+          _entry?: string
+          _latest?: string
+          _patient: string
+          _provider?: string
+          _slot?: string
+          _type?: string
+        }
+        Returns: string
+      }
+      hc_pilot_withdraw_slot: { Args: { _slot: string }; Returns: string }
+      hc_pilot_work_queue: {
+        Args: { _clinic: string }
+        Returns: {
+          assigned_to: string
+          due_at: string
+          kind: string
+          patient_id: string
+          source_id: string
+          source_status: string
+          title: string
+          work_updated_at: string
+        }[]
+      }
       hc_portal_my_patients: {
         Args: Record<PropertyKey, never>
         Returns: {
