@@ -1,15 +1,17 @@
 
 import React from 'react';
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertCircle, RefreshCw, Home } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 interface DirectoryErrorStateProps {
   error: string;
   onRetry?: () => void;
+  retrying?: boolean;
 }
 
-const DirectoryErrorState: React.FC<DirectoryErrorStateProps> = ({ error, onRetry }) => {
+const DirectoryErrorState: React.FC<DirectoryErrorStateProps> = ({ error, onRetry, retrying }) => {
   return (
     <div className="flex items-center justify-center min-h-[400px] animate-fade-in">
       <Alert variant="destructive" className="glass-card border-red-500/30 max-w-2xl">
@@ -22,18 +24,19 @@ const DirectoryErrorState: React.FC<DirectoryErrorStateProps> = ({ error, onRetr
               Something went wrong
             </AlertTitle>
             <AlertDescription className="font-body text-base">
-              {error}. Please try refreshing the page or contact support if the problem persists.
+              {error}. Check your connection, then tap Try Again.
             </AlertDescription>
-            {onRetry && (
-              <Button 
-                onClick={onRetry} 
-                variant="outline"
-                className="mt-4 gap-2"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Try Again
+            <div className="mt-4 flex flex-wrap gap-3">
+              {onRetry && (
+                <Button onClick={onRetry} disabled={retrying} variant="outline" className="gap-2 min-h-11">
+                  <RefreshCw className={`h-4 w-4 ${retrying ? "animate-spin" : ""}`} />
+                  {retrying ? "Trying…" : "Try Again"}
+                </Button>
+              )}
+              <Button asChild variant="ghost" className="gap-2 min-h-11">
+                <Link to="/"><Home className="h-4 w-4" />Go Home</Link>
               </Button>
-            )}
+            </div>
           </div>
         </div>
       </Alert>

@@ -276,7 +276,7 @@ export const useSupabaseDirectory = () => {
   ], [searchTerm, filterOptions.category, filterOptions.minRating, categoryGroup, country, stateCode, city, page]);
 
   // Fetch paginated businesses from server-side RPC
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey,
     queryFn: async () => {
       const offset = (page - 1) * PAGE_SIZE;
@@ -315,7 +315,7 @@ export const useSupabaseDirectory = () => {
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
-    retry: (failureCount, queryError) => isStatementTimeout(queryError) && failureCount < 2,
+    retry: (failureCount, queryError) => (isStatementTimeout(queryError) ? failureCount < 2 : failureCount < 1),
     retryDelay: 800,
     refetchOnWindowFocus: false,
   });
@@ -569,6 +569,8 @@ export const useSupabaseDirectory = () => {
     businessCounts,
     isLoading,
     error,
+    refetch,
+    isFetching,
     // Browse by group + place
     categoryGroup,
     selectGroup,

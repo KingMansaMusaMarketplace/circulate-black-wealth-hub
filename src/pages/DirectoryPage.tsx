@@ -101,6 +101,8 @@ const DirectoryPage: React.FC = () => {
     businessCounts,
     isLoading,
     error,
+    refetch,
+    isFetching,
     page,
     setPage,
     totalPages,
@@ -349,7 +351,7 @@ const DirectoryPage: React.FC = () => {
 
   // Show error state
   if (error) {
-    return <DirectoryErrorState error={error instanceof Error ? error.message : 'Failed to load businesses'} />;
+    return <DirectoryErrorState error="We couldn't load businesses right now" onRetry={() => refetch()} retrying={isFetching} />;
   }
 
   const isHome = routerLocation.pathname === '/';
