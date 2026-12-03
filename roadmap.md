@@ -13,3 +13,8 @@
 - [x] Fictional pre-visit check-in with staff review
 - [x] Permission, fictional-only, booking-conflict and check-in merge tests; deployed anonymous-denial checks; isolated desktop/mobile screen-flow checks
 - [ ] Signed-in clinician and linked-tester saved-flow verification — blocked: externally managed Supabase cannot supply a testing session here; no credentials requested or access bypassed
+
+## Approved confidential financing drafts
+- [x] Prepare the $6,000 company-loan acknowledgment and repayment-note draft for counsel; leave unagreed interest and repayment terms open.
+- [x] Prepare the royalty/equity deferral explanation with balanced risks, alternatives and sources.
+- [x] Verify amounts and dates, inspect every PDF page, and deliver both confidential drafts in Files.
