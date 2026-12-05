@@ -18,3 +18,15 @@
 - [x] Prepare the $6,000 company-loan acknowledgment and repayment-note draft for counsel; leave unagreed interest and repayment terms open.
 - [x] Prepare the royalty/equity deferral explanation with balanced risks, alternatives and sources.
 - [x] Verify amounts and dates, inspect every PDF page, and deliver both confidential drafts in Files.
+
+## Full-system audit — December 5, 2026
+- [x] Run quick database security scan and start deep code security scan
+- [x] Run all automated tests: 1,003 passed; one standalone-media/native test failed
+- [x] Audit Clinical public gate and source; signed-in session and physical native devices unavailable
+- [x] Audit Marketplace public search and payment/booking/refund source; no live charges or refunds attempted
+- [x] Audit Kayla requests, schedules, and queues; confirmed rejected jobs, old pending events, duplicate discovery schedules, and provider quota pause
+- [x] Audit public/mobile pages, published media, favicon, maps, and native routing source; no physical device test
+- [x] Review 204 database checklist findings without weakening intentional public access
+- [ ] Receive the running deep security scan result
+- [ ] Owner decision: repair confirmed issues or receive audit only
+- [ ] Deliver final evidence-based findings, limitations, and prioritized next steps
