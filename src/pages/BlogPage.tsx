@@ -51,9 +51,9 @@ const BlogPage = () => {
       if (emailError) {
         console.error('Error sending welcome email:', emailError);
         // Don't fail the whole process if email fails
-        toast.success('Successfully subscribed! Welcome email will arrive shortly.');
+        toast.success('Successfully subscribed!');
       } else {
-        toast.success('Successfully subscribed! Check your email for a welcome message.');
+        toast.success('Successfully subscribed!');
       }
       
       setEmail('');

@@ -115,9 +115,13 @@ const BackupRestorePanel: React.FC = () => {
         body: { backup_id: id },
       });
       if (error) throw error;
-      const url = (data as { url?: string })?.url;
-      if (!url) throw new Error('No signed URL returned');
-      window.open(url, '_blank', 'noopener,noreferrer');
+      if (!(data instanceof Blob)) throw new Error('No backup file returned');
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `backup-${id}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (e) {
       toast.error(`Download failed: ${(e as Error).message}`);
     } finally {

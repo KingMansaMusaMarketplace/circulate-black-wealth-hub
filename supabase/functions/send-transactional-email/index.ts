@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { Resend } from 'npm:resend@2.0.0'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
+import { isConfirmedRecipient } from '../_shared/confirmed-recipient.ts'
 
 // Configuration baked in at scaffold time — do NOT change these manually.
 // To update, re-run the email domain setup flow.
@@ -135,30 +136,15 @@ Deno.serve(async (req) => {
         callerId = data?.user?.id ?? null
         callerEmail = data?.user?.email?.toLowerCase() ?? null
       }
-      // Fixed-content confirmation emails the site sends on a visitor's behalf.
-      // Their wording is set by us, so they can't be used to send custom messages.
-      const PUBLIC_CONFIRMATIONS = new Set(['contact-confirmation'])
-      const SIGNED_IN_CONFIRMATIONS = new Set(['booking-confirmation', 'business-live-confirmation'])
-      let allowed = !!template.to
-      if (!allowed && PUBLIC_CONFIRMATIONS.has(templateName)) {
-        // Only confirm a real contact form sent from this address in the last 10 minutes.
-        const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
-        const { data: recent } = await supabase
-          .from('contact_submissions')
-          .select('id')
-          .ilike('email', effectiveRecipient.toLowerCase())
-          .gte('created_at', since)
-          .limit(1)
-        allowed = !!recent && recent.length > 0
-      }
-      // Signed-in confirmations may only go to the caller's own address (checked below) or be sent by an admin.
-      void SIGNED_IN_CONFIRMATIONS
+      // A public form does not prove control of its submitted email address.
+      let allowed = !!template.to;
       if (!allowed && callerId) {
-        if (callerEmail && callerEmail === effectiveRecipient.toLowerCase()) {
-          allowed = true
+        const { data: account } = await supabase.auth.getUser(bearer);
+        if (isConfirmedRecipient(account.user, effectiveRecipient)) {
+          allowed = true;
         } else {
-          const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: callerId, _role: 'admin' })
-          allowed = !!isAdmin
+          const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: callerId, _role: 'admin' });
+          allowed = !!isAdmin;
         }
       }
       if (!allowed) {

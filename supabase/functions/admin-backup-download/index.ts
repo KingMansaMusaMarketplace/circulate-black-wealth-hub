@@ -1,4 +1,4 @@
-// Admin Backup Download — returns a short-lived signed URL for a backup file.
+// Admin Backup Download — authenticated storage read, never a bearer link.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -70,13 +70,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { data: signed, error: signErr } = await admin.storage
+    // Storage rechecks the current caller's role on the actual file read.
+    const { data: file, error: downloadError } = await userClient.storage
       .from("admin-backups")
-      .createSignedUrl(backup.storage_path, 20);
-    if (signErr || !signed) throw new Error(signErr?.message || "Sign failed");
+      .download(backup.storage_path);
+    if (downloadError || !file) {
+      return new Response(JSON.stringify({ error: 'File unavailable or access revoked' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    return new Response(JSON.stringify({ url: signed.signedUrl, expires_in: 20 }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return new Response(file, {
+      headers: { ...corsHeaders, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' },
     });
   } catch (e) {
     console.error("admin-backup-download error", e);

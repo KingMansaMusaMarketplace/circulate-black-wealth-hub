@@ -56,7 +56,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('Parsing business info from text:', text.substring(0, 200));
+    console.log('Business extraction started');
 
     const response = await fetchAIWithRetry('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -130,8 +130,7 @@ Only return the JSON object, no other text.`
           { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      const errorText = await response.text();
-      console.error('AI gateway error:', response.status, errorText);
+      console.error('AI gateway error:', response.status);
       return new Response(
         JSON.stringify({ error: 'Failed to parse business info' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -139,13 +138,13 @@ Only return the JSON object, no other text.`
     }
 
     const data = await response.json();
-    console.log('AI response:', JSON.stringify(data));
+    console.log('Business extraction response received');
 
     // Extract the tool call arguments
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (toolCall?.function?.arguments) {
       const parsedInfo = JSON.parse(toolCall.function.arguments);
-      console.log('Extracted business info:', parsedInfo);
+      console.log('Business extraction completed');
       
       return new Response(
         JSON.stringify({ success: true, data: parsedInfo }),

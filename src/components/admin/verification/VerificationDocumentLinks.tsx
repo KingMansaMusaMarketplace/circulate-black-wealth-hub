@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import {
   VERIFICATION_DOC_BUCKET,
-  VERIFICATION_DOC_LINK_SECONDS,
   isStoredVerificationPath,
 } from '@/lib/verification/documents';
 
@@ -19,7 +18,7 @@ const DOCS = [
 
 type DocKey = (typeof DOCS)[number]['key'];
 
-/** Shows only paperwork the owner actually uploaded; each click opens a 5-minute private link. */
+/** Each file read uses the current signed-in account and storage permissions. */
 const VerificationDocumentLinks: React.FC<{ verificationId: string }> = ({ verificationId }) => {
   const [paths, setPaths] = useState<Partial<Record<DocKey, string | null>> | null>(null);
   const [opening, setOpening] = useState<DocKey | null>(null);
@@ -45,21 +44,23 @@ const VerificationDocumentLinks: React.FC<{ verificationId: string }> = ({ verif
   const openDoc = async (key: DocKey) => {
     const path = paths?.[key];
     if (!isStoredVerificationPath(path)) return;
-    // Open the tab during the click so browsers don't block it, then point it at the private link.
+    // Reserve the tab, then fetch through current storage permissions.
     const tab = window.open('', '_blank');
     if (tab) tab.opener = null;
     setOpening(key);
     const { data, error } = await supabase.storage
       .from(VERIFICATION_DOC_BUCKET)
-      .createSignedUrl(path, VERIFICATION_DOC_LINK_SECONDS);
+      .download(path);
     setOpening(null);
-    if (error || !data?.signedUrl) {
+    if (error || !data) {
       tab?.close();
       toast.error('Could not open this document. Please try again.');
       return;
     }
-    if (tab) tab.location.href = data.signedUrl;
-    else window.location.assign(data.signedUrl);
+    const url = URL.createObjectURL(data);
+    if (tab) tab.location.href = url;
+    else window.location.assign(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   if (!paths) {
@@ -86,7 +87,7 @@ const VerificationDocumentLinks: React.FC<{ verificationId: string }> = ({ verif
         ))}
       </div>
       <p className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Lock className="h-3 w-3" /> Private files · each link works for 5 minutes · IDs are never sent to AI
+        <Lock className="h-3 w-3" /> Private files · account access required · IDs are never sent to AI
       </p>
     </div>
   );

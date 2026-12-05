@@ -1,10 +1,9 @@
 /**
  * Verification paperwork rules shared by the owner upload form and admin review.
  * Files live in the private `verification_documents` bucket under `<ownerId>/<businessId>/...`
- * and are only ever opened through short-lived signed links.
+ * and are opened through authenticated storage reads.
  */
 export const VERIFICATION_DOC_BUCKET = 'verification_documents';
-export const VERIFICATION_DOC_LINK_SECONDS = 300; // 5 minutes
 export const VERIFICATION_DOC_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export type VerificationDocType = 'registration' | 'ownership' | 'address' | 'identity' | 'license';

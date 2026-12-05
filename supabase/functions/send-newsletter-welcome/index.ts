@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isServiceRoleCaller } from "../_shared/auth-guard.ts";
+import { isConfirmedRecipient } from '../_shared/confirmed-recipient.ts';
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -29,30 +30,30 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // Only send to addresses that just subscribed — blocks using this endpoint as a mail relay.
+    // Public subscriptions remain available, but an address is not proof of identity.
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    );
     if (!isServiceRoleCaller(req)) {
-      const admin = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-      ) as any;
-      const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-      // Claim the one-time welcome atomically: each new subscription gets at most
-      // one welcome email, so nobody can make it send repeatedly.
-      const pattern = cleanEmail.replace(/[\\%_]/g, (c) => `\\${c}`);
-      const { data: claimed } = await admin
-        .from("email_subscriptions")
-        .update({ welcome_sent_at: new Date().toISOString() })
-        .ilike("email", pattern)
-        .gte("created_at", cutoff)
-        .is("welcome_sent_at", null)
-        .select("id");
-      const sub = Array.isArray(claimed) && claimed.length > 0 ? claimed[0] : null;
-      if (!sub) {
-        // Same response as a real send so callers cannot learn who subscribed.
+      const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+      const { data } = await admin.auth.getUser(bearer);
+      if (!isConfirmedRecipient(data.user, cleanEmail)) {
         return new Response(JSON.stringify({ success: true }), {
-          status: 200, headers: { "Content-Type": "application/json", ...corsHeaders },
+          headers: { "Content-Type": "application/json", ...corsHeaders },
         });
       }
+    }
+    const { data: claimed, error: claimError } = await admin
+      .from("email_subscriptions")
+      .update({ welcome_sent_at: new Date().toISOString() })
+      .eq("email", cleanEmail)
+      .is("welcome_sent_at", null)
+      .select("id");
+    if (claimError || !claimed?.length) {
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
     }
 
     console.log('Sending newsletter welcome email');

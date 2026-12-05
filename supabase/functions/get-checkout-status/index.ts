@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { findOwnedCheckout } from './ownership.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,14 +50,21 @@ serve(async (req) => {
     }
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
-    // Unknown, malformed and foreign sessions all get the same answer so this
-    // endpoint can't be used to probe other people's checkouts.
-    let session: Stripe.Checkout.Session;
+    // A confirmed account email binds the customer search before any session lookup.
+    if (!user.email_confirmed_at || !user.email) {
+      return json({ error: 'NOT_YOUR_SESSION' }, 403);
+    }
+    let session: Stripe.Checkout.Session | null;
     try {
-      session = await stripe.checkout.sessions.retrieve(sessionId);
+      const customers = await stripe.customers.list({ email: user.email, limit: 100 });
+      session = await findOwnedCheckout<Stripe.Checkout.Session>(
+        sessionId, customers.data.filter(c => c.email?.toLowerCase() === user.email?.toLowerCase()).map(c => c.id),
+        (customer, starting_after) => stripe.checkout.sessions.list({ customer, starting_after, limit: 100 }),
+      );
     } catch {
       return json({ error: "NOT_YOUR_SESSION" }, 403);
     }
+    if (!session) return json({ error: 'NOT_YOUR_SESSION' }, 403);
 
     // Ownership check: the session must belong to this signed-in user
     const sessionEmail =

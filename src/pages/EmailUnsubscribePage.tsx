@@ -56,7 +56,7 @@ const EmailUnsubscribePage: React.FC = () => {
             ) : (
               <>
                 <p className="text-sm text-muted-foreground text-center">
-                  Enter your email address and we will stop contacting you.
+                  Use the unsubscribe link in your email, or sign in with your confirmed address before entering it here.
                 </p>
                 <Input
                   type="email"

@@ -23,6 +23,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 // @ts-ignore - npm specifier resolved at runtime
 import WebSocket from "https://esm.sh/ws@8.18.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { isTrustedVoiceOrigin } from './origin.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -38,6 +39,10 @@ Deno.serve(async (req) => {
   const upgrade = req.headers.get("upgrade") || "";
   if (upgrade.toLowerCase() !== "websocket") {
     return new Response("Expected websocket", { status: 426 });
+  }
+
+  if (!isTrustedVoiceOrigin(req.headers.get('origin'))) {
+    return new Response('Forbidden origin', { status: 403 });
   }
 
   // Require an authenticated Supabase JWT before opening the expensive OpenAI bridge.

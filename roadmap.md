@@ -44,3 +44,11 @@
 - [x] Load Clinical patient and appointment fixtures only after server-verified approval; keep all data fictional
 - [x] Verify the second security phase: 1,015 app tests, 23 targeted server tests, typechecks, live anonymous denials, deleted reset endpoint, and all six findings marked fixed
 - [x] Deliver final evidence-based findings, limitations, and prioritized next steps
+
+## Fresh security review — December 5, 2026
+- [x] Read completed scan: 18 warnings, no critical findings
+- [x] Repair all 18 email, access, logging, key and plan-limit findings; mark fixed through the security tool
+- [x] Verify 1,015 app tests, nine focused server tests, saved database guards and public denial screens; deploy ten functions
+- [x] Update the confidential repair report to v3, verify counts and inspect all eight pages; add to executive dossiers
+- [ ] Signed-in checkout, private downloads, clinic membership and revoked-key flow checks — blocked: no test session can be minted for the externally managed account service
+- [ ] Installed-phone voice verification — blocked: no physical device available

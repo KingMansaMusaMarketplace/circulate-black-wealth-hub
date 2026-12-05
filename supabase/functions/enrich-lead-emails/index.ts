@@ -356,7 +356,9 @@ serve(async (req) => {
       results.processed++;
     }
 
-    console.log(`[Kayla Enrichment] run=${runId} complete:`, results);
+    console.log(`[Kayla Enrichment] run=${runId} complete:`, {
+      processed: results.processed, enriched: results.enriched, failed: results.failed,
+    });
 
     return new Response(
       JSON.stringify({

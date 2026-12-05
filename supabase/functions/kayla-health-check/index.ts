@@ -441,7 +441,7 @@ async function checkAndFixDataIntegrity(supabase: any): Promise<{
                     result: "fixed",
                     details: `${updates.address ? `Address: ${updates.address}` : ""}${updates.phone ? ` Phone: ${updates.phone}` : ""}`,
                   });
-                  console.log(`[HealthCheck] 📍 Enriched "${bizName}": ${JSON.stringify(updates)}`);
+                  console.log('[HealthCheck] Contact enrichment completed');
                 }
               }
             } catch (err) {

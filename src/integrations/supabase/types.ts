@@ -32330,6 +32330,7 @@ export type Database = {
       }
       process_withdrawal: { Args: { p_request_id: string }; Returns: boolean }
       publish_reviewed_lead: { Args: { _lead_id: string }; Returns: string }
+      qr_plan_limit: { Args: { p_tier: string }; Returns: number }
       record_business_metric:
         | {
             Args: {
