@@ -48,74 +48,12 @@ import IdsrReporting from './workspace/IdsrReporting';
 import FacilitySelector from './FacilitySelector';
 import { DEFAULT_FACILITY_CONTEXT, resolveFacilityContext, type FacilityContext } from './workspace/facility-context';
 
-/* ------------------------------------------------------------------ */
-/* ALL DATA BELOW IS FICTIONAL SAMPLE DATA FOR INVESTOR DEMONSTRATION. */
-/* No real patient information is collected, stored, or sent anywhere. */
-/* ------------------------------------------------------------------ */
+/* Fixed fictional patient and appointment fixtures are returned only by health-access after approval. */
+import { DemoDataContext, useDemoData, type DemoData, type DemoPatient } from './demo-data';
+import { supabase } from '@/integrations/supabase/client';
+import { readPreviewPass } from './preview-credentials';
 
-type Patient = {
-  id: string; name: string; age: number; sex: string; mrn: string; payer: string;
-  conditions: string[]; allergies: string[]; risk: 'Low' | 'Moderate' | 'High';
-  vitals: { date: string; bp: string; hr: number; a1c?: number; weight: number }[];
-  meds: { name: string; dose: string; status: string }[];
-  timeline: { date: string; type: string; note: string }[];
-};
-
-const PATIENTS: Patient[] = [
-  {
-    id: 'p1', name: 'Jordan Sample', age: 54, sex: 'M', mrn: 'DEMO-10021', payer: 'Sample Health PPO',
-    conditions: ['Type 2 diabetes', 'Hypertension', 'Lumbar disc herniation L4-L5'], allergies: ['Penicillin'], risk: 'High',
-    vitals: [
-      { date: '2026-07-02', bp: '148/94', hr: 82, a1c: 8.4, weight: 231 },
-      { date: '2026-08-14', bp: '139/88', hr: 78, a1c: 7.9, weight: 226 },
-      { date: '2026-09-25', bp: '131/84', hr: 74, a1c: 7.3, weight: 221 },
-    ],
-    meds: [
-      { name: 'Metformin', dose: '1000 mg twice daily', status: 'Active' },
-      { name: 'Lisinopril', dose: '20 mg daily', status: 'Active' },
-      { name: 'Gabapentin', dose: '300 mg nightly', status: 'Review' },
-    ],
-    timeline: [
-      { date: '2025-11-03', type: 'ER visit', note: 'Low back pain after motor-vehicle collision (sample).' },
-      { date: '2025-12-10', type: 'MRI', note: 'L4-L5 disc protrusion, mild nerve contact (sample).' },
-      { date: '2026-02-18', type: 'Surgery', note: 'Microdiscectomy L4-L5 (sample).' },
-      { date: '2026-05-01', type: 'Physical therapy', note: '12 of 16 sessions completed (sample).' },
-    ],
-  },
-  {
-    id: 'p2', name: 'Avery Example', age: 67, sex: 'F', mrn: 'DEMO-10044', payer: 'Sample Medicare Advantage',
-    conditions: ['Congestive heart failure', 'Chronic kidney disease stage 3'], allergies: ['None known'], risk: 'High',
-    vitals: [
-      { date: '2026-08-01', bp: '136/80', hr: 88, weight: 172 },
-      { date: '2026-09-01', bp: '128/78', hr: 80, weight: 168 },
-      { date: '2026-10-01', bp: '124/76', hr: 76, weight: 166 },
-    ],
-    meds: [
-      { name: 'Furosemide', dose: '40 mg daily', status: 'Active' },
-      { name: 'Carvedilol', dose: '12.5 mg twice daily', status: 'Active' },
-    ],
-    timeline: [
-      { date: '2026-06-12', type: 'Hospital stay', note: 'Fluid overload, 3 nights (sample).' },
-      { date: '2026-07-01', type: 'Enrolled', note: 'Remote monitoring program started (sample).' },
-    ],
-  },
-  {
-    id: 'p3', name: 'Morgan Placeholder', age: 41, sex: 'F', mrn: 'DEMO-10087', payer: 'Sample Commercial HMO',
-    conditions: ['Asthma', 'Shoulder strain'], allergies: ['Latex'], risk: 'Low',
-    vitals: [
-      { date: '2026-09-10', bp: '118/74', hr: 70, weight: 149 },
-      { date: '2026-10-08', bp: '116/72', hr: 68, weight: 148 },
-    ],
-    meds: [{ name: 'Albuterol inhaler', dose: 'As needed', status: 'Active' }],
-    timeline: [{ date: '2026-09-10', type: 'Office visit', note: 'Work-related shoulder strain (sample).' }],
-  },
-];
-
-const APPOINTMENTS = [
-  { time: '8:30 AM', patient: 'Jordan Sample', type: 'CME exam', room: 'Room 2' },
-  { time: '10:00 AM', patient: 'Avery Example', type: 'Heart-failure follow-up', room: 'Telehealth' },
-  { time: '1:15 PM', patient: 'Morgan Placeholder', type: 'Shoulder recheck', room: 'Room 1' },
-];
+type Patient = DemoPatient;
 
 const CLAIMS = [
   { id: 'CLM-5001', patient: 'Jordan Sample', amount: 2850, status: 'Denied', reason: 'Missing prior authorization' },
@@ -168,7 +106,9 @@ const Stat = ({ label, value, icon: Icon }: { label: string; value: string; icon
   </CardContent></Card>
 );
 
-const Dashboard = () => (
+const Dashboard = () => {
+  const { appointments } = useDemoData();
+  return (
   <div className="space-y-6">
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Stat label="Active sample patients" value="3" icon={Users} />
@@ -179,7 +119,7 @@ const Dashboard = () => (
     <ClinicalOperationsTiles />
     <div className="grid gap-6 lg:grid-cols-2">
       <Card><CardHeader><CardTitle className="text-base">Today's schedule</CardTitle></CardHeader>
-        <CardContent className="space-y-3">{APPOINTMENTS.map((a) => (
+        <CardContent className="space-y-3">{appointments.map((a) => (
           <div key={a.time} className="flex items-center justify-between rounded-md border border-border p-3">
             <div><p className="font-medium">{a.patient}</p><p className="text-sm text-muted-foreground">{a.type} · {a.room}</p></div>
             <Badge variant="outline">{a.time}</Badge>
@@ -194,12 +134,14 @@ const Dashboard = () => (
         </CardContent></Card>
     </div>
   </div>
-);
+  );
+};
 
 const Patients = () => {
+  const { patients } = useDemoData();
   const [q, setQ] = useState('');
-  const [sel, setSel] = useState(PATIENTS[0]);
-  const list = useMemo(() => PATIENTS.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())), [q]);
+  const [sel, setSel] = useState(patients[0]);
+  const list = useMemo(() => patients.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())), [patients, q]);
   return (
     <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
       <Card><CardContent className="space-y-2 p-4">
@@ -276,9 +218,11 @@ const CME = () => {
   );
 };
 
-const RPM = () => (
+const RPM = () => {
+  const { patients } = useDemoData();
+  return (
   <div className="grid gap-6 md:grid-cols-2">
-    {PATIENTS.slice(0, 2).map((p) => (
+    {patients.slice(0, 2).map((p) => (
       <Card key={p.id}><CardHeader><CardTitle className="text-base">{p.name}</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
           <div className="flex justify-between"><span>Readings this month</span><b>{p.id === 'p1' ? 22 : 27} of 16 needed</b></div>
@@ -287,7 +231,8 @@ const RPM = () => (
           <Badge variant="outline">Billable this month (sample)</Badge>
         </CardContent></Card>))}
   </div>
-);
+  );
+};
 
 const PriorAuth = PriorAuthorization;
 
@@ -429,9 +374,10 @@ const LAB_PANELS: { patient: string; panel: string; date: string; status: string
 const LAB_TESTS = ['Complete Blood Count (CBC)', 'Basic Metabolic Panel (BMP)', 'Lipid Panel', 'Hemoglobin A1c', 'Thyroid Panel (TSH)', 'Urinalysis'];
 
 const Labs = () => {
+  const { patients } = useDemoData();
   const [orders, setOrders] = useState<{ test: string; patient: string }[]>([]);
   const [test, setTest] = useState(LAB_TESTS[0]);
-  const [patient, setPatient] = useState(PATIENTS[0].name);
+  const [patient, setPatient] = useState(patients[0].name);
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -443,7 +389,7 @@ const Labs = () => {
       <Card><CardHeader><CardTitle className="text-base">New lab order</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <select value={patient} onChange={(e) => setPatient(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">
-            {PATIENTS.map((p) => <option key={p.id}>{p.name}</option>)}</select>
+            {patients.map((p) => <option key={p.id}>{p.name}</option>)}</select>
           <select value={test} onChange={(e) => setTest(e.target.value)} className="h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm">
             {LAB_TESTS.map((t) => <option key={t}>{t}</option>)}</select>
           <Button onClick={() => setOrders((o) => [...o, { test, patient }])}>Send order to lab</Button>
@@ -622,8 +568,9 @@ const INITIAL_REFERRALS = [
 const SPECIALTIES = ['Cardiology', 'Endocrinology', 'Orthopedics', 'Pain Management', 'Neurology', 'Physical Therapy'];
 
 const Referrals = () => {
+  const { patients } = useDemoData();
   const [list, setList] = useState(INITIAL_REFERRALS);
-  const [patient, setPatient] = useState(PATIENTS[0].name);
+  const [patient, setPatient] = useState(patients[0].name);
   const [spec, setSpec] = useState(SPECIALTIES[0]);
   return (
     <div className="space-y-6">
@@ -635,7 +582,7 @@ const Referrals = () => {
       </div>
       <Card><CardHeader><CardTitle className="text-base">New referral</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <select value={patient} onChange={(e) => setPatient(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">{PATIENTS.map((p) => <option key={p.id}>{p.name}</option>)}</select>
+          <select value={patient} onChange={(e) => setPatient(e.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm">{patients.map((p) => <option key={p.id}>{p.name}</option>)}</select>
           <select value={spec} onChange={(e) => setSpec(e.target.value)} className="h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm">{SPECIALTIES.map((x) => <option key={x}>{x}</option>)}</select>
           <Button onClick={() => setList((l) => [{ patient, to: `${spec} · Sample Specialist`, reason: 'New referral', step: 0, packet: 'Kayla attached recent notes, labs and med list' }, ...l])}>Send referral</Button>
         </CardContent></Card>
@@ -775,10 +722,40 @@ export default function HealthDemoPage() {
   const [tourStep, setTourStep] = useState<number | null>(null);
   const [tourRevision, setTourRevision] = useState(0);
   const [navigationSearch, setNavigationSearch] = useState('');
+  const [demoData, setDemoData] = useState<DemoData | null>(null);
+  const [demoError, setDemoError] = useState(false);
+  const [demoAttempt, setDemoAttempt] = useState(0);
+  React.useEffect(() => {
+    let active = true;
+    setDemoError(false);
+    const pass = readPreviewPass();
+    void supabase.functions.invoke('health-access', {
+      body: { action: 'demo', token: pass?.token, device: pass?.device },
+    }).then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data?.ok || !Array.isArray(data.patients) || !Array.isArray(data.appointments) || data.patients.length === 0) {
+        setDemoError(true);
+        return;
+      }
+      setDemoData({ patients: data.patients, appointments: data.appointments });
+    }).catch(() => { if (active) setDemoError(true); });
+    return () => { active = false; };
+  }, [demoAttempt]);
   const searchMatches = navigationSearch.trim() ? MODULES.filter(module => module.label.toLowerCase().includes(navigationSearch.trim().toLowerCase())) : [];
   const View = mod === 'ask-kayla' || mod === 'national-exchange' ? null : VIEWS[mod];
   const current = MODULES.find((m) => m.key === mod) ?? MODULES[0];
+  if (!demoData) return (
+    <div className="theme-clinical clinical-dashboard-readable dark flex min-h-screen items-center justify-center p-6 text-foreground">
+      <Card className="w-full max-w-md"><CardContent className="space-y-4 p-6 text-center">
+        <Lock className="mx-auto h-8 w-8 text-mansagold" />
+        <h1 className="text-xl font-semibold">1325 Clinical EMR / EHR</h1>
+        <p className="text-sm text-muted-foreground">{demoError ? 'The approved sample data could not be loaded. Your viewing remains protected.' : 'Loading approved fictional sample data…'}</p>
+        {demoError && <Button onClick={() => setDemoAttempt(attempt => attempt + 1)}>Try again</Button>}
+      </CardContent></Card>
+    </div>
+  );
   return (
+    <DemoDataContext.Provider value={demoData}>
     <div className="theme-clinical clinical-dashboard-readable dark flex min-h-screen flex-col">
       <Helmet><title>1325 Clinical EMR / EHR — Investor Demo | 1325.AI</title>
         <meta name="description" content="Investor preview of 1325 Clinical EMR / EHR, a planned AI-powered health record system by 1325.AI. Sample data only." /></Helmet>
@@ -840,5 +817,6 @@ export default function HealthDemoPage() {
         <p>This preview shows planned features with fictional data. It is not a medical device and is not yet approved for protected health information.</p>
       </footer>
     </div>
+    </DemoDataContext.Provider>
   );
 }

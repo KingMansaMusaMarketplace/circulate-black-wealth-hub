@@ -38,9 +38,9 @@
 - [x] Expire 4,947 stale queue events without processing or deleting them; stop both duplicate three-minute schedules; deploy scheduled-job authorization support
 - [ ] Update six schedules owned by `supabase_read_only_user` (jobs 6, 7, 8, 16, 25, 26) — blocked: database owner permission required; both migration and administrative SQL routes were rejected
 - [x] Owner approved the second repair phase for all six newly reported high-priority security findings
-- [ ] Bind all three beta-invitation activation functions to the confirmed signed-in account and invitation
-- [ ] Scope workflow-engine record changes to the authorized business
-- [ ] Require verified authority and a safe same-site destination for password-reset emails
-- [ ] Protect the private Clinical sample-demo materials without exposing real patient data
-- [ ] Verify the second security phase and manage the six resolved scan findings
-- [ ] Deliver final evidence-based findings, limitations, and prioritized next steps
+- [x] Bind all three beta-invitation activation functions to the confirmed signed-in account and invitation; remove the Stays client-side activation fallback
+- [x] Scope workflow-engine record changes to the authorized business, including both sides of business-to-business connections
+- [x] Remove the unsafe custom password-reset sender and its callers; retain Supabase-generated reset links
+- [x] Load Clinical patient and appointment fixtures only after server-verified approval; keep all data fictional
+- [x] Verify the second security phase: 1,015 app tests, 23 targeted server tests, typechecks, live anonymous denials, deleted reset endpoint, and all six findings marked fixed
+- [x] Deliver final evidence-based findings, limitations, and prioritized next steps

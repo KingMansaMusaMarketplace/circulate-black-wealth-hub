@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { statusOwnership } from "./workflow-rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -124,25 +125,18 @@ async function executeAction(
       case "update_status": {
         const { status, target_table, target_id_field } = action.action_config;
         const targetId = getNestedValue(context, target_id_field);
+        const ownership = statusOwnership(target_table);
+        if (!ownership) throw new Error(`Table '${target_table}' not allowed for status updates`);
+        if (!targetId) throw new Error("Target record ID is required");
 
-        // SECURITY: hardcoded allowlist — workflows cannot touch admin/financial tables
-        const ALLOWED_STATUS_TABLES = new Set([
-          "customers",
-          "bookings",
-          "business_needs",
-          "b2b_connections",
-          "support_tickets",
-        ]);
-        if (!ALLOWED_STATUS_TABLES.has(target_table)) {
-          throw new Error(`Table '${target_table}' not allowed for status updates`);
-        }
-
-        const { error } = await supabase
-          .from(target_table)
-          .update({ status })
-          .eq("id", targetId);
-
+        // Service-role writes still have to prove that the target belongs to this business.
+        let update = supabase.from(target_table).update({ status }).eq("id", targetId);
+        update = ownership === "connection"
+          ? update.or(`buyer_business_id.eq.${businessId},supplier_business_id.eq.${businessId}`)
+          : update.eq("business_id", businessId);
+        const { data: updated, error } = await update.select("id");
         if (error) throw error;
+        if (!updated?.length) throw new Error("Target record not found for this business");
         return { success: true, output: { status } };
       }
 

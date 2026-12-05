@@ -17,6 +17,7 @@ import { INVITE_ROLES, INVITE_ROLE_LABELS, NEEDS_NEW_REQUEST, resendAllowed, sta
 import { ALERT_FRESH_MINUTES, ALERT_MAX_RECIPIENTS, alertDue, teamAlertEmail } from './team-alert.ts';
 import { authorizeClinicalPreview } from '../_shared/clinical-preview-auth.ts';
 import { CODE_MINUTES, MAX_ATTEMPTS, MAX_SENDS_PER_HOUR, hashSigninCode, isSigninCode, newSigninCode, sameHash, sendAllowed, signinCodeEmail } from './signin-code.ts';
+import { DEMO_APPOINTMENTS, DEMO_PATIENTS } from './demo-data.ts';
 
 const cors = {
   ...corsHeaders,
@@ -52,6 +53,7 @@ const Request = z.object({
   test_only: z.literal(true).optional(),
 }).refine(d => d.source !== "pilot" || (d.test_only === true && !!d.specialty && !!d.practice_location), { message: "pilot" });
 const Verify = z.object({ action: z.enum(["verify", "end"]), token: z.string().regex(/^[a-f0-9]{48}$/), device: z.string().regex(/^[a-f0-9]{32}$/), path: z.string().max(200).optional(), nda: z.literal(true).optional() });
+const Demo = z.object({ action: z.literal('demo'), token: z.string().regex(/^[a-f0-9]{48}$/), device: z.string().regex(/^[a-f0-9]{32}$/) }).strict();
 const SigninCode = z.object({ action: z.enum(["code_send", "code_verify"]), token: z.string().regex(/^[a-f0-9]{48}$/), device: z.string().regex(/^[a-f0-9]{32}$/), code: z.string().max(12).optional() }).strict();
 const WINDOW_DAYS = 7;
 const StaffInvite = z.object({ action: z.literal('staff_invite'), clinic_id: z.string().uuid(), email: z.string().trim().email().max(255), full_name: z.string().trim().min(2).max(120), role: z.enum(INVITE_ROLES) }).strict();
@@ -208,6 +210,30 @@ Deno.serve(async (req) => {
     const tokenHash = link?.properties?.hashed_token;
     if (linkError || !tokenHash) return json({ ok: false, reason: 'unavailable' }, 503);
     return json({ ok: true, token_hash: tokenHash, email });
+  }
+
+  // Fictional investor-demo fixtures are not shipped in the public browser bundle.
+  if ((body as { action?: string } | null)?.action === 'demo') {
+    const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+    if (jwt) {
+      const { data: u } = await db.auth.getUser(jwt);
+      if (u?.user) {
+        const { data: isAdmin } = await db.rpc('has_role', { _user_id: u.user.id, _role: 'admin' });
+        if (isAdmin) {
+          const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS });
+          response.headers.set('Cache-Control', 'no-store');
+          return response;
+        }
+      }
+    }
+    const demo = Demo.safeParse(body);
+    if (!demo.success) return json({ ok: false, reason: 'not_approved' }, 403);
+    const { data: grant, error } = await db.rpc('hc_verify_preview_access', { p_token: demo.data.token, p_device: demo.data.device, p_end: false });
+    if (error || !grant) return json({ ok: false, reason: 'unavailable' }, 503);
+    if (!grant.ok) return json(grant, 403);
+    const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS });
+    response.headers.set('Cache-Control', 'no-store');
+    return response;
   }
 
   const v = Verify.safeParse(body);

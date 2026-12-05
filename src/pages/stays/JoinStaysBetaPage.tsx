@@ -39,18 +39,11 @@ const JoinStaysBetaPage: React.FC = () => {
     if (ok) {
       toast.success('Welcome to the Mansa Stays beta!');
       navigate('/stays');
+    } else if ((tester as any).user_id === user.id) {
+      toast.success('Your beta access is already active.');
+      navigate('/stays');
     } else {
-      // Already active or expired — just link the user if not linked
-      if (!(tester as any).user_id) {
-        await supabase.from('stays_beta_testers' as any)
-          .update({ user_id: user.id, status: 'active', signed_up_at: new Date().toISOString() } as any)
-          .eq('id', (tester as any).id);
-        toast.success('Linked! Welcome to Mansa Stays beta.');
-        navigate('/stays');
-      } else {
-        toast.success('Your beta access is already active.');
-        navigate('/stays');
-      }
+      toast.error('This invitation does not match your confirmed account email, or it is no longer available.');
     }
     setLoading(false);
   };

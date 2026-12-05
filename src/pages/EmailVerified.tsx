@@ -45,6 +45,13 @@ const EmailVerified: React.FC = () => {
         }
 
         if (data.user) {
+          // Invitation activation is non-blocking and uses only the now-confirmed account.
+          if (data.user.email) {
+            void Promise.all([
+              supabase.rpc('activate_beta_tester', { p_email: data.user.email, p_user_id: data.user.id }),
+              supabase.rpc('activate_stays_beta_tester' as any, { p_email: data.user.email, p_user_id: data.user.id }),
+            ]).catch(() => undefined);
+          }
           setVerificationStatus('success');
           toast.success('Email verified successfully! Welcome to 1325.AI.');
           

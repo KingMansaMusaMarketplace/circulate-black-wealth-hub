@@ -43,18 +43,6 @@ const PasswordResetForm: React.FC<PasswordResetFormProps> = ({ onBack }) => {
         throw error;
       }
 
-      // Send custom styled email via edge function
-      try {
-        await supabase.functions.invoke('send-password-reset', {
-          body: {
-            email: validated.email,
-            resetUrl: `${window.location.origin}/reset-password`,
-          },
-        });
-      } catch (emailError) {
-        console.warn('Custom email failed, using default:', emailError);
-      }
-
       setEmailSent(true);
       toast.success('Password reset email sent! Check your inbox.');
     } catch (error: any) {

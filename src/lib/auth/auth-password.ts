@@ -19,18 +19,6 @@ export const requestPasswordReset = async (
     
     if (error) throw error;
 
-    // Send custom styled email via edge function
-    try {
-      await supabase.functions.invoke('send-password-reset', {
-        body: {
-          email: email,
-          resetUrl: `${window.location.origin}/password-reset`,
-        },
-      });
-    } catch (emailError) {
-      console.warn('Custom email failed, but default Supabase email was sent:', emailError);
-    }
-    
     toast?.({
       title: "Password Reset Requested",
       description: "Check your email for a link to reset your password.",
