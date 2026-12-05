@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { APPLE_PRODUCT_IDS } from "../_shared/apple-notification.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -66,6 +67,17 @@ serve(async (req) => {
     const latestReceipt = verificationResponse.latest_receipt_info?.[0];
     if (!latestReceipt) {
       throw new Error("No subscription info found in receipt");
+    }
+    const allowedProducts: string[] = Object.values(APPLE_PRODUCT_IDS);
+    if (!allowedProducts.includes(latestReceipt.product_id)) {
+      return new Response(JSON.stringify({ error: "This Apple product is not supported by 1325.AI" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (productId && productId !== latestReceipt.product_id) {
+      return new Response(JSON.stringify({ error: "The selected product does not match Apple's receipt" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const expiresDate = new Date(parseInt(latestReceipt.expires_date_ms));

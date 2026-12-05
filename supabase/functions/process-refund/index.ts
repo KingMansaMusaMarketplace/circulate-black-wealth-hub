@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { refundAmountRule } from "./refund-rules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -105,12 +106,18 @@ serve(async (req) => {
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
+    const amountRule = refundAmountRule(body.amount);
+    if (amountRule.kind === "invalid") {
+      return new Response(JSON.stringify({ error: "Enter a valid refund amount greater than zero, or omit it for a full refund." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const refundParams: Stripe.RefundCreateParams = {
       payment_intent: paymentIntentId,
     };
-    if (body.amount && body.amount > 0) {
-      refundParams.amount = Math.round(body.amount * 100);
-    }
+    if (amountRule.kind === "partial") refundParams.amount = amountRule.cents;
     if (body.reason) refundParams.reason = body.reason;
 
     log("creating Stripe refund", refundParams);

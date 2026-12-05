@@ -13,6 +13,12 @@ describe('assetUrl inside the iPhone/iPad app', () => {
     expect(assetUrl(CDN)).toBe(`https://1325.ai${CDN}`);
   });
 
+  it('points uploaded media at the live site in Android bundled mode', () => {
+    vi.stubGlobal('location', { protocol: 'https:', hostname: 'localhost' });
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    expect(assetUrl(CDN)).toBe(`https://1325.ai${CDN}`);
+  });
+
   it('leaves the website address unchanged in a normal browser', () => {
     expect(assetUrl(CDN)).toBe(CDN);
   });
@@ -35,15 +41,46 @@ describe('video sources use assetUrl', () => {
   });
 });
 
-describe('standalone video pages work inside the app', () => {
+describe('standalone media pages work inside the app', () => {
   const dir = join(process.cwd(), 'public');
   const pages = readdirSync(dir).filter((n) => n.endsWith('.html'));
 
-  it('every page with an uploaded video rewrites its address when opened from the app', () => {
-    const missing = pages.filter((n) => {
-      const html = readFileSync(join(dir, n), 'utf8');
-      return /["'(]\/__l5e\//.test(html) && !html.includes("'https://1325.ai'+v");
-    });
-    expect(missing).toEqual([]);
+  function runMediaScript(name: string, protocol: 'capacitor:' | 'https:', native: boolean) {
+    const html = readFileSync(join(dir, name), 'utf8');
+    const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)]
+      .map((match) => match[1])
+      .filter((script) => script.includes('/__l5e/') && script.includes('setAttribute'));
+    expect(scripts, `${name} has one media rewrite script`).toHaveLength(1);
+
+    const attributes: Record<string, string> = { src: CDN };
+    const element = {
+      getAttribute: (key: string) => attributes[key] ?? null,
+      setAttribute: (key: string, value: string) => { attributes[key] = value; },
+    };
+    const player = { load: vi.fn() };
+    const document = {
+      querySelectorAll: (selector: string) => selector.includes('[src^=') ? [element] : [player],
+    };
+    const location = { protocol, hostname: 'localhost' };
+    const window = { Capacitor: { isNativePlatform: () => native } };
+    new Function('location', 'document', 'window', scripts[0])(location, document, window);
+    return { attributes, player };
+  }
+
+  it('every uploaded-media page rewrites real media addresses on iPhone and Android, but not the public website', () => {
+    const mediaPages = pages.filter((name) => /["'(]\/__l5e\//.test(readFileSync(join(dir, name), 'utf8')));
+    expect(mediaPages.length).toBeGreaterThan(20);
+    for (const name of mediaPages) {
+      const ios = runMediaScript(name, 'capacitor:', true);
+      expect(ios.attributes.src, `${name} on iPhone`).toBe(`https://1325.ai${CDN}`);
+      expect(ios.player.load).toHaveBeenCalledOnce();
+
+      const android = runMediaScript(name, 'https:', true);
+      expect(android.attributes.src, `${name} on Android`).toBe(`https://1325.ai${CDN}`);
+
+      const web = runMediaScript(name, 'https:', false);
+      expect(web.attributes.src, `${name} on public website`).toBe(CDN);
+      expect(web.player.load).not.toHaveBeenCalled();
+    }
   });
 });

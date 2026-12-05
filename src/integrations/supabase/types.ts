@@ -26540,6 +26540,43 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_notifications: {
+        Row: {
+          created_at: string
+          environment: string
+          id: string
+          notification_type: string
+          payload: NonNullable<Json>
+          processed_at: string
+          source: string
+          subtype: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          environment: string
+          id?: string
+          notification_type: string
+          payload: NonNullable<Json>
+          processed_at?: string
+          source: string
+          subtype?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          id?: string
+          notification_type?: string
+          payload?: NonNullable<Json>
+          processed_at?: string
+          source?: string
+          subtype?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       success_stories: {
         Row: {
           business_id: string | null

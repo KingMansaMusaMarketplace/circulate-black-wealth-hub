@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { invoicePaymentRule } from "./invoice-rules.ts";
 
 // CORS configuration with origin validation
 const getAllowedOrigins = (): string[] => {
@@ -92,24 +93,29 @@ serve(async (req) => {
       .eq("id", invoiceId)
       .maybeSingle();
 
-    const callerEmail = (user.email || "").trim().toLowerCase();
-    const billEmail = (invoice?.customer_email || "").trim().toLowerCase();
-    if (!invoice || invoice.business_id !== businessId || !callerEmail || billEmail !== callerEmail) {
+    const callerEmail = user.email || "";
+    const rule = invoicePaymentRule(invoice, businessId, callerEmail);
+    if (rule === "not_found") {
       return new Response(JSON.stringify({ error: "Bill not found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (["paid", "cancelled", "void", "refunded"].includes(String(invoice.status || "").toLowerCase())) {
+    if (rule === "not_payable") {
       return new Response(JSON.stringify({ error: "This bill can no longer be paid" }), {
         status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const amount = Number(invoice.total_amount ?? invoice.amount);
-    if (!Number.isFinite(amount) || amount < 0.5 || amount > 10000) {
+    if (rule === "invalid_amount") {
       return new Response(JSON.stringify({ error: "This bill has an invalid amount" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Bill not found" }), {
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const amount = Number(invoice.total_amount ?? invoice.amount);
     const description = `Invoice ${invoice.invoice_number || invoice.id}`.slice(0, 500);
     const customerEmail = user.email;
     // Caller metadata is informational only: keep a few short notes and never let it
@@ -120,7 +126,7 @@ serve(async (req) => {
     }
 
     // Get business Stripe account
-    const { data: paymentAccount, error: accountError } = await supabaseClient
+    const { data: paymentAccount, error: accountError } = await admin
       .from("business_payment_accounts")
       .select("stripe_account_id, account_status, charges_enabled")
       .eq("business_id", businessId)
@@ -201,8 +207,9 @@ serve(async (req) => {
       receipt_email: customerEmail,
     });
 
-    // Record transaction in database
-    await supabaseClient
+    // Record transaction with the server client and never ignore a missing record:
+    // the webhook relies on this row to reconcile the customer's payment.
+    const { error: transactionError } = await admin
       .from("platform_transactions")
       .insert({
         business_id: businessId,
@@ -216,8 +223,15 @@ serve(async (req) => {
         description,
         customer_email: customerEmail || user.email,
         customer_name: customerName,
-        metadata: { ...metadata, invoice_id: invoice.id },
+        metadata: { ...metadata, invoice_id: invoice.id, kind: "invoice_payment_to_business" },
       });
+    if (transactionError) {
+      console.error("Transaction record failed for payment intent", paymentIntent.id, transactionError.message);
+      try { await stripe.paymentIntents.cancel(paymentIntent.id); } catch (cancelError) {
+        console.error("Payment intent cancellation also failed", paymentIntent.id, cancelError);
+      }
+      return json({ error: "We couldn't record this payment safely. No payment was started; please try again." }, 503);
+    }
 
     return new Response(
       JSON.stringify({ 

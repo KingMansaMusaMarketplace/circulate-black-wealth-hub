@@ -28,5 +28,12 @@
 - [x] Audit public/mobile pages, published media, favicon, maps, and native routing source; no physical device test
 - [x] Review 204 database checklist findings without weakening intentional public access
 - [ ] Receive the running deep security scan result
-- [ ] Owner decision: repair confirmed issues or receive audit only
+- [x] Owner approved repairing all confirmed issues
+- [ ] Repair invoice payment permissions and transaction-error handling
+- [ ] Bind booking services to the selected active business service
+- [ ] Bind Apple notifications to the app, product, environment, and existing purchase records
+- [ ] Reject invalid refund amounts instead of treating them as full refunds
+- [ ] Repair Clinical native-app routing, token cleanup, and administrator retry behavior
+- [ ] Repair standalone media on iPhone/Android and broaden the regression test
+- [ ] Repair scheduled-job authorization, duplicate discovery runs, and stale-event handling without processing old customer events
 - [ ] Deliver final evidence-based findings, limitations, and prioritized next steps

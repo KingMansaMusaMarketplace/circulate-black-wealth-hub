@@ -1,6 +1,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { subscriptionService } from './subscription-service';
+import { appleTierForProduct } from './apple-products';
 
 export interface UnifiedSubscriptionInfo {
   isActive: boolean;
@@ -89,12 +90,8 @@ export const unifiedSubscriptionService = {
     }
   },
 
-  mapAppleProductToTier(productId: string): 'free' | 'essentials' | 'starter' | 'premium' | 'business' | 'enterprise' {
-    const productMap: Record<string, 'essentials' | 'starter'> = {
-      'com.mansamusa.essentials.monthly': 'essentials',
-      'com.mansamusa.starter.monthly': 'starter',
-    };
-    return productMap[productId] || 'essentials';
+  mapAppleProductToTier(productId: string): 'free' | 'essentials' | 'starter' {
+    return appleTierForProduct(productId);
   },
 
   async refreshSubscriptionStatus(): Promise<void> {

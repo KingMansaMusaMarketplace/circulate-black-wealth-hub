@@ -1,23 +1,13 @@
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { ALL_APPLE_PRODUCT_IDS, APPLE_PRODUCT_IDS, type AppleProductId } from './apple-products';
 
-// Apple IAP Product IDs - must match App Store Connect.
 // Only Essentials + Starter are sold via Apple IAP.
 // Pro / Enterprise remain web-only (Stripe at 1325.ai).
-export const APPLE_PRODUCT_IDS = {
-  ESSENTIALS: 'com.mansamusa.essentials.monthly',  // $19/mo
-  STARTER:    'com.mansamusa.starter.monthly',     // $79/mo
-} as const;
-
-export type AppleProductId = typeof APPLE_PRODUCT_IDS[keyof typeof APPLE_PRODUCT_IDS];
-
+export { APPLE_PRODUCT_IDS } from './apple-products';
+export type { AppleProductId } from './apple-products';
 export const IOS_WEB_ONLY_TIERS = ['pro', 'business_pro', 'business_pro_kayla', 'enterprise'] as const;
-
-const ALL_PRODUCT_IDS: AppleProductId[] = [
-  APPLE_PRODUCT_IDS.ESSENTIALS,
-  APPLE_PRODUCT_IDS.STARTER,
-];
 
 /**
  * Apple IAP Service — uses cordova-plugin-purchase (CdvPurchase) which
@@ -58,7 +48,7 @@ class AppleIAPService {
         this.store = CdvPurchase.store;
 
         // Register products
-        for (const id of ALL_PRODUCT_IDS) {
+        for (const id of ALL_APPLE_PRODUCT_IDS) {
           this.store.register({
             id,
             type: CdvPurchase.ProductType.PAID_SUBSCRIPTION,

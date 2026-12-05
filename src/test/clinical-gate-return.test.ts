@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consumeGatedDestination, GATE_RETURN_KEY, rememberGatedDestination, safeWorkspacePath } from '@/pages/health/gate-return';
+import { clinicalAccessToken, clinicalInternalHref, clinicalRoute, consumeGatedDestination, GATE_RETURN_KEY, rememberGatedDestination, safeWorkspacePath, sanitizedClinicalHref } from '@/pages/health/gate-return';
 
 function memory() {
   const m = new Map<string, string>();
@@ -27,5 +27,27 @@ describe('approval link returns visitor to the pilot screen', () => {
     expect(safeWorkspacePath('https://evil.example/health/app')).toBeNull();
     expect(safeWorkspacePath('/health/app//evil.example')).toBeNull();
     expect(safeWorkspacePath('/health/app')).toBe('/health/app');
+  });
+});
+
+describe('installed-app clinical links', () => {
+  const token = 'a'.repeat(48);
+
+  it('reads and removes an access token inside the native hash route', () => {
+    const location = { pathname: '/', search: '', hash: `#/health/app?access=${token}&view=pilot` };
+    expect(clinicalAccessToken(location)).toBe(token);
+    expect(sanitizedClinicalHref(location)).toBe('#/health/app?view=pilot');
+  });
+
+  it('returns a native approval link to the remembered workspace inside HashRouter', () => {
+    const location = { pathname: '/', search: '', hash: `#/health?access=${token}` };
+    expect(clinicalRoute(location).hashBased).toBe(true);
+    expect(sanitizedClinicalHref(location, '/health/app?view=pilot')).toBe('#/health/app?view=pilot');
+    expect(clinicalInternalHref('/auth?redirect=%2Fhealth%2Fapp', true)).toBe('#/auth?redirect=%2Fhealth%2Fapp');
+  });
+
+  it('keeps normal browser links unchanged in style', () => {
+    expect(clinicalInternalHref('/health/marketplace', false)).toBe('/health/marketplace');
+    expect(sanitizedClinicalHref({ pathname: '/', search: `?access=${token}&keep=yes`, hash: '#demo' })).toBe('/health?keep=yes#demo');
   });
 });

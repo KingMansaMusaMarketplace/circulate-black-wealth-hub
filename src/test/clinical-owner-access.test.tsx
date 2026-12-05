@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import HealthAccessGate from '@/pages/health/HealthAccessGate';
 
@@ -42,7 +42,6 @@ describe('unlimited server-verified owner access', () => {
   });
   it.each([
     { data: { ...verified.data, admin: false }, error: null },
-    { data: verified.data, error: new Error('Unavailable') },
     { data: { ok: false }, error: null },
   ])('does not remove visitor locks without successful server role verification: %j', async (response) => {
     localStorage.setItem('hc_preview_session_closed', 'true');
@@ -57,5 +56,22 @@ describe('unlimited server-verified owner access', () => {
     invoke.mockResolvedValue({ data: { ok: false }, error: null });
     act(() => { window.dispatchEvent(new Event('focus')); });
     await waitFor(() => expect(screen.queryByText('Private owner content')).not.toBeInTheDocument());
+  });
+
+  it('keeps verified administrator access during a temporary connection failure', async () => {
+    invoke.mockResolvedValue(verified); mount();
+    await screen.findByText('Private owner content');
+    invoke.mockResolvedValue({ data: null, error: new Error('Offline') });
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    await waitFor(() => expect(invoke.mock.calls.length).toBeGreaterThan(1));
+    expect(screen.getByText('Private owner content')).toBeInTheDocument();
+  });
+
+  it('offers a retry after the initial administrator check loses connection', async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('Offline') }).mockResolvedValue(verified);
+    mount();
+    await screen.findByText('Confirming your secure access');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry secure sign-in' }));
+    expect(await screen.findByText('Private owner content')).toBeInTheDocument();
   });
 });

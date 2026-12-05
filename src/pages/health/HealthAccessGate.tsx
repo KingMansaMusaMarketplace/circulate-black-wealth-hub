@@ -13,7 +13,7 @@ import { readPreviewGrant, type PreviewViewer } from './preview-access';
 import { ClinicalVoiceProvider } from './ClinicalVoice';
 import { ClinicalHelpConversationProvider } from './ClinicalHelpConversation';
 import { ApprovedViewerContext } from './ApprovedViewer';
-import { consumeGatedDestination, rememberGatedDestination } from './gate-return';
+import { clinicalAccessToken, clinicalInternalHref, clinicalRoute, consumeGatedDestination, rememberGatedDestination, sanitizedClinicalHref } from './gate-return';
 import { PREVIEW_TOKEN_KEY, previewDeviceId } from './preview-credentials';
 
 const KEY = PREVIEW_TOKEN_KEY;
@@ -44,6 +44,8 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
   const [isAdmin, setIsAdmin] = useState(false);
   const [viewer, setViewer] = useState<PreviewViewer | null>(null);
   const [extended, setExtended] = useState(false);
+  const [adminUnavailable, setAdminUnavailable] = useState(false);
+  const [adminRetry, setAdminRetry] = useState(0);
   const deadline = useRef(0);
   const serverDeadline = useRef(0);
   const terminating = useRef(false);
@@ -73,7 +75,7 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
     const started = performance.now();
     try {
       const { data, error } = await supabase.functions.invoke('health-access', { body: {
-        action: 'verify', token, device: deviceId(), ...(logVisit ? { path: window.location.pathname } : {}),
+        action: 'verify', token, device: deviceId(), ...(logVisit ? { path: clinicalRoute(window.location).pathname } : {}),
       } });
       if (terminating.current || localStorage.getItem(KEY) !== token) return;
       // Transport/server failures are not rejections: keep the token and, if already viewing,
@@ -103,24 +105,20 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
   }, []);
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const fromUrl = url.searchParams.get('access');
+    const route = clinicalRoute(window.location);
+    const fromUrl = clinicalAccessToken(window.location);
     if (fromUrl) {
       if (fromUrl !== localStorage.getItem(KEY)) {
         localStorage.removeItem(PRIVATE_SESSION_ENDED);
         localStorage.removeItem(SESSION_KEY);
       }
       localStorage.setItem(KEY, fromUrl);
-      url.searchParams.delete('access');
-      // Approval emails land on /health; return the visitor to the clinic screen they asked for on this device.
-      if (url.pathname === '/' || url.pathname === '/health') {
-        const destination = consumeGatedDestination(localStorage);
-        if (destination) { window.location.replace(destination); return; }
-      }
-      // Keep emailed root links on the permanent gated route after hiding the token.
-      // Reloads (including exit/cross-tab reloads) must never select the public homepage.
-      if (url.pathname === '/') url.pathname = '/health';
-      window.history.replaceState({}, '', url.toString());
+      const atPublicEntry = route.pathname === '/' || route.pathname === '/health';
+      const destination = atPublicEntry ? consumeGatedDestination(localStorage) : null;
+      const href = sanitizedClinicalHref(window.location, destination);
+      if (destination) { window.location.replace(href); return; }
+      // Hide the token inside the active BrowserRouter/HashRouter address. Reloads stay gated.
+      window.history.replaceState({}, '', href);
     }
     void (async () => {
       try {
@@ -131,14 +129,29 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
             // A prior visitor exit cannot override a newly verified administrator sign-in.
             localStorage.removeItem(PRIVATE_SESSION_ENDED);
             localStorage.removeItem(SESSION_KEY);
+            setAdminUnavailable(false);
             setIsAdmin(true); setViewer({ name: data.name, email: data.email }); setState('open'); return;
           }
+          if (error) {
+            // A connection failure is not a role rejection. Keep visitor locks intact and retry.
+            setAdminUnavailable(true); setState('checking'); return;
+          }
+          setAdminUnavailable(false);
         }
-      } catch { /* Fail closed and retain visitor restrictions when verification is unavailable. */ }
+      } catch {
+        setAdminUnavailable(true); setState('checking'); return;
+      }
+      setAdminUnavailable(false);
       if (localStorage.getItem(PRIVATE_SESSION_ENDED)) { setState('ended'); return; }
       await verify(true);
     })();
-  }, [verify]);
+  }, [verify, adminRetry]);
+
+  useEffect(() => {
+    if (!adminUnavailable) return;
+    const timer = window.setTimeout(() => setAdminRetry((value) => value + 1), 5000);
+    return () => window.clearTimeout(timer);
+  }, [adminUnavailable, adminRetry]);
 
   useEffect(() => {
     const consumePending = async () => {
@@ -159,7 +172,10 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
   }, []);
 
   useEffect(() => {
-    if (state === 'locked') rememberGatedDestination(window.location.pathname + window.location.search, localStorage);
+    if (state === 'locked') {
+      const route = clinicalRoute(window.location);
+      rememberGatedDestination(route.pathname + route.search, localStorage);
+    }
   }, [state]);
 
   useEffect(() => {
@@ -182,9 +198,13 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
     if (state !== 'open') return;
     if (isAdmin) {
       const checkAdmin = async () => {
-        const { data, error } = await supabase.functions.invoke('health-access', { body: { action: 'admin' } });
-        if (error || data?.ok !== true || data.admin !== true || typeof data.name !== 'string' || typeof data.email !== 'string') { setIsAdmin(false); setViewer(null); setState('locked'); }
-        else setViewer({ name: data.name, email: data.email });
+        try {
+          const { data, error } = await supabase.functions.invoke('health-access', { body: { action: 'admin' } });
+          // Network failures keep the last verified admin state; a real role rejection locks it.
+          if (error) return;
+          if (data?.ok !== true || data.admin !== true || typeof data.name !== 'string' || typeof data.email !== 'string') { setIsAdmin(false); setViewer(null); setState('locked'); }
+          else setViewer({ name: data.name, email: data.email });
+        } catch { /* Retry on the next focus or heartbeat without removing verified access. */ }
       };
       const timer = setInterval(() => { void checkAdmin(); }, 15000);
       const focus = () => { void checkAdmin(); };
@@ -262,7 +282,14 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
       <Button onClick={() => { localStorage.removeItem(PRIVATE_SESSION_ENDED); localStorage.removeItem(KEY); setState('locked'); }}>Request fresh approval</Button>
     </section>
   </div>;
-  if (state === 'checking') return <div className="theme-clinical min-h-screen bg-background" />;
+  if (state === 'checking') return <main className="theme-clinical dark min-h-screen grid place-items-center bg-background px-6 text-foreground">
+    {adminUnavailable ? <section className="max-w-md space-y-4 text-center">
+      <ShieldCheck className="mx-auto h-8 w-8 text-primary" />
+      <h1 className="text-2xl font-semibold">Confirming your secure access</h1>
+      <p className="text-muted-foreground">The connection was interrupted. Your existing restrictions remain in place while we try again.</p>
+      <Button onClick={() => setAdminRetry((value) => value + 1)}>Retry secure sign-in</Button>
+    </section> : null}
+  </main>;
   return <Teaser notice={reason !== 'none' ? MESSAGES[reason] : ''} />;
 }
 
@@ -307,6 +334,8 @@ function Teaser({ notice = "" }: { notice?: string }) {
     { icon: Mic, t: 'AI note-taking', d: 'Drafts visit notes where every line points back to what was said.' },
     { icon: Stethoscope, t: 'Doctor stays in charge', d: 'Nothing is final until a physician reviews and signs.' },
   ];
+  const hashBased = clinicalRoute(window.location).hashBased;
+  const currentPath = clinicalRoute(window.location).pathname + clinicalRoute(window.location).search;
 
   return (
     <div className="min-h-screen" style={{ background: 'linear-gradient(160deg,#001a33,#003366 60%,#001a33)', color: '#fff' }}>
@@ -333,7 +362,7 @@ function Teaser({ notice = "" }: { notice?: string }) {
             ))}
           </div>
           <ProprietaryNotice className="mt-6 opacity-70" />
-          <Button asChild variant="outline" className="mt-6"><a href="/health/marketplace">Clinics & hospitals: explore the private preview</a></Button>
+          <Button asChild variant="outline" className="mt-6"><a href={clinicalInternalHref('/health/marketplace', hashBased)}>Clinics & hospitals: explore the private preview</a></Button>
         </div>
 
         <div className="rounded-2xl p-8 border" style={{ background: 'rgba(0,0,0,0.35)', borderColor: 'rgba(255,179,0,0.4)' }}>
@@ -349,7 +378,7 @@ function Teaser({ notice = "" }: { notice?: string }) {
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
-              <a href={`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`} className="flex items-center justify-center gap-2 w-full rounded-md border px-4 py-3 text-sm font-semibold" style={{ borderColor: '#FFB300', color: '#FFB300' }}>
+              <a href={clinicalInternalHref(`/auth?redirect=${encodeURIComponent(currentPath)}`, hashBased)} className="flex items-center justify-center gap-2 w-full rounded-md border px-4 py-3 text-sm font-semibold" style={{ borderColor: '#FFB300', color: '#FFB300' }}>
                 <ShieldCheck className="h-4 w-4" /> Owner or administrator? Sign in here — no timer, no request needed
               </a>
               <h2 className="text-2xl font-semibold">Request access</h2>

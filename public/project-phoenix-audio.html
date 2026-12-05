@@ -37,7 +37,7 @@
   </main>
   <script>
     (function () {
-      if (/^https?:$/.test(location.protocol)) return;
+      var appShell=!/^https?:$/.test(location.protocol)||(location.hostname==='localhost'&&!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()));if(!appShell)return;
       document.querySelectorAll('[src^="/__l5e/"],[href^="/__l5e/"]').forEach(function (element) {
         ['src', 'href'].forEach(function (attribute) {
           var value = element.getAttribute(attribute);

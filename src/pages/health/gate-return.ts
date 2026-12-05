@@ -34,3 +34,38 @@ export function consumeGatedDestination(storage: Pick<Storage, 'getItem' | 'remo
     return null;
   }
 }
+
+export type ClinicalLocation = Pick<Location, 'pathname' | 'search' | 'hash'>;
+
+/** HashRouter stores the real app route in the hash on the installed phone app. */
+export function clinicalRoute(location: ClinicalLocation) {
+  if (location.hash.startsWith('#/')) {
+    const route = new URL(location.hash.slice(1), 'https://clinical-route.invalid');
+    return { pathname: route.pathname, search: route.search, hash: route.hash, hashBased: true };
+  }
+  return { pathname: location.pathname, search: location.search, hash: location.hash, hashBased: false };
+}
+
+export function clinicalAccessToken(location: ClinicalLocation): string | null {
+  return new URLSearchParams(clinicalRoute(location).search).get('access');
+}
+
+/** Remove the secret from either browser or HashRouter addresses without leaving the gated route. */
+export function sanitizedClinicalHref(location: ClinicalLocation, destination?: string | null): string {
+  const route = clinicalRoute(location);
+  const params = new URLSearchParams(route.search);
+  params.delete('access');
+  const atPublicEntry = route.pathname === '/' || route.pathname === '/health';
+  const safeDestination = atPublicEntry ? safeWorkspacePath(destination) : null;
+  const pathname = safeDestination || (route.pathname === '/' ? '/health' : route.pathname);
+  const search = safeDestination ? new URL(safeDestination, 'https://clinical-route.invalid').search : params.toString() ? `?${params}` : '';
+  const path = safeDestination ? new URL(safeDestination, 'https://clinical-route.invalid').pathname : pathname;
+  const suffix = `${path}${search}`;
+  if (route.hashBased) return `#${suffix}`;
+  return `${suffix}${route.hashBased ? '' : route.hash}`;
+}
+
+/** In the installed app, internal links must stay inside HashRouter. */
+export function clinicalInternalHref(path: string, hashBased: boolean): string {
+  return hashBased ? `#${path}` : path;
+}
