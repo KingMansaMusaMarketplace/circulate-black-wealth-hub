@@ -53,10 +53,11 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const cleanEmail = String(email).trim().toLowerCase();
+    const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    const safeUrl = escapeHtml(new URL(confirmationUrl).toString());
 
     // Only send to a real account whose email is not yet confirmed.
-    // Allowed callers: the backend itself, the signed-in account owner, or a
-    // brand-new signup (account created in the last 15 minutes, not yet confirmed).
+    // Allowed callers: the backend itself or the signed-in account owner.
     if (!isServiceRoleCaller(req)) {
       const admin = createClient(
         Deno.env.get("SUPABASE_URL")!,
@@ -73,20 +74,11 @@ const handler = async (req: Request): Promise<Response> => {
         caller = data?.user ?? null;
       }
 
-      if (caller) {
-        if ((caller.email || "").toLowerCase() !== cleanEmail || caller.email_confirmed_at) {
-          return silentOk();
-        }
-      } else {
-        const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-        const match = (list?.users || []).find(
-          (u: any) => (u.email || "").toLowerCase() === cleanEmail,
-        );
-        const fresh = match && Date.now() - new Date(match.created_at).getTime() < 15 * 60 * 1000;
-        if (!match || match.email_confirmed_at || !fresh) {
-          // Do not reveal whether the address exists.
-          return silentOk();
-        }
+      // Only the signed-in owner of a still-unconfirmed account may request this
+      // email; anonymous requests are refused (the real confirmation email is
+      // sent by the sign-in service itself).
+      if (!caller || (caller.email || "").toLowerCase() !== cleanEmail || caller.email_confirmed_at) {
+        return silentOk();
       }
     }
 
@@ -119,7 +111,7 @@ const handler = async (req: Request): Promise<Response> => {
             </p>
             
             <div style="text-align: center; margin: 40px 0;">
-              <a href="${confirmationUrl}" 
+              <a href="${safeUrl}" 
                  style="background: #dc2626; color: white; padding: 16px 32px; text-decoration: none; 
                         border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">
                 Verify Email Address
@@ -131,7 +123,7 @@ const handler = async (req: Request): Promise<Response> => {
             </p>
             <p style="color: #3730a3; font-size: 14px; word-break: break-all; background: #f3f4f6; 
                       padding: 10px; border-radius: 4px;">
-              ${confirmationUrl}
+              ${safeUrl}
             </p>
 
             ${userType === 'business' ? `

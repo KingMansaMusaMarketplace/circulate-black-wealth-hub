@@ -21,7 +21,9 @@ Deno.serve(async (req) => {
 
     const { text, voiceId: requestedVoiceId } = await req.json();
     // Only ElevenLabs voice IDs (20 letters/digits) are accepted; anything else uses Sarah.
-    const voiceId = typeof requestedVoiceId === 'string' && /^[A-Za-z0-9]{20}$/.test(requestedVoiceId)
+    // Only voices this app has approved may be used.
+    const ALLOWED_VOICE_IDS = new Set([SARAH_VOICE_ID]);
+    const voiceId = typeof requestedVoiceId === 'string' && ALLOWED_VOICE_IDS.has(requestedVoiceId)
       ? requestedVoiceId
       : SARAH_VOICE_ID;
     

@@ -142,13 +142,9 @@ Deno.serve(async (req) => {
       businessNames = businesses || [];
     }
 
-    // Calculate community totals from transactions
-    const { data: allTransactions } = await supabase
-      .from('transactions')
-      .select('amount')
-      .gte('created_at', startDate.toISOString());
-
-    const totalCirculation = allTransactions?.reduce((sum: number, t: any) => sum + parseFloat(t.amount?.toString() || '0'), 0) || 0;
+    // Community-wide totals are not computed from other customers' private
+    // transactions; only this user's own figures are used.
+    const totalCirculation = 0;
 
     const systemPrompt = `You are an AI storyteller for 1325.AI, a platform dedicated to circulating wealth within the community. Your goal is to create inspiring, personalized impact stories that make users feel proud of their contribution to economic empowerment.
 
@@ -173,7 +169,6 @@ USER'S PERSONAL IMPACT:
 - Businesses Supported: ${businessNames.map(b => `${b.business_name} (${b.category})`).join(', ') || 'None yet'}
 
 COMMUNITY COLLECTIVE IMPACT:
-- Total Community Circulation: $${totalCirculation.toFixed(2)}
 - Active Community Members: ${userCount || 0}
 - Businesses on Platform: ${businessCount || 0}
 - Average Dollar Circulation Time: 6 hours (building momentum)

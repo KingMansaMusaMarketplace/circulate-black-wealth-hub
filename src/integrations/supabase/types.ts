@@ -5422,6 +5422,7 @@ export type Database = {
           submitter_ip: string | null
           submitter_user_agent: string | null
           updated_at: string
+          verify_key_hash: string | null
           website: string
         }
         ComputedFields: never
@@ -5448,6 +5449,7 @@ export type Database = {
           submitter_ip?: string | null
           submitter_user_agent?: string | null
           updated_at?: string
+          verify_key_hash?: string | null
           website: string
         }
         Update: {
@@ -5473,6 +5475,7 @@ export type Database = {
           submitter_ip?: string | null
           submitter_user_agent?: string | null
           updated_at?: string
+          verify_key_hash?: string | null
           website?: string
         }
         Relationships: [
@@ -8610,6 +8613,7 @@ export type Database = {
           subscribed_at: string
           unsubscribed_at: string | null
           updated_at: string | null
+          welcome_sent_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -8621,6 +8625,7 @@ export type Database = {
           subscribed_at?: string
           unsubscribed_at?: string | null
           updated_at?: string | null
+          welcome_sent_at?: string | null
         }
         Update: {
           created_at?: string | null
@@ -8631,6 +8636,7 @@ export type Database = {
           subscribed_at?: string
           unsubscribed_at?: string | null
           updated_at?: string | null
+          welcome_sent_at?: string | null
         }
         Relationships: []
       }
@@ -32075,6 +32081,7 @@ export type Database = {
         Returns: undefined
       }
       insert_fraud_alerts_batch: { Args: { alerts: Json[] }; Returns: number }
+      is_active_admin: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin_for_view: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin_or_service: {
@@ -32689,6 +32696,7 @@ export type Database = {
           p_phone: string
           p_state: string
           p_user_agent?: string
+          p_verify_key?: string
           p_website: string
         }
         Returns: string

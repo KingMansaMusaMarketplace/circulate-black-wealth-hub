@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csv-safe';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -85,7 +86,7 @@ export const ImpactDashboard = () => {
       ['Visits', String(report.stats.totalVisits)],
       ...report.stats.businesses.map((b) => ['Business', `${b.business_name} (${b.category})`]),
     ];
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -260,11 +261,6 @@ export const ImpactDashboard = () => {
           <div>
             <h2 className="text-2xl font-semibold mb-6 text-transparent bg-gradient-to-r from-amber-300 to-white bg-clip-text">Community Collective Power</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <StatCard
-                icon={DollarSign}
-                label="Total Community Circulation"
-                value={`$${report.communityStats.totalCirculation.toLocaleString()}`}
-              />
               <StatCard
                 icon={Users}
                 label="Active Members"

@@ -3,6 +3,7 @@
 // Requires an authenticated caller — this endpoint spends paid AI credits.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { isOwnStorageImageUrl } from "../_shared/storage-image-url.ts";
 import { fetchAIWithRetry } from "../_shared/kayla-brain.ts";
 
 const corsHeaders = {
@@ -108,8 +109,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (typeof imageUrl === 'string' && !/^https:\/\//i.test(imageUrl)) {
-      return new Response(JSON.stringify({ error: 'imageUrl must be an https URL' }), {
+    if (!imageBase64 && !isOwnStorageImageUrl(imageUrl)) {
+      return new Response(JSON.stringify({ error: 'imageUrl must be a file stored in this app' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

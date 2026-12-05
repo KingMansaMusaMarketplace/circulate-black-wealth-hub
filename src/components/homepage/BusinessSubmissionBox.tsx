@@ -301,7 +301,9 @@ const BusinessSubmissionBox: React.FC = () => {
 
     setSubmitting(true);
     try {
+      const verifyKey = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
       const { data: submissionId, error: insertError } = await supabase.rpc('submit_business', {
+        p_verify_key: verifyKey,
         p_business_name: parsed.data.business_name,
         p_website: parsed.data.website,
         p_email: parsed.data.email,
@@ -316,7 +318,7 @@ const BusinessSubmissionBox: React.FC = () => {
       if (insertError) throw insertError;
 
       supabase.functions
-        .invoke('verify-business-submission', { body: { submission_id: submissionId } })
+        .invoke('verify-business-submission', { body: { submission_id: submissionId, verify_key: verifyKey } })
         .catch((err) => console.warn('Kayla verify kick-off failed:', err));
 
       setSubmitted(true);

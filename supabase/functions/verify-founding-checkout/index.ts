@@ -52,13 +52,31 @@ serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const sessionId = body?.session_id as string | undefined;
-    if (!sessionId) throw new Error("session_id is required");
+    if (!sessionId || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) {
+      return new Response(JSON.stringify({ error: "SESSION_NOT_ELIGIBLE" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.retrieve(sessionId);
+    } catch {
+      return new Response(JSON.stringify({ error: "SESSION_NOT_ELIGIBLE" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
+    // Only a founding-offer checkout created for THIS user can claim a slot.
+    const metadataUserId = session.metadata?.user_id;
+    if (!metadataUserId || metadataUserId !== user.id) {
+      return new Response(JSON.stringify({ error: "SESSION_NOT_ELIGIBLE" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     if (session.payment_status !== "paid") {
-      log("Payment not completed", { sessionId, status: session.payment_status });
+      log("Payment not completed", { status: session.payment_status });
       return new Response(
         JSON.stringify({ error: "PAYMENT_NOT_COMPLETED" }),
         {
@@ -80,13 +98,6 @@ serve(async (req) => {
       throw new Error("Missing subscription or customer on session");
     }
 
-    // Only a founding-offer checkout created for THIS user can claim a slot.
-    const metadataUserId = session.metadata?.user_id;
-    if (!metadataUserId || metadataUserId !== user.id) {
-      return new Response(JSON.stringify({ error: "SESSION_NOT_ELIGIBLE" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
     if (session.metadata?.tier !== "kayla_pro_founders" || session.mode !== "subscription") {
       return new Response(JSON.stringify({ error: "SESSION_NOT_ELIGIBLE" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },

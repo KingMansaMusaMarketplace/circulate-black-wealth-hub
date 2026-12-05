@@ -111,6 +111,13 @@ serve(async (req) => {
       return unauthorized();
     }
 
+    // Billing is matched by email, so only a confirmed email may be used.
+    if (!user.email || !user.email_confirmed_at) {
+      return new Response(JSON.stringify({ subscribed: false, error: "EMAIL_NOT_CONFIRMED" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     console.log(`[CHECK-SUBSCRIPTION] User authenticated: ${user.id}`);
 
     // Initialize Stripe

@@ -236,10 +236,23 @@ serve(async (req) => {
       </html>
     `;
 
+    // The recipient always comes from the customer's own account, never from the
+    // editable booking contact field (which a business owner could change).
+    const { data: customerAccount } = booking.customer_id
+      ? await supabase.auth.admin.getUserById(booking.customer_id)
+      : { data: null } as any;
+    const recipientEmail = customerAccount?.user?.email;
+    if (!recipientEmail) {
+      return new Response(
+        JSON.stringify({ error: 'This booking has no customer account to email' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Send email via Resend
     const { data: emailData, error: emailError } = await resend.emails.send({
       from: 'Thomas at 1325.AI <Partner@1325.AI>',
-      to: [booking.customer_email],
+      to: [recipientEmail],
       subject: `How was your experience at ${business.business_name}?`,
       html: emailHTML,
     });
@@ -254,7 +267,7 @@ serve(async (req) => {
     // Log the review request
     await supabase.from('email_notifications').insert({
       user_id: booking.customer_id,
-      recipient_email: booking.customer_email,
+      recipient_email: recipientEmail,
       email_type: 'review_request',
       subject: `How was your experience at ${business.business_name}?`,
       content: emailHTML,

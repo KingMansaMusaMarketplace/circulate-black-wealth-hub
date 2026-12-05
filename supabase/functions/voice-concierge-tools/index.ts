@@ -129,7 +129,7 @@ serve(async (req) => {
     // Use service role client for data queries (RLS bypass for public business data)
     const supabase = createClient(supabaseUrl, supabaseServiceKey) as any;
 
-    console.log(`Voice concierge tool called: ${tool_name}`, args);
+    console.log(`Voice concierge tool called: ${tool_name}`);
 
     let result: any = null;
 
@@ -320,7 +320,7 @@ serve(async (req) => {
         };
     }
 
-    console.log(`Voice concierge tool result:`, result);
+    console.log(`Voice concierge tool completed: ${tool_name}`);
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -72,10 +72,10 @@ Deno.serve(async (req) => {
 
     const { data: signed, error: signErr } = await admin.storage
       .from("admin-backups")
-      .createSignedUrl(backup.storage_path, 60);
+      .createSignedUrl(backup.storage_path, 20);
     if (signErr || !signed) throw new Error(signErr?.message || "Sign failed");
 
-    return new Response(JSON.stringify({ url: signed.signedUrl, expires_in: 300 }), {
+    return new Response(JSON.stringify({ url: signed.signedUrl, expires_in: 20 }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

@@ -49,7 +49,14 @@ serve(async (req) => {
     }
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    // Unknown, malformed and foreign sessions all get the same answer so this
+    // endpoint can't be used to probe other people's checkouts.
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.retrieve(sessionId);
+    } catch {
+      return json({ error: "NOT_YOUR_SESSION" }, 403);
+    }
 
     // Ownership check: the session must belong to this signed-in user
     const sessionEmail =
@@ -61,7 +68,7 @@ serve(async (req) => {
       sessionEmail.toLowerCase() === user.email.toLowerCase();
     const ownsByMetadata = session.metadata?.user_id === user.id;
     if (!ownsByEmail && !ownsByMetadata) {
-      log("Ownership check failed", { sessionId, userId: user.id });
+      log("Ownership check failed", { userId: user.id });
       return json({ error: "NOT_YOUR_SESSION" }, 403);
     }
 

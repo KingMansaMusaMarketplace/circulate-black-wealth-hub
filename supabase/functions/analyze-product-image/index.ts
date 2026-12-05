@@ -1,4 +1,5 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { isOwnStorageImageUrl } from "../_shared/storage-image-url.ts";
 import { requireAuth, authErrorResponse } from "../_shared/auth-guard.ts";
 import { fetchAIWithRetry } from "../_shared/kayla-brain.ts";
 
@@ -21,6 +22,19 @@ Deno.serve(async (req) => {
     const imageInput = imageBase64
       ? `data:image/jpeg;base64,${imageBase64}`
       : imageUrl;
+
+    if (!imageBase64 && imageUrl && !isOwnStorageImageUrl(imageUrl)) {
+      return new Response(
+        JSON.stringify({ error: 'imageUrl must be a file stored in this app' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    if (typeof imageBase64 === 'string' && imageBase64.length > 8_000_000) {
+      return new Response(
+        JSON.stringify({ error: 'Image too large' }),
+        { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     if (!imageInput) {
       return new Response(

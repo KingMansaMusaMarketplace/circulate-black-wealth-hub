@@ -41,6 +41,15 @@ serve(async (req) => {
       }
       const user = { id: ownerCheck.userId! };
 
+      // The file must live in the checked business's own folder, so an edited
+      // record can't point processing at another business's file.
+      const filePath = String(doc.file_path || "");
+      if (!filePath.startsWith(`${doc.business_id}/`) || filePath.includes("..")) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // Update status to processing
       await supabase
         .from("document_records")

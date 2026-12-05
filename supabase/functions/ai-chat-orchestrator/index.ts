@@ -418,7 +418,7 @@ Deno.serve(async (req) => {
       category = routed.category;
       console.log(`Router: ${routed.category} (${routed.reason})`);
     }
-    console.log(`Routing to: ${category} | Message: "${lastUserMessage.substring(0, 80)}..." | Image: ${messageHasImage}`);
+    console.log(`Routing to: ${category} | Message length: ${lastUserMessage.length} | Image: ${messageHasImage}`);
 
     // ========== GROUNDING: platform knowledge + personal memory + LIVE LOOKUPS ==========
     // All three run for EVERY question. Live lookups let Kayla check the real

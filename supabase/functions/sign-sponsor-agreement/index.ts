@@ -50,6 +50,17 @@ serve(async (req) => {
   }
 
   try {
+    // Signing requires a signed-in account with a confirmed email, and the
+    // agreement contact must be that same email.
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const authClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data: authData } = token ? await authClient.auth.getUser(token) : { data: { user: null } } as any;
+    const signer = authData?.user;
+    if (!signer || !signer.email || !signer.email_confirmed_at) {
+      return new Response(JSON.stringify({ error: "Please sign in with a confirmed email before signing." }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const parsed = BodySchema.safeParse(await req.json());
     if (!parsed.success) {
       return new Response(
@@ -58,6 +69,11 @@ serve(async (req) => {
       );
     }
     const b = parsed.data;
+    if (b.contact_email.toLowerCase() !== signer.email.toLowerCase()) {
+      return new Response(JSON.stringify({ error: "The contact email must match your signed-in account email." }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const tier = TIERS[b.tier_key];
     const annualCents = tier.annualCents;

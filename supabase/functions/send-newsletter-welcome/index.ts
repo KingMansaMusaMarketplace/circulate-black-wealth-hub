@@ -36,12 +36,17 @@ const handler = async (req: Request): Promise<Response> => {
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       ) as any;
       const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-      const { data: sub } = await admin
+      // Claim the one-time welcome atomically: each new subscription gets at most
+      // one welcome email, so nobody can make it send repeatedly.
+      const pattern = cleanEmail.replace(/[\\%_]/g, (c) => `\\${c}`);
+      const { data: claimed } = await admin
         .from("email_subscriptions")
-        .select("id")
-        .ilike("email", cleanEmail)
+        .update({ welcome_sent_at: new Date().toISOString() })
+        .ilike("email", pattern)
         .gte("created_at", cutoff)
-        .maybeSingle();
+        .is("welcome_sent_at", null)
+        .select("id");
+      const sub = Array.isArray(claimed) && claimed.length > 0 ? claimed[0] : null;
       if (!sub) {
         // Same response as a real send so callers cannot learn who subscribed.
         return new Response(JSON.stringify({ success: true }), {

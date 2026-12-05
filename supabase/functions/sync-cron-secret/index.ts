@@ -5,6 +5,7 @@
 // calling it repeatedly just re-saves the same value.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { isServiceRoleCaller } from "../_shared/auth-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,6 +15,10 @@ const corsHeaders = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return new Response(null, { status: 405, headers: corsHeaders });
+  // Only the backend itself (service role) may run this.
+  if (!isServiceRoleCaller(req)) {
+    return new Response(JSON.stringify({ ok: false }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
   const secret = Deno.env.get("CRON_SECRET") ?? "";
   if (secret.length < 24) {
     return new Response(JSON.stringify({ ok: false, error: "CRON_SECRET missing or too short" }), {

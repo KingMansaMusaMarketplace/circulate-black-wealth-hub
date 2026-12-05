@@ -283,7 +283,7 @@ serve(async (req) => {
   );
 
   try {
-    const { submission_id } = await req.json();
+    const { submission_id, verify_key } = await req.json();
     if (!submission_id) {
       return new Response(JSON.stringify({ error: "Missing submission_id" }), {
         status: 400,
@@ -315,7 +315,7 @@ serve(async (req) => {
     // Read only the fields needed to decide access; the full record is loaded after the check passes.
     const { data: gate, error: fetchErr } = await supabase
       .from("business_submissions")
-      .select("id, created_at, kayla_report, submitter_ip")
+      .select("id, created_at, kayla_report, verify_key_hash")
       .eq("id", submission_id)
       .maybeSingle();
 
@@ -323,11 +323,13 @@ serve(async (req) => {
     // (created in the last 10 minutes, never checked). Same generic reply otherwise.
     const fresh = gate &&
       Date.now() - new Date(gate.created_at).getTime() < 10 * 60 * 1000;
-    // Non-admins must also be the original submitter (same network address).
-    // Only trust the address set by the network edge; client-sent forwarding headers can be faked.
-    const callerIp = (req.headers.get("cf-connecting-ip") || "").trim();
-    const sameSubmitter = !!gate && !!callerIp && !!gate.submitter_ip &&
-      String(gate.submitter_ip).split("/")[0] === callerIp;
+    // Non-admins must hold the private one-time key created with the submission.
+    let sameSubmitter = false;
+    if (gate?.verify_key_hash && typeof verify_key === "string" && verify_key.length >= 32 && verify_key.length <= 128) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verify_key));
+      const hex = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, "0")).join("");
+      sameSubmitter = hex === gate.verify_key_hash;
+    }
     if (fetchErr || !gate || (!isAdmin && (gate.kayla_report || !fresh || !sameSubmitter))) {
       return new Response(JSON.stringify({ ok: true }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },

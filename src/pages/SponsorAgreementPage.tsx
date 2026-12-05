@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   AGREEMENT_SECTIONS,
   AGREEMENT_VERSION,
@@ -62,6 +63,8 @@ const initialState: FormState = {
 };
 
 const SponsorAgreementPage: React.FC = () => {
+  const { user } = useAuth();
+  const signedInEmail = (user?.email || '').toLowerCase();
   const [form, setForm] = useState<FormState>(initialState);
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -89,6 +92,8 @@ const SponsorAgreementPage: React.FC = () => {
     form.signer_name.trim().length > 0 &&
     signatureMatches &&
     agreed &&
+    !!user &&
+    form.contact_email.trim().toLowerCase() === signedInEmail &&
     !submitting;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -419,6 +424,14 @@ const SponsorAgreementPage: React.FC = () => {
               record your typed name, the date and time, your IP address, your browser details, and
               the exact version of the agreement shown above.
             </p>
+
+            {!user ? (
+              <p className="mt-4 text-sm text-amber-500">
+                Please <a href="/login?redirect=/sponsor-agreement" className="underline">sign in</a> before signing. The contact email must match your account email.
+              </p>
+            ) : form.contact_email.trim() && form.contact_email.trim().toLowerCase() !== signedInEmail ? (
+              <p className="mt-4 text-sm text-amber-500">The contact email must match your signed-in account email ({user.email}).</p>
+            ) : null}
 
             <Button type="submit" size="lg" className="mt-6 w-full" disabled={!canSubmit}>
               {submitting ? (

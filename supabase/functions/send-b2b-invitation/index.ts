@@ -106,9 +106,10 @@ const handler = async (req: Request): Promise<Response> => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-    const [{ data: ownedBiz }, { data: isAdmin }] = await Promise.all([
+    const [{ data: ownedBiz }, { data: isAdmin }, { data: inviterProfile }] = await Promise.all([
       guardClient.from("businesses").select("business_name").eq("owner_id", authResult.userId).limit(1).maybeSingle(),
       guardClient.rpc("has_role", { _user_id: authResult.userId, _role: "admin" }),
+      guardClient.from("profiles").select("full_name").eq("id", authResult.userId).maybeSingle(),
     ]);
     if (!ownedBiz && !isAdmin) {
       return new Response(
@@ -155,8 +156,8 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Sanitize inputs to prevent XSS in emails
     const sanitizedBusinessName = businessName.replace(/[<>]/g, '').slice(0, 120);
-    const sanitizedInviterName = inviterName?.replace(/[<>]/g, '').slice(0, 80) || 'A 1325.AI member';
-    const sanitizedInviterBusinessName = (ownedBiz?.business_name ?? inviterBusinessName)?.replace(/[<>]/g, '').slice(0, 120);
+    const sanitizedInviterName = String((inviterProfile as any)?.full_name || '').replace(/[<>]/g, '').slice(0, 80) || 'A 1325.AI member';
+    const sanitizedInviterBusinessName = ownedBiz?.business_name?.replace(/[<>]/g, '').slice(0, 120);
     // Only admins may add a personal note; other senders get the standard platform message.
     const sanitizedPersonalMessage = isAdmin ? personalMessage?.replace(/[<>]/g, '').replace(/https?:\/\/\S+/gi, '').slice(0, 500) : undefined;
 
