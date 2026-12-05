@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { requireAuth, authErrorResponse } from "../_shared/auth-guard.ts";
 import { fetchAIWithRetry } from "../_shared/kayla-brain.ts";
+import { isTrustedImageUrl } from "../_shared/trusted-image-url.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,6 +18,13 @@ Deno.serve(async (req) => {
     if (!auth.authenticated) return authErrorResponse(auth, corsHeaders);
 
     const { productName, category, price, businessContext, imageUrl } = await req.json();
+
+    if (imageUrl && !isTrustedImageUrl(imageUrl)) {
+      return new Response(
+        JSON.stringify({ error: 'Product images must be uploaded to 1325.AI first' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     if (!productName) {
       return new Response(

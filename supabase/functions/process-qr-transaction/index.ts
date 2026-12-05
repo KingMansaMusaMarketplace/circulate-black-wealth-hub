@@ -33,7 +33,7 @@ function safeRedirect(candidate: string | undefined, origin: string): string | n
     const url = new URL(candidate);
     const originHost = new URL(origin).hostname;
     if (url.protocol !== "https:" && url.hostname !== "localhost") return null;
-    if (url.hostname === originHost || ALLOWED_REDIRECT_HOSTS.has(url.hostname) || url.hostname.endsWith(".lovable.app")) {
+    if (url.hostname === originHost || ALLOWED_REDIRECT_HOSTS.has(url.hostname)) {
       return url.toString();
     }
     return null;

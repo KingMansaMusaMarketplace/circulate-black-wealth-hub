@@ -1,3 +1,4 @@
+import { downloadCsv } from '@/lib/csv-safe';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -94,13 +95,7 @@ const AdminAuditLog: React.FC = () => {
       log.user_id || '',
       log.user_agent || ''
     ]);
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `audit-log-${format(new Date(), 'yyyy-MM-dd')}.csv`;
-    a.click();
+    downloadCsv(`audit-log-${format(new Date(), 'yyyy-MM-dd')}.csv`, headers, rows);
   };
 
   return (

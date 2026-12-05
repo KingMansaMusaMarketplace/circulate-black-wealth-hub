@@ -149,7 +149,7 @@ const handler = async (req: Request): Promise<Response> => {
     await supabase
       .from('email_notifications')
       .insert({
-        user_id: notificationRequest.userId,
+        user_id: isAdmin ? notificationRequest.userId : claims.user.id,
         email_type: notificationRequest.type,
         recipient_email: notificationRequest.email,
         subject: notificationRequest.subject,

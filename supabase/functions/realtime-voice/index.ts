@@ -199,6 +199,12 @@ When ending conversations, casually mention telling friends about the platform. 
             let parsed: any;
             try { parsed = JSON.parse(typeof event.data === 'string' ? event.data : ''); } catch { return; }
             if (!parsed || !ALLOWED.has(parsed.type)) return;
+            if (parsed.type === 'conversation.item.create') {
+              // Callers may only add their own user messages, never system/assistant turns.
+              const item = parsed.item;
+              if (!item || item.type !== 'message' || item.role !== 'user') return;
+              parsed = { type: 'conversation.item.create', item: { type: 'message', role: 'user', content: Array.isArray(item.content) ? item.content.filter((c: any) => c && (c.type === 'input_text' || c.type === 'input_audio')).map((c: any) => c.type === 'input_text' ? { type: 'input_text', text: String(c.text ?? '').slice(0, 4000) } : { type: 'input_audio', audio: c.audio }) : [] } };
+            }
             if (parsed.type === 'response.create' && parsed.response) {
               delete parsed.response.instructions; delete parsed.response.tools;
             }

@@ -32,6 +32,16 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
+    // Check the caller's sign-in (or cron secret) before looking anything up.
+    {
+      const cs = Deno.env.get('CRON_SECRET');
+      const early = !!cs && req.headers.get('x-cron-secret') === cs;
+      if (!early) {
+        const earlyAuth = await requireAuth(req, corsHeaders);
+        if (!earlyAuth.authenticated) return authErrorResponse(earlyAuth, corsHeaders);
+      }
+    }
+
     // Fetch booking details
     const { data: booking, error: bookingError } = await supabase
       .from('bookings')

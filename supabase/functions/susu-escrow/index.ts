@@ -215,11 +215,10 @@ serve(async (req) => {
       }
 
       case 'release_payout': {
-        // Verify caller is a member of this circle (or the creator)
-        const callerMembership = circle.susu_memberships?.find((m: any) => m.user_id === callerId);
-        if (!callerMembership && circle.created_by !== callerId) {
+        // Only the circle's creator (its organizer) may release a payout.
+        if (circle.created_by !== callerId) {
           return new Response(
-            JSON.stringify({ success: false, error: 'Forbidden: not a member of this circle' }),
+            JSON.stringify({ success: false, error: 'Only the circle organizer can release payouts' }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
           );
         }

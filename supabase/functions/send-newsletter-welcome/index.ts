@@ -43,8 +43,9 @@ const handler = async (req: Request): Promise<Response> => {
         .gte("created_at", cutoff)
         .maybeSingle();
       if (!sub) {
-        return new Response(JSON.stringify({ error: "No recent subscription found for this address" }), {
-          status: 403, headers: { "Content-Type": "application/json", ...corsHeaders },
+        // Same response as a real send so callers cannot learn who subscribed.
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200, headers: { "Content-Type": "application/json", ...corsHeaders },
         });
       }
     }

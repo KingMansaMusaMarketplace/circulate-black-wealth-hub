@@ -79,7 +79,7 @@ const handler = async (req: Request): Promise<Response> => {
       if (error) {
         console.error("Error updating lead:", error);
       } else {
-        console.log("Successfully tracked click for token:", token);
+        console.log("Successfully tracked invitation click");
       }
 
       // Redirect to the signup page (validate redirect URL to prevent open redirect)

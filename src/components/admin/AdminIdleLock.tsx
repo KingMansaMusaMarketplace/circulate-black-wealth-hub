@@ -12,7 +12,7 @@ import { toast } from "sonner";
  * Watches for user activity across the admin dashboard. After 15 minutes of
  * true idleness (no mouse, keyboard, or touch), it drops a full-screen overlay
  * that requires the current admin's password before the dashboard is usable
- * again. Session is NOT signed out — this is a local re-verification only.
+ * again. The session on this device is signed out, so the password is required to continue.
  */
 const IDLE_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -22,6 +22,7 @@ export function AdminIdleLock() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const lastActivityRef = useRef(Date.now());
+  const lockedEmailRef = useRef<string | null>(user?.email ?? null);
 
   useEffect(() => {
     const bump = () => {
@@ -32,7 +33,11 @@ export function AdminIdleLock() {
 
     const interval = setInterval(() => {
       if (!locked && Date.now() - lastActivityRef.current > IDLE_MS) {
+        // End the real session on this device, not just cover the screen,
+        // so the dashboard's data can't be reached until the password is re-entered.
+        if (user?.email) lockedEmailRef.current = user.email;
         setLocked(true);
+        void supabase.auth.signOut({ scope: "local" });
       }
     }, 15_000);
 
@@ -40,15 +45,16 @@ export function AdminIdleLock() {
       events.forEach((e) => window.removeEventListener(e, bump));
       clearInterval(interval);
     };
-  }, [locked]);
+  }, [locked, user]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user?.email || !password) return;
+    const email = user?.email ?? lockedEmailRef.current;
+    if (!email || !password) return;
     setSubmitting(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: user.email,
+        email,
         password,
       });
       if (error) {

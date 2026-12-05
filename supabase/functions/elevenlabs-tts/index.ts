@@ -19,7 +19,11 @@ Deno.serve(async (req) => {
     const auth = await requireAuth(req, corsHeaders);
     if (!auth.authenticated) return authErrorResponse(auth, corsHeaders);
 
-    const { text, voiceId = SARAH_VOICE_ID } = await req.json();
+    const { text, voiceId: requestedVoiceId } = await req.json();
+    // Only ElevenLabs voice IDs (20 letters/digits) are accepted; anything else uses Sarah.
+    const voiceId = typeof requestedVoiceId === 'string' && /^[A-Za-z0-9]{20}$/.test(requestedVoiceId)
+      ? requestedVoiceId
+      : SARAH_VOICE_ID;
     
     if (!text) {
       return new Response(

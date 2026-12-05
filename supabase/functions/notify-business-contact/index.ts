@@ -66,6 +66,23 @@ Deno.serve(async (req) => {
       )
     }
 
+    // Only notify about a message that was actually just saved for this business.
+    const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+    const { data: savedRequest } = await supabase
+      .from('business_contact_requests')
+      .select('id')
+      .eq('business_id', businessId)
+      .eq('subject', safeSubject)
+      .gte('created_at', since)
+      .limit(1)
+      .maybeSingle()
+    if (!savedRequest) {
+      return new Response(
+        JSON.stringify({ error: 'No recent message found for this business' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
     // Get business owner info
     const { data: business, error: businessError } = await supabase
       .from('businesses')

@@ -82,10 +82,10 @@ serve(async (req) => {
 
         if (updateError) throw updateError;
 
-        console.log(`[GENERATE-RECURRING] Generated invoice for ${recurring.customer_name}`);
+        console.log(`[GENERATE-RECURRING] Generated invoice for recurring invoice ${recurring.id}`);
         generated++;
       } catch (error) {
-        console.error(`[GENERATE-RECURRING] Error generating invoice for ${recurring.customer_name}:`, error);
+        console.error(`[GENERATE-RECURRING] Error generating invoice for recurring invoice ${recurring.id}:`, error);
         errors++;
       }
     }

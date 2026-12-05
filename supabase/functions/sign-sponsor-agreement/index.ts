@@ -116,9 +116,9 @@ serve(async (req) => {
       if (stripeKey) {
         const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
 
-        const existing = await stripe.customers.list({ email: b.contact_email, limit: 1 });
-        const customer = existing.data[0] ??
-          (await stripe.customers.create({
+        // Always a fresh customer: a public form must never attach invoices
+        // to an existing Stripe customer found by a typed-in email.
+        const customer = (await stripe.customers.create({
             email: b.contact_email,
             name: b.company_name,
             metadata: { sponsor_agreement_id: row.id },

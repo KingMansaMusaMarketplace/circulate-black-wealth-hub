@@ -97,6 +97,12 @@ serve(async (req) => {
       }
       const { data: txs } = await q.limit(10000);
       const total = (txs ?? []).reduce((s, t: any) => s + Number(t.amount || 0), 0);
+      // Never reveal totals that could identify an individual business.
+      const distinctBusinesses = new Set((txs ?? []).map((t: any) => t.business_id)).size;
+      if (distinctBusinesses < 5) {
+        status = 404;
+        throw new Error("Not enough businesses in this area to share totals");
+      }
       payload = {
         endpoint: "circulation",
         city: city || "all",

@@ -136,7 +136,7 @@ const handler = async (req: Request): Promise<Response> => {
         });
 
         if (emailError) {
-          console.error(`Failed to send to ${lead.owner_email}:`, emailError);
+          console.error(`Failed to send invitation for lead ${lead.id}:`, emailError);
           failedCount++;
           continue;
         }
@@ -157,7 +157,7 @@ const handler = async (req: Request): Promise<Response> => {
           .eq('id', lead.id);
 
         sentCount++;
-        console.log(`[send-bulk-claim-invitations] Sent to ${lead.owner_email}`);
+        console.log(`[send-bulk-claim-invitations] Sent invitation for lead ${lead.id}`);
 
         // Rate limiting - small delay between sends
         await new Promise(resolve => setTimeout(resolve, 50));

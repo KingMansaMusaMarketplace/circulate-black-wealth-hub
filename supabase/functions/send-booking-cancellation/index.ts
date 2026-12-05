@@ -33,6 +33,11 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Check the caller's sign-in before looking anything up.
+    if (!isServiceRoleCaller(req)) {
+      const earlyAuth = await requireAuth(req, corsHeaders);
+      if (!earlyAuth.authenticated) return authErrorResponse(earlyAuth, corsHeaders);
+    }
     const { bookingId, recipientType }: CancellationRequest = await req.json();
     console.log(`Sending ${recipientType} cancellation for booking:`, bookingId);
 

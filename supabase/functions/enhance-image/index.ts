@@ -2,6 +2,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { z } from 'https://esm.sh/zod@3.23.8';
 import { fetchAIWithRetry } from "../_shared/kayla-brain.ts";
+import { isTrustedImageUrl } from "../_shared/trusted-image-url.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,7 +28,7 @@ function checkRateLimit(ip: string, maxRequests = 5, windowMs = 60000): boolean 
 
 // Zod schema for input validation
 const EnhanceImageRequestSchema = z.object({
-  imageUrl: z.string().url('Invalid image URL').max(2000, 'URL too long'),
+  imageUrl: z.string().url('Invalid image URL').max(2000, 'URL too long').refine(isTrustedImageUrl, 'Images must be uploaded to 1325.AI first'),
   businessContext: z.record(z.unknown()).optional().nullable(),
   currentTitle: z.string().max(200).optional().nullable(),
   currentDescription: z.string().max(2000).optional().nullable(),

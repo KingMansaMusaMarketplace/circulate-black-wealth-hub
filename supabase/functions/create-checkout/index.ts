@@ -157,8 +157,19 @@ serve(async (req) => {
     logStep("Stripe initialized");
 
     // Check if this email already has a customer record
+    // Reuse an existing Stripe customer only when the signed-in caller owns
+    // that verified email; otherwise always start a fresh customer record.
     let customerId;
-    const customers = await stripe.customers.list({ email, limit: 1 });
+    let callerOwnsEmail = false;
+    const authHeader = req.headers.get("Authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      const { data: userData } = await supabaseClient.auth.getUser(authHeader.slice(7));
+      callerOwnsEmail = !!userData?.user?.email &&
+        userData.user.email.toLowerCase() === email.toLowerCase();
+    }
+    const customers = callerOwnsEmail
+      ? await stripe.customers.list({ email, limit: 1 })
+      : { data: [] as { id: string }[] };
     if (customers.data.length > 0) {
       customerId = customers.data[0].id;
       logStep("Existing customer found", { customerId });

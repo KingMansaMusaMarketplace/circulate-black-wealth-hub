@@ -83,7 +83,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Validate required fields
     if (!businessName?.trim() || !businessEmail?.trim()) {
-      console.error("Missing required fields:", { businessName, businessEmail });
+      console.error("Missing required invitation fields");
       return new Response(
         JSON.stringify({ error: "Business name and email are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -93,7 +93,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Validate email format (RFC 5322 compliant)
     const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
     if (!emailRegex.test(businessEmail)) {
-      console.error("Invalid email format:", businessEmail);
+      console.error("Invalid invitation email format");
       return new Response(
         JSON.stringify({ error: "Invalid email address" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -129,11 +129,17 @@ const handler = async (req: Request): Promise<Response> => {
     }
     const { data: lead } = await guardClient
       .from("b2b_external_leads")
-      .select("owner_email, contact_info, invitation_count, is_converted")
+      .select("owner_email, contact_info, invitation_count, is_converted, discovered_by_user_id")
       .eq("id", leadId)
       .maybeSingle();
     const storedEmail = String(lead?.owner_email || (lead?.contact_info as any)?.email || "").trim();
     if (!lead || !storedEmail || !emailRegex.test(storedEmail)) {
+      return new Response(
+        JSON.stringify({ error: "This business can't be invited" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    if (!isAdmin && lead.discovered_by_user_id !== authResult.userId) {
       return new Response(
         JSON.stringify({ error: "This business can't be invited" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }

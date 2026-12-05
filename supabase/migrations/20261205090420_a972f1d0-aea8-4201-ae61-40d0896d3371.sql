@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.enforce_attribution_server_metrics() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.protect_recommendation_score() FROM PUBLIC, anon, authenticated;
