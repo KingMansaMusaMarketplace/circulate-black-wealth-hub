@@ -27,13 +27,20 @@
 - [x] Audit Kayla requests, schedules, and queues; confirmed rejected jobs, old pending events, duplicate discovery schedules, and provider quota pause
 - [x] Audit public/mobile pages, published media, favicon, maps, and native routing source; no physical device test
 - [x] Review 204 database checklist findings without weakening intentional public access
-- [ ] Receive the running deep security scan result
-- [x] Owner approved repairing all confirmed issues
-- [ ] Repair invoice payment permissions and transaction-error handling
-- [ ] Bind booking services to the selected active business service
-- [ ] Bind Apple notifications to the app, product, environment, and existing purchase records
-- [ ] Reject invalid refund amounts instead of treating them as full refunds
-- [ ] Repair Clinical native-app routing, token cleanup, and administrator retry behavior
-- [ ] Repair standalone media on iPhone/Android and broaden the regression test
-- [ ] Repair scheduled-job authorization, duplicate discovery runs, and stale-event handling without processing old customer events
+- [x] Receive the completed deep security scan: 53 findings, including six high-priority items
+- [x] Owner approved repairing all confirmed issues from the first audit
+- [x] Repair invoice payment permissions and transaction-error handling
+- [x] Bind booking services to the selected active business service
+- [x] Bind Apple notifications to the app, product, environment, and existing purchase records
+- [x] Reject invalid refund amounts instead of treating them as full refunds
+- [x] Repair Clinical native-app routing, token cleanup, and administrator retry behavior
+- [x] Repair standalone media on iPhone/Android and execute the broader regression test
+- [x] Expire 4,947 stale queue events without processing or deleting them; stop both duplicate three-minute schedules; deploy scheduled-job authorization support
+- [ ] Update six schedules owned by `supabase_read_only_user` (jobs 6, 7, 8, 16, 25, 26) — blocked: database owner permission required; both migration and administrative SQL routes were rejected
+- [x] Owner approved the second repair phase for all six newly reported high-priority security findings
+- [ ] Bind all three beta-invitation activation functions to the confirmed signed-in account and invitation
+- [ ] Scope workflow-engine record changes to the authorized business
+- [ ] Require verified authority and a safe same-site destination for password-reset emails
+- [ ] Protect the private Clinical sample-demo materials without exposing real patient data
+- [ ] Verify the second security phase and manage the six resolved scan findings
 - [ ] Deliver final evidence-based findings, limitations, and prioritized next steps
