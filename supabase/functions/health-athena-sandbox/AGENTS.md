@@ -1,0 +1,4 @@
+# athenahealth sandbox co-pilot
+- Keep practice 195900 and read scopes fixed in rules.ts; require existing verified preview access and clinic membership, because a test connection must never reach production practices.
+- Co-Pilot Studio stays inside BOOST and shares src/lib/clinical/athena-copilot.ts for session-only, resource-ID-cited historical evidence; failed reads stay unknown and no AI transfer, current assessment, import, sign-off or write-back exists, because sandbox evidence is not clinical clearance.
+- Keep the first-page and creatinine-only observation limits explicit in the screen and product catalogue, because partial reads cannot establish a complete chart or preventive-care status.

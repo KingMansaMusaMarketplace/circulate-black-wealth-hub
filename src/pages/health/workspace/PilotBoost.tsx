@@ -76,6 +76,7 @@ export default function PilotBoost() {
   return (
     <div className="space-y-4">
       <p role="note" className="flex gap-2 rounded-md border border-mansagold/40 bg-mansagold/10 p-3 text-xs text-muted-foreground"><AlertTriangle className="h-4 w-4 shrink-0 text-mansagold" />{BOOST_NOTICE}</p>
+      <PilotAthenaSandbox onClear={() => setChart(null)} onChart={(c) => { clearSmartSession(); setError(''); setStatus('idle'); setChart(c); }} />
       <Card>
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Rocket className="h-4 w-4 text-mansagold" />BOOST — keep your current EHR, add 1325 on top</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
@@ -91,9 +92,7 @@ export default function PilotBoost() {
         </CardContent>
       </Card>
 
-      <PilotAthenaSandbox onChart={(c) => { clearSmartSession(); setError(''); setStatus('idle'); setChart(c); }} />
-
-      {chart && (
+      {chart && chart.source !== 'athenahealth test sandbox' && (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="lg:col-span-2">
             <CardHeader className="pb-2"><CardTitle className="flex flex-wrap items-center gap-2 text-lg">{chart.name}<Badge variant="outline">{chart.source} · test patient</Badge></CardTitle>
@@ -101,9 +100,9 @@ export default function PilotBoost() {
           </Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-base">From the outside EHR</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <div><b>Problems</b><p className="text-muted-foreground">{chart.conditions.length ? chart.conditions.slice(0, 15).join(', ') : 'None listed'}</p></div>
-              <div><b>Active medicines</b><p className="text-muted-foreground">{chart.medicines.length ? chart.medicines.slice(0, 20).join(', ') : 'None listed'}</p></div>
-              <div><b>Allergies</b><p className="text-muted-foreground">{chart.allergies.length ? chart.allergies.join(', ') : 'None listed'}</p></div>
+              <div><b>Problems</b><p className="text-muted-foreground">{chart.conditions.length ? chart.conditions.slice(0, 15).join(', ') : 'Not returned; status unknown'}</p></div>
+              <div><b>Active medicines</b><p className="text-muted-foreground">{chart.medicines.length ? chart.medicines.slice(0, 20).join(', ') : 'Not returned; status unknown'}</p></div>
+              <div><b>Allergies</b><p className="text-muted-foreground">{chart.allergies.length ? chart.allergies.join(', ') : 'Not returned; status unknown'}</p></div>
               <div><b>Latest creatinine</b><p className="text-muted-foreground">{chart.creatinine ? `${chart.creatinine.value} ${chart.creatinine.unit} on ${chart.creatinine.date}` : 'None found'}</p></div>
             </CardContent></Card>
           <Card className="border-mansagold/40"><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><Rocket className="h-4 w-4 text-mansagold" />1325 BOOST add-ons</CardTitle></CardHeader>

@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
       fhir(token, `AllergyIntolerance?patient=${id}&_count=50`),
       fhir(token, `Observation?patient=${id}&code=http://loinc.org|2160-0&_count=20`),
     ]);
-    return json({ patient, resources: [...entries(cond), ...entries(meds), ...entries(alg), ...entries(cr)] });
+    return json({ patient, resources: [...entries(cond), ...entries(meds), ...entries(alg), ...entries(cr)], availability: { conditions: cond !== null, medicines: meds !== null, allergies: alg !== null, laboratories: cr !== null } });
   } catch (e) {
     console.error('athena sandbox failed', e instanceof Error ? e.name : 'unknown');
     return json({ error: 'The athenahealth test sandbox is not available right now.' }, 500);
