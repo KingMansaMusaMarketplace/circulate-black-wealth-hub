@@ -85,7 +85,7 @@ export default function PilotAthenaSandbox({ onChart, onClear }: { onChart: (c: 
           <ul className="divide-y divide-border rounded-md border border-border">{results.map((p) => { const s = patientSummary(p); return (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 p-3"><span className="min-w-0 break-words">{s.name} <span className="text-muted-foreground">· born {s.birthDate ?? 'unknown'}</span></span>
               <Button size="sm" variant="outline" disabled={busy || typeof p.id !== 'string'} onClick={() => void open(p.id)}>Open briefing</Button></li>); })}</ul>)}
-        <p className="text-xs text-muted-foreground">Conditions, medication orders, allergies and the existing creatinine observation lookup. Other laboratory tests, appointments and visit notes are not retrieved in this phase.</p>
+        <p className="text-xs text-muted-foreground">Conditions, medication orders, allergies, the existing creatinine lookup, up to 20 completed past visits and up to 20 clinical-note titles. Other laboratory tests, appointments and later result pages are not retrieved; note contents are not opened, returned or displayed.</p>
       </div>
       {selected ? <AthenaBriefing {...selected} /> : <div className="flex min-h-48 items-center justify-center border-t border-border py-8 text-sm text-muted-foreground lg:border-l lg:border-t-0 lg:pl-6" aria-live="polite">{busy ? 'Reading sandbox evidence…' : 'No test patient selected'}</div>}
       </div>

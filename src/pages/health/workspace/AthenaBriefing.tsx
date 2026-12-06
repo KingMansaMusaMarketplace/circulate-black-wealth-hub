@@ -18,6 +18,6 @@ export default function AthenaBriefing({ name, patientId, loadedAt, briefing }: 
       </li>)}</ol> : <p className="text-sm text-muted-foreground">No source-linked evidence returned.</p>}
     </div>
     <div className="space-y-2 border-t border-border pt-4"><h4 className="font-semibold">Unknown or incomplete</h4><ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">{briefing.gaps.map(g => <li key={g}>{g}</li>)}</ul></div>
-    <p role="note" className="flex gap-2 border-t border-border pt-4 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0 text-mansagold" />Limited first-page read, not a complete chart. Nothing saved, signed, sent to AI or written back to athenahealth.</p>
+    <p role="note" className="flex gap-2 border-t border-border pt-4 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0 text-mansagold" />Limited first-page reads, not a complete chart. Clinical-note contents are never opened, returned or displayed. Nothing saved, signed, sent to AI or written back to athenahealth.</p>
   </section>;
 }

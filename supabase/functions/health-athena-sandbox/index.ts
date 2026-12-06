@@ -3,7 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders as sdkCorsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeClinicalPreview } from '../_shared/clinical-preview-auth.ts';
-import { ATHENA_BASE, ATHENA_PRACTICE, ATHENA_SCOPE, parseAthenaRequest } from './rules.ts';
+import { ATHENA_BASE, ATHENA_PRACTICE, ATHENA_SCOPE, athenaVisitPaths, clinicalNoteTitleResources, encounterVisitResources, parseAthenaRequest } from './rules.ts';
 
 const corsHeaders = { ...sdkCorsHeaders, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-csrf-token, x-hc-preview-token, x-hc-preview-device' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -57,13 +57,16 @@ Deno.serve(async (req) => {
     const id = parsed.patientId;
     const patient = await fhir(token, `Patient/${id}`);
     if (!patient) return json({ error: 'That test patient could not be opened.' }, 404);
-    const [cond, meds, alg, cr] = await Promise.all([
+    const visitPaths = athenaVisitPaths(id);
+    const [cond, meds, alg, cr, encounters, noteTitles] = await Promise.all([
       fhir(token, `Condition?patient=${id}&_count=100`),
       fhir(token, `MedicationRequest?patient=${id}&intent=order&_count=100`),
       fhir(token, `AllergyIntolerance?patient=${id}&_count=50`),
       fhir(token, `Observation?patient=${id}&code=http://loinc.org|2160-0&_count=20`),
+      fhir(token, visitPaths.encounters),
+      fhir(token, visitPaths.noteTitles),
     ]);
-    return json({ patient, resources: [...entries(cond), ...entries(meds), ...entries(alg), ...entries(cr)], availability: { conditions: cond !== null, medicines: meds !== null, allergies: alg !== null, laboratories: cr !== null } });
+    return json({ patient, resources: [...entries(cond), ...entries(meds), ...entries(alg), ...entries(cr), ...encounterVisitResources(encounters), ...clinicalNoteTitleResources(noteTitles)], availability: { conditions: cond !== null, medicines: meds !== null, allergies: alg !== null, laboratories: cr !== null, visits: encounters !== null, noteTitles: noteTitles !== null } });
   } catch (e) {
     console.error('athena sandbox failed', e instanceof Error ? e.name : 'unknown');
     return json({ error: 'The athenahealth test sandbox is not available right now.' }, 500);

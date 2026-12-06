@@ -1,6 +1,6 @@
 /** Source-only athenahealth sandbox briefing. No AI, clinical inference or persistence. */
 export type SourceResource = Record<string, unknown>;
-export type AthenaSection = 'conditions' | 'medicines' | 'allergies' | 'laboratories';
+export type AthenaSection = 'conditions' | 'medicines' | 'allergies' | 'laboratories' | 'visits' | 'noteTitles';
 export type AthenaAvailability = Partial<Record<AthenaSection, boolean>>;
 export type Evidence = { id: string; kind: AthenaSection; label: string; value: string; date: string | null; status: string };
 export type AthenaBriefing = { evidence: Evidence[]; gaps: string[]; unavailable: AthenaSection[] };
@@ -16,6 +16,7 @@ const status = (v: unknown) => text(list(object(v).coding).map(x => object(x).co
 const date = (v: unknown) => /^\d{4}-\d{2}-\d{2}/.test(text(v)) ? text(v).slice(0, 10) : null;
 export const ATHENA_SECTION_LABELS: Record<AthenaSection, string> = {
   conditions: 'Conditions', medicines: 'Medication orders', allergies: 'Allergies', laboratories: 'Laboratory observations',
+  visits: 'Completed past visits', noteTitles: 'Clinical-note titles',
 };
 
 export function buildAthenaBriefing(resources: SourceResource[], availability: AthenaAvailability = {}): AthenaBriefing {
@@ -33,6 +34,22 @@ export function buildAthenaBriefing(resources: SourceResource[], availability: A
       const q = object(r.valueQuantity);
       const value = typeof q.value === 'number' && Number.isFinite(q.value) ? `${q.value} ${text(q.unit) || text(q.code) || '(unit not supplied)'}` : text(r.valueString) || (r.valueCodeableConcept ? concept(r.valueCodeableConcept) : 'Result not supplied');
       row = { kind: 'laboratories', label: concept(r.code), value, date: date(r.effectiveDateTime) || date(object(r.effectivePeriod).start) || date(r.issued), status: text(r.status) || 'Not supplied' };
+    }
+    if (r.resourceType === 'Encounter') {
+      // A planned or cancelled encounter is not a completed past visit.
+      if (text(r.status) !== 'finished') continue;
+      const type = list(r.type).map(v => concept(v)).find(v => v !== 'Label not supplied') || text(object(r.class).display) || text(object(r.class).code) || 'Visit type not supplied';
+      const places = [...list(r.location).map(v => text(object(object(v).location).display)), text(object(r.serviceProvider).display)].filter(Boolean);
+      row = { kind: 'visits', label: type, value: `Where: ${places.join('; ') || 'Not supplied'}`, date: date(object(r.period).start) || date(object(r.period).end), status: text(r.status) };
+    }
+    if (r.resourceType === 'DocumentReference') {
+      // Titles and metadata only: attachment data and links are deliberately ignored.
+      if (['entered-in-error', 'superseded'].includes(text(r.status)) || text(r.docStatus) === 'entered-in-error') continue;
+      const type = concept(r.type);
+      const attachmentTitle = list(r.content).map(v => text(object(object(v).attachment).title)).find(Boolean);
+      const title = text(r.description) || (type !== 'Label not supplied' ? type : '') || attachmentTitle || 'Title not supplied';
+      const documentStatus = [text(r.status), text(r.docStatus)].filter(Boolean).join(' / ') || 'Not supplied';
+      row = { kind: 'noteTitles', label: title, value: 'Title only; document content not retrieved.', date: date(r.date) || date(object(object(r.context).period).start), status: documentStatus };
     }
     if (row && availability[row.kind] !== false) evidence.push({ id: `${text(r.resourceType)}/${id}`, ...row });
   }

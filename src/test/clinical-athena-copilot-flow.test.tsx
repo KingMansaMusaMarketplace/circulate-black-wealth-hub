@@ -8,7 +8,11 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
 } }));
 vi.mock('@/pages/health/clinical-request', () => ({ clinicalRequestHeaders: () => ({}) }));
 const patient = { resourceType: 'Patient', id: 'a-195900.E-60178', name: [{ given: ['Fictional'], family: 'Doe' }] };
-const chart = { patient, resources: [{ resourceType: 'Observation', id: 'o1', code: { text: 'Creatinine', coding: [{ code: '2160-0' }] }, valueQuantity: { value: 1.2, unit: 'mg/dL' }, effectiveDateTime: '2025-03-02', status: 'final' }], availability: { allergies: false } };
+const chart = { patient, resources: [
+  { resourceType: 'Observation', id: 'o1', code: { text: 'Creatinine', coding: [{ code: '2160-0' }] }, valueQuantity: { value: 1.2, unit: 'mg/dL' }, effectiveDateTime: '2025-03-02', status: 'final' },
+  { resourceType: 'Encounter', id: 'e1', status: 'finished', type: [{ text: 'Office visit' }], period: { start: '2026-01-02' }, location: [{ location: { display: 'Test Clinic' } }] },
+  { resourceType: 'DocumentReference', id: 'd1', status: 'current', docStatus: 'final', description: 'Follow-up note', date: '2026-01-02' },
+], availability: { allergies: false } };
 beforeEach(() => { cleanup(); mocks.invoke.mockReset(); });
 describe('sandbox co-pilot selection flow', () => {
   it('reads a selected practice 195900 test patient and clears the session-only result', async () => {
@@ -21,6 +25,10 @@ describe('sandbox co-pilot selection flow', () => {
     expect(mocks.invoke.mock.calls[1][1].body).toEqual({ action: 'chart', patientId: 'a-195900.E-60178' });
     expect(onChart).toHaveBeenCalledTimes(1);
     expect(onChart.mock.calls[0][0].creatinine.value).toBe(1.2);
+    expect(screen.getByText('Office visit')).toBeInTheDocument();
+    expect(screen.getByText('Where: Test Clinic')).toBeInTheDocument();
+    expect(screen.getByText('Follow-up note')).toBeInTheDocument();
+    expect(screen.getAllByText('Title only; document content not retrieved.')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Clear sandbox records' }));
     expect(screen.queryByRole('region', { name: 'athenahealth pre-visit briefing' })).toBeNull();
   });

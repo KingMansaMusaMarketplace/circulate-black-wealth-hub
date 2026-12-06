@@ -29,4 +29,31 @@ describe('athena sandbox source-only briefing', () => {
     expect(row.value).toBe('2 (unit not supplied)');
     expect(row.date).toBeNull();
   });
+  it('shows only completed visits with their date, type, location and source ID', () => {
+    const b = buildAthenaBriefing([
+      { resourceType: 'Encounter', id: 'finished', status: 'finished', type: [{ text: 'Office visit' }], period: { start: '2026-01-02T09:00:00Z' }, location: [{ location: { display: 'Test Clinic' } }] },
+      { resourceType: 'Encounter', id: 'planned', status: 'planned', type: [{ text: 'Future visit' }], period: { start: '2027-01-02' } },
+      { resourceType: 'Encounter', id: 'cancelled', status: 'cancelled', type: [{ text: 'Cancelled visit' }] },
+    ]);
+    expect(b.evidence).toEqual([{ id: 'Encounter/finished', kind: 'visits', label: 'Office visit', value: 'Where: Test Clinic', date: '2026-01-02', status: 'finished' }]);
+  });
+  it('shows current clinical-note titles without retrieving or presenting note contents', () => {
+    const b = buildAthenaBriefing([
+      { resourceType: 'DocumentReference', id: 'note1', status: 'current', docStatus: 'final', description: 'Follow-up note', date: '2026-02-03T10:00:00Z', content: [{ attachment: { title: 'Attachment title', data: 'must-not-appear' } }] },
+      { resourceType: 'DocumentReference', id: 'old', status: 'superseded', description: 'Old note' },
+      { resourceType: 'DocumentReference', id: 'error', status: 'entered-in-error', description: 'Erroneous note' },
+    ]);
+    expect(b.evidence).toEqual([{ id: 'DocumentReference/note1', kind: 'noteTitles', label: 'Follow-up note', value: 'Title only; document content not retrieved.', date: '2026-02-03', status: 'current / final' }]);
+    expect(JSON.stringify(b)).not.toContain('must-not-appear');
+  });
+  it('keeps failed visit and note-title reads explicitly unknown', () => {
+    const b = buildAthenaBriefing([
+      { resourceType: 'Encounter', id: 'stale-visit', status: 'finished' },
+      { resourceType: 'DocumentReference', id: 'stale-note', status: 'current', description: 'Stale note' },
+    ], { visits: false, noteTitles: false });
+    expect(b.evidence).toEqual([]);
+    expect(b.unavailable).toEqual(['visits', 'noteTitles']);
+    expect(b.gaps).toContain('Completed past visits could not be retrieved. Status unknown.');
+    expect(b.gaps).toContain('Clinical-note titles could not be retrieved. Status unknown.');
+  });
 });

@@ -4,6 +4,8 @@
 - [x] Preserve approved-member access, practice 195900, read-only requests and session-only content; no clinical recommendations, chart import or write-back.
 - [x] Run focused tests, deploy the updated sandbox reader and verify desktop/mobile fictional network-stubbed selection/clear flows plus live anonymous denial; current official documentation could not be fetched, so endpoints/scopes were not expanded.
 - [ ] Signed-in clinician sandbox lookup verification — blocked: no testing session can be minted for the externally managed account service.
+- [x] Approved visit-history expansion: verified live Encounter/DocumentReference capabilities; added first-page read-only completed visits and note titles with source IDs, field stripping and explicit unavailable states.
+- [x] Tested and deployed the expanded fictional sandbox flow; live seven-patient reads returned HTTP 200 with zero supplied entries; updated unsigned v8 form, excluded claims reads, and passed focused desktop/mobile network-stubbed screen checks.
 
 - [x] 1. Insurance check (hand-recorded eligibility, rehearsal)
 - [x] 2. Prior authorization tracker
