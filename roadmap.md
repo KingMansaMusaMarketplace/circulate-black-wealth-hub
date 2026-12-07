@@ -22,6 +22,9 @@
 - [x] Permission, fictional-only, booking-conflict and check-in merge tests; deployed anonymous-denial checks; isolated desktop/mobile screen-flow checks
 - [ ] Signed-in clinician and linked-tester saved-flow verification — blocked: externally managed Supabase cannot supply a testing session here; no credentials requested or access bypassed
 
+## Proposed athenahealth second pilot practice — December 7, 2026
+- [ ] Add Dr. Sharif Abdus-Salaam and El Paso Orthopaedic Surgery Group as a second proposed pilot practice alongside Ortho Spine America; naming permission confirmed by Thomas, all three office locations requested, and no signed authorization or production access implied — awaiting board go-ahead.
+
 ## Approved confidential financing drafts
 - [x] Prepare the $6,000 company-loan acknowledgment and repayment-note draft for counsel; leave unagreed interest and repayment terms open.
 - [x] Prepare the royalty/equity deferral explanation with balanced risks, alternatives and sources.
