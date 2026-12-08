@@ -12,12 +12,14 @@ type Props = {
   clinicId: string; sectionLabel: string; disabled?: boolean; onText: (text: string) => void; onBusyChange?: (busy: boolean) => void; onError: (message: string) => void;
   /** 'question' = spoken Ask Kayla question (30-second limit on the server too). */
   purpose?: 'note' | 'question'; maxSeconds?: number; idleLabel?: string;
+  /** The made-up test patient a note recording is for; the server refuses note recordings without one. */
+  patientId?: string;
 };
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Microphone button for one visit-note section. Pilot test patients only. */
-export default function DictationButton({ clinicId, sectionLabel, disabled, onText, onBusyChange, onError, purpose = 'note', maxSeconds = DICTATION_MAX_SECONDS, idleLabel = 'Talk to type' }: Props) {
+export default function DictationButton({ clinicId, sectionLabel, disabled, onText, onBusyChange, onError, purpose = 'note', maxSeconds = DICTATION_MAX_SECONDS, idleLabel = 'Talk to type', patientId }: Props) {
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'sending'>('idle');
   const [seconds, setSeconds] = useState(0);
   const rec = useRef<Recorder | null>(null);
@@ -59,6 +61,7 @@ export default function DictationButton({ clinicId, sectionLabel, disabled, onTe
       const body = new FormData();
       body.append('clinic_id', clinicId);
       body.append('purpose', purpose);
+      if (patientId) body.append('patient_id', patientId);
       body.append('file', new Blob([encodeWav(samples)], { type: 'audio/wav' }), 'dictation.wav');
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/health-pilot-dictation`, {
         method: 'POST', body, signal: controller.signal,

@@ -1,5 +1,5 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { MAX_SECONDS, QUESTION_MAX_SECONDS, SAMPLE_RATE, checkWav, makeRateLimiter, openAiHeaders, parsePurpose } from './rules.ts';
+import { MAX_SECONDS, QUESTION_MAX_SECONDS, SAMPLE_RATE, canRecordVisit, checkWav, isTestPatient, makeRateLimiter, needsTestPatient, openAiHeaders, parsePurpose } from './rules.ts';
 
 function wav(seconds: number, rate = SAMPLE_RATE): Uint8Array {
   const samples = Math.round(seconds * rate);
@@ -24,9 +24,9 @@ Deno.test('rejects empty recordings and other formats', () => {
   assertEquals(checkWav(wav(5, 48000)).ok, false);
   assertEquals(checkWav(new TextEncoder().encode('not audio at all, just some words here........')).ok, false);
 });
-Deno.test('limits each person to 30 recordings per 10 minutes', () => {
+Deno.test('limits each person to 40 recordings per 10 minutes', () => {
   const allow = makeRateLimiter();
-  for (let i = 0; i < 30; i++) assertEquals(allow('doc', 1000 + i), true);
+  for (let i = 0; i < 40; i++) assertEquals(allow('doc', 1000 + i), true);
   assertEquals(allow('doc', 2000), false);
   assertEquals(allow('other-doc', 2000), true);
   assertEquals(allow('doc', 1000 + 10 * 60 * 1000 + 1), true);
@@ -47,4 +47,22 @@ Deno.test('only an exact "question" purpose gets the question limit', () => {
   assertEquals(parsePurpose('question'), 'question');
   assertEquals(parsePurpose('QUESTION'), 'note');
   assertEquals(parsePurpose(null), 'note');
+});
+
+Deno.test('note and visit recordings need a made-up test patient; questions do not', () => {
+  assertEquals(parsePurpose('visit'), 'visit');
+  assertEquals(needsTestPatient('note'), true);
+  assertEquals(needsTestPatient('visit'), true);
+  assertEquals(needsTestPatient('question'), false);
+  assertEquals(isTestPatient({ is_real: false }), true);
+  assertEquals(isTestPatient({ is_real: true }), false);
+  assertEquals(isTestPatient(null), false);
+  assertEquals(isTestPatient({}), false);
+});
+Deno.test('only owner, doctor or nurse can record a rehearsal visit', () => {
+  assertEquals(canRecordVisit('owner'), true);
+  assertEquals(canRecordVisit('doctor'), true);
+  assertEquals(canRecordVisit('nurse'), true);
+  assertEquals(canRecordVisit('front_desk'), false);
+  assertEquals(canRecordVisit('biller'), false);
 });

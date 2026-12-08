@@ -1,4 +1,8 @@
 # Roadmap — 1325 Clinical RCM (pilot, test patients only)
+## Rehearsal visit scribe — December 8, 2026
+- [x] Add “Listen to visit” to the pilot visit-note editor: role-played visits for made-up test patients only, lines backed by exact words heard, clinician ticks lines into the unsaved draft; nothing stored, saved or signed automatically.
+- [x] Server now confirms the test patient for every note and visit recording.
+- [ ] Thomas: publish, then try one role-played visit with a microphone (signed-in recording could not be exercised by the build tool). Recording real visits waits on healthcare clearance.
 ## Approved athenahealth co-pilot — December 6, 2026
 - [x] Add a side-by-side sandbox patient lookup and source-linked pre-visit briefing, with dated creatinine evidence and explicit missing/unavailable data; other labs and current visits remain outside this phase.
 - [x] Preserve approved-member access, practice 195900, read-only requests and session-only content; no clinical recommendations, chart import or write-back.

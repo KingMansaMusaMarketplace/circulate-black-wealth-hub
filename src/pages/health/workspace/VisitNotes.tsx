@@ -82,7 +82,7 @@ export default function VisitNotes({ clinicId, clinicRole, selectedVisitId }: { 
       </div>
       <div className="flex flex-col items-end gap-1">
         <Button variant="outline" disabled aria-disabled><Lock className="mr-2 h-4 w-4" /><Mic className="mr-2 h-4 w-4" />Record live visit</Button>
-        <span className="text-xs text-muted-foreground">Live visit recording unlocks after HIPAA clearance.</span>
+        <span className="max-w-xs text-right text-xs text-muted-foreground">Recording real visits unlocks after HIPAA clearance. To rehearse now, open a test patient in Pilot test records, start a visit note and choose “Listen to visit”.</span>
       </div>
     </div>
 

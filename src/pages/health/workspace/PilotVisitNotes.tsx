@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { FilePen, Lock, Mic, Plus } from 'lucide-react';
 import { DICTATION_REMINDER, appendDictation } from '@/lib/clinical/dictation';
 import DictationButton from './DictationButton';
+import VisitScribe from './VisitScribe';
+import { addScribeLines } from '@/lib/clinical/scribe';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,7 +82,7 @@ function NoteEditor({ clinicId, patientId, note, onCancel, onSaved, real = false
 
   const save = async (sign: boolean) => {
     if (pending.current) return;
-    if (dictating) { setError('Finish talk-to-type first, then save.'); setConfirmSign(false); return; }
+    if (dictating) { setError(dictating === 'scribe' ? 'Finish the rehearsal visit recording first, then save.' : 'Finish talk-to-type first, then save.'); setConfirmSign(false); return; }
     const problem = validateVisitNote(f, { forSigning: sign });
     if (problem) { setError(problem); setConfirmSign(false); return; }
     pending.current = true; setSaving(true); setError(''); setSignError('');
@@ -125,11 +127,25 @@ function NoteEditor({ clinicId, patientId, note, onCancel, onSaved, real = false
           <div className="space-y-1 sm:col-span-2"><Label htmlFor="vn-reason">Reason for visit *</Label><Input id="vn-reason" value={f.visit_reason} maxLength={140} placeholder="Blood pressure follow-up" onChange={(e) => setF({ ...f, visit_reason: e.target.value })} /></div>
         </div>
         <p className="flex items-center gap-2 rounded-md border border-mansagold/40 bg-mansagold/10 px-3 py-2 text-xs text-foreground"><Mic className="h-3.5 w-3.5 shrink-0 text-mansagold" />{canDictate ? <>Talk to type: {DICTATION_REMINDER} Check every word before you sign. Recordings are not kept.</> : REAL_DICTATION_OFF}</p>
+        {canDictate && <VisitScribe clinicId={clinicId} patientId={patientId} disabled={saving || (dictating !== null && dictating !== 'scribe')}
+          onBusyChange={(busy) => setDictating((cur) => (busy ? 'scribe' : cur === 'scribe' ? null : cur))}
+          onError={(m) => toast.error(m)}
+          onApply={(reason, lines) => {
+            let added = 0, leftOut = 0;
+            const next = { ...f, visit_reason: f.visit_reason.trim() ? f.visit_reason : reason.slice(0, 140) };
+            for (const s of NOTE_SECTIONS) {
+              const r = addScribeLines(next[s.key] ?? '', lines[s.key] ?? []);
+              next[s.key] = r.text; added += r.added; leftOut += r.leftOut;
+            }
+            setF(next);
+            if (leftOut) toast.warning(`${leftOut} line${leftOut === 1 ? '' : 's'} did not fit under the 5,000-character limit and ${leftOut === 1 ? 'was' : 'were'} left out.`);
+            toast.success(`${added} line${added === 1 ? '' : 's'} added to the draft. Check every word, then save. Nothing is saved or signed yet.`);
+          }} />}
         {NOTE_SECTIONS.map((s) => (
           <div key={s.key} className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor={`vn-${s.key}`}>{s.label}{s.key === 'assessment' || s.key === 'plan' ? ' (needed to sign)' : ''}</Label>
-              {canDictate && <DictationButton clinicId={clinicId} sectionLabel={s.label} disabled={saving || (dictating !== null && dictating !== s.key)}
+              {canDictate && <DictationButton clinicId={clinicId} patientId={patientId} sectionLabel={s.label} disabled={saving || (dictating !== null && dictating !== s.key)}
                 onBusyChange={(busy) => setDictating((cur) => (busy ? s.key : cur === s.key ? null : cur))}
                 onError={(m) => toast.error(m)}
                 onText={(spoken) => setF((cur) => {

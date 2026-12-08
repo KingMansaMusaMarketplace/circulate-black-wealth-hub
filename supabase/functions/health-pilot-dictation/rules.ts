@@ -5,13 +5,20 @@ export const MAX_SECONDS = 120;
 export const QUESTION_MAX_SECONDS = 30;
 export const MIN_SECONDS = 0.5;
 export const MAX_BYTES = 44 + (MAX_SECONDS + 1) * SAMPLE_RATE * 2;
-/** Recordings per signed-in person per 10 minutes. */
-export const RATE_LIMIT = 30;
+/** Recordings per signed-in person per 10 minutes (a 20-minute rehearsal visit uses about 12). */
+export const RATE_LIMIT = 40;
 export const RATE_WINDOW_MS = 10 * 60 * 1000;
 
-export type DictationPurpose = 'note' | 'question';
-/** Anything other than an exact "question" is treated as a visit-note recording. */
-export const parsePurpose = (value: unknown): DictationPurpose => value === 'question' ? 'question' : 'note';
+/** 'visit' = one piece of a rehearsal visit conversation for the scribe (same 2-minute limit as a note). */
+export type DictationPurpose = 'note' | 'question' | 'visit';
+/** Anything other than an exact "question" or "visit" is treated as a visit-note recording. */
+export const parsePurpose = (value: unknown): DictationPurpose => value === 'question' ? 'question' : value === 'visit' ? 'visit' : 'note';
+/** Note and visit recordings are about a chart, so the server must be told which made-up test patient. */
+export const needsTestPatient = (purpose: DictationPurpose) => purpose !== 'question';
+/** Only people who may read charts can record a rehearsal visit. */
+export const canRecordVisit = (role: unknown) => role === 'owner' || role === 'doctor' || role === 'nurse';
+/** True only for a patient row the database says is made up. Missing rows and real patients are refused. */
+export const isTestPatient = (row: { is_real?: unknown } | null | undefined) => !!row && row.is_real === false;
 export const maxSecondsFor = (purpose: DictationPurpose) => purpose === 'question' ? QUESTION_MAX_SECONDS : MAX_SECONDS;
 const tooLong = (purpose: DictationPurpose) => purpose === 'question'
   ? 'That question was too long. Keep each spoken question under 30 seconds.'

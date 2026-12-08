@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders as sdkCorsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeClinicalPreview } from '../_shared/clinical-preview-auth.ts';
-import { MAX_BYTES, checkWav, makeRateLimiter, openAiHeaders, parsePurpose } from './rules.ts';
+import { MAX_BYTES, canRecordVisit, checkWav, isTestPatient, makeRateLimiter, needsTestPatient, openAiHeaders, parsePurpose } from './rules.ts';
 
 const corsHeaders = { ...sdkCorsHeaders, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-csrf-token, x-hc-preview-token, x-hc-preview-device' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -15,6 +15,8 @@ const MODEL = 'gpt-transcribe';
 const HINT = 'Doctor dictating a clinic visit note for a made-up test patient. Medical terms, medicine names, doses and vital signs.';
 // Spoken Ask Kayla question: the words go back to the question box and pass the same
 // product-only check as typed questions before anything reaches Kayla.
+// Rehearsal visit: staff role-play a doctor and a patient; the words go back to the browser for the scribe draft.
+const VISIT_HINT = 'A role-played clinic visit between a doctor and a made-up test patient. Two or more speakers. Medical terms, medicine names, doses and vital signs.';
 const QUESTION_HINT = 'A doctor asking Kayla a short question about 1325 Clinical EMR / EHR features, such as Doctor Day, Delegation Desk, chart prep, AI note-taking, billing or prior authorization.';
 
 Deno.serve(async (req) => {
@@ -43,6 +45,14 @@ Deno.serve(async (req) => {
     if (typeof clinicId !== 'string' || !UUID.test(clinicId) || !(file instanceof File)) return json({ error: 'The recording did not arrive. Please try again.' }, 400);
     const { data: member } = await caller.from('hc_members').select('role').eq('clinic_id', clinicId).eq('user_id', userData.user.id).maybeSingle();
     if (!member) return json({ error: 'Talk-to-type is only for members of this pilot clinic.' }, 403);
+    if (purpose === 'visit' && !canRecordVisit(member.role)) return json({ error: 'Only the clinic owner, a doctor or a nurse can record a rehearsal visit.' }, 403);
+    if (needsTestPatient(purpose)) {
+      // The server, not the screen, confirms the recording is for a made-up test patient.
+      const patientId = form?.get('patient_id');
+      if (typeof patientId !== 'string' || !UUID.test(patientId)) return json({ error: 'Open a test patient first, then record. If this keeps happening, refresh the page.' }, 400);
+      const { data: patient, error: patientError } = await caller.from('hc_pilot_patients').select('is_real').eq('clinic_id', clinicId).eq('id', patientId).maybeSingle();
+      if (patientError || !isTestPatient(patient)) return json({ error: 'Recording is only for made-up test patients. Please type instead.' }, 403);
+    }
     if (!allow(userData.user.id)) return json({ error: 'Too many recordings in a short time. Wait a minute and try again.' }, 429);
 
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -53,7 +63,7 @@ Deno.serve(async (req) => {
     upstream.append('file', new Blob([bytes], { type: 'audio/wav' }), 'dictation.wav');
     upstream.append('model', MODEL);
     upstream.append('language', 'en');
-    upstream.append('prompt', purpose === 'question' ? QUESTION_HINT : HINT);
+    upstream.append('prompt', purpose === 'question' ? QUESTION_HINT : purpose === 'visit' ? VISIT_HINT : HINT);
     const response = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers, body: upstream });
     // Status and organization only — never the words.
     console.log('pilot dictation', { purpose, status: response.status, seconds: Math.round(wav.seconds), org: response.headers.get('openai-organization') });
