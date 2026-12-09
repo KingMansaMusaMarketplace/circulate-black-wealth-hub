@@ -29,6 +29,45 @@ export interface BriefingCounts {
   pendingClientDrafts: Count;
 }
 
+/** A scheduled job the team runs, and how long it may stay silent before the owner is told. */
+export interface JobWatch { key: string; label: string; maxQuietHours: number }
+export interface QuietJob { key: string; label: string; quietHours: number | null }
+
+// Each job files a report when it finishes; the key is that report's type.
+export const WATCHED_JOBS: JobWatch[] = [
+  { key: "health_check", label: "the hourly system check", maxQuietHours: 3 },
+  { key: "auto_discover", label: "the new-listing finder", maxQuietHours: 26 },
+  { key: "verify_and_promote", label: "the new-listing verifier", maxQuietHours: 3 },
+  { key: "audit_only", label: "the daily listing-quality check", maxQuietHours: 30 },
+];
+
+/**
+ * Jobs that have been silent for longer than allowed. `lastSeen[key]` is the time of the
+ * newest report, null when the job has never reported, and undefined when it could not be read
+ * (those are returned in `unknown`, never treated as running or as stopped).
+ */
+export function findQuietJobs(
+  lastSeen: Record<string, string | null | undefined>,
+  now: Date = new Date(),
+  watched: JobWatch[] = WATCHED_JOBS,
+): { quiet: QuietJob[]; unknown: string[] } {
+  const quiet: QuietJob[] = [];
+  const unknown: string[] = [];
+  for (const job of watched) {
+    const seen = lastSeen[job.key];
+    if (seen === undefined) { unknown.push(job.label); continue; }
+    if (seen === null) { quiet.push({ key: job.key, label: job.label, quietHours: null }); continue; }
+    const t = Date.parse(seen);
+    if (!Number.isFinite(t)) { unknown.push(job.label); continue; }
+    const hours = Math.floor((now.getTime() - t) / 3_600_000);
+    if (hours > job.maxQuietHours) quiet.push({ key: job.key, label: job.label, quietHours: hours });
+  }
+  return { quiet, unknown };
+}
+
+const quietFor = (h: number | null) =>
+  h === null ? "no report on record" : h < 48 ? `${h} hours` : `${Math.floor(h / 24)} days`;
+
 export interface BriefingLine { label: string; value: number }
 export interface BriefingItem { key: string; title: string; detail: string; href: string; priority: number }
 
@@ -59,7 +98,7 @@ const HAPPENED: Array<[keyof BriefingCounts, string]> = [
   ["newContactMessages", "New messages to 1325.AI"],
   ["newClinicalRequests", "New 1325 Clinical access requests"],
   ["newFoundingClinics", "New Founding Clinic sign-ups"],
-  ["kaylaRuns", "Tasks completed by the Agentic AI Employees"],
+  ["kaylaRuns", "Scheduled jobs run by the Agentic AI Employees"],
 ];
 
 interface Rule {
@@ -134,7 +173,11 @@ function applyRules(rules: Rule[], counts: BriefingCounts, unknown: string[]): B
   return out.sort((a, b) => b.priority - a.priority);
 }
 
-export function buildBriefing(counts: BriefingCounts, now: Date = new Date()): MorningBriefing {
+export function buildBriefing(
+  counts: BriefingCounts,
+  now: Date = new Date(),
+  jobs: { quiet: QuietJob[]; unknown: string[] } = { quiet: [], unknown: [] },
+): MorningBriefing {
   const unknown: string[] = [];
   const happened: BriefingLine[] = [];
   for (const [key, label] of HAPPENED) {
@@ -143,6 +186,18 @@ export function buildBriefing(counts: BriefingCounts, now: Date = new Date()): M
     else happened.push({ label, value: n });
   }
   const attention = applyRules(ATTENTION, counts, unknown);
+  if (jobs.quiet.length > 0) {
+    const n = jobs.quiet.length;
+    attention.push({
+      key: "quietJobs",
+      priority: 52,
+      href: "/admin-dashboard?tab=system-health",
+      title: `${plural(n, "scheduled job", "scheduled jobs")} of the Agentic AI Employees ${n === 1 ? "has" : "have"} gone quiet`,
+      detail: `No report from ${jobs.quiet.map((q) => `${q.label} (${quietFor(q.quietHours)})`).join(", ")}. ${n === 1 ? "It" : "They"} may have stopped.`,
+    });
+    attention.sort((a, b) => b.priority - a.priority);
+  }
+  for (const label of jobs.unknown) unknown.push(`whether ${label} is running`);
   const prepared = applyRules(PREPARED, counts, unknown);
   return {
     version: 1,

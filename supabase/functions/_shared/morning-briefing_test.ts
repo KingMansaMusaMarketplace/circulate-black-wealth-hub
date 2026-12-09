@@ -1,5 +1,5 @@
 import { assertEquals, assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { buildBriefing, renderBriefingHtml, renderBriefingText, briefingSubject, chicagoDate, type BriefingCounts } from "./morning-briefing.ts";
+import { findQuietJobs, buildBriefing, renderBriefingHtml, renderBriefingText, briefingSubject, chicagoDate, type BriefingCounts } from "./morning-briefing.ts";
 
 const zero: BriefingCounts = {
   newUsers: 0, newBusinesses: 0, newBookings: 0, newReviews: 0, newContactMessages: 0, newClinicalRequests: 0,
@@ -41,4 +41,33 @@ Deno.test("email carries only counts and escapes text", () => {
 Deno.test("briefing is filed under the Chicago calendar day", () => {
   assertEquals(chicagoDate(new Date("2026-12-09T03:00:00Z")), "2026-12-08");
   assertEquals(chicagoDate(new Date("2026-12-09T12:00:00Z")), "2026-12-09");
+});
+
+Deno.test("a job silent past its limit is flagged; a recent, unread or never-seen job is handled honestly", () => {
+  const now = new Date("2026-12-09T12:00:00Z");
+  const jobs = findQuietJobs({
+    health_check: "2026-12-09T11:00:00Z",        // 1 hour ago: fine
+    auto_discover: "2026-11-10T12:00:00Z",       // 29 days ago: quiet
+    verify_and_promote: null,                     // never reported: quiet
+    // audit_only missing: could not be read
+  }, now);
+  assertEquals(jobs.quiet.map((q) => q.key), ["auto_discover", "verify_and_promote"]);
+  assertEquals(jobs.quiet[0].quietHours, 29 * 24);
+  assertEquals(jobs.unknown, ["the daily listing-quality check"]);
+
+  const b = buildBriefing({ ...zero, pendingClinicalAccess: 1, kaylaFailedRuns: 2 }, now, jobs);
+  assertEquals(b.attention.map((i) => i.key), ["pendingClinicalAccess", "quietJobs", "kaylaFailedRuns"]);
+  const item = b.attention[1];
+  assert(item.title.startsWith("2 scheduled jobs of the Agentic AI Employees have gone quiet"));
+  assert(item.detail.includes("the new-listing finder (29 days)"));
+  assert(item.detail.includes("no report on record"));
+  assert(b.unknown.includes("whether the daily listing-quality check is running"));
+});
+
+Deno.test("no quiet-job item when every watched job reported in time", () => {
+  const now = new Date("2026-12-09T12:00:00Z");
+  const recent = "2026-12-09T11:30:00Z";
+  const jobs = findQuietJobs({ health_check: recent, auto_discover: recent, verify_and_promote: recent, audit_only: recent }, now);
+  assertEquals(jobs, { quiet: [], unknown: [] });
+  assertEquals(buildBriefing(zero, now, jobs).attention.length, 0);
 });

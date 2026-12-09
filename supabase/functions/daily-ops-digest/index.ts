@@ -2,8 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { requireAdminOrCron, authErrorResponse } from "../_shared/auth-guard.ts";
 import {
-  buildBriefing, briefingSubject, chicagoDate, renderBriefingHtml, renderBriefingText,
-  type BriefingCounts,
+  buildBriefing, briefingSubject, chicagoDate, findQuietJobs, renderBriefingHtml, renderBriefingText,
+  WATCHED_JOBS, type BriefingCounts,
 } from "../_shared/morning-briefing.ts";
 import { reviewBriefingNumbers, reviewText } from "../_shared/kayla-reviewer.ts";
 
@@ -42,7 +42,8 @@ async function gatherCounts(supabase: any): Promise<BriefingCounts> {
     newContactMessages: () => t("contact_submissions").gte("created_at", since),
     newClinicalRequests: () => t("hc_access_requests").gte("created_at", since),
     newFoundingClinics: () => t("hc_founding_clinics").gte("created_at", since),
-    kaylaRuns: () => t("kayla_run_log").gte("created_at", since),
+    // Every scheduled job files a report when it finishes; the run log only covers one of them.
+    kaylaRuns: () => t("kayla_agent_reports").gte("created_at", since),
     kaylaFailedRuns: () => t("kayla_run_log").gte("created_at", since).in("run_status", ["failed", "error"]),
     pendingClinicalAccess: () => t("hc_access_requests").eq("status", "pending"),
     pendingOsAccess: () => t("os_access_requests").eq("status", "pending"),
@@ -58,6 +59,26 @@ async function gatherCounts(supabase: any): Promise<BriefingCounts> {
   const keys = Object.keys(jobs) as Array<keyof BriefingCounts>;
   const values = await Promise.all(keys.map((k) => countRows(jobs[k], k)));
   return Object.fromEntries(keys.map((k, i) => [k, values[i]])) as BriefingCounts;
+}
+
+// Newest report per watched job: a time, null (never reported) or undefined (could not be read).
+async function gatherLastReports(supabase: any): Promise<Record<string, string | null | undefined>> {
+  const entries = await Promise.all(WATCHED_JOBS.map(async (job) => {
+    try {
+      const { data, error } = await supabase
+        .from("kayla_agent_reports")
+        .select("created_at")
+        .eq("report_type", job.key)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) { console.warn(`briefing job check failed: ${job.key}`); return [job.key, undefined] as const; }
+      return [job.key, data?.[0]?.created_at ?? null] as const;
+    } catch (_e) {
+      console.warn(`briefing job check failed: ${job.key}`);
+      return [job.key, undefined] as const;
+    }
+  }));
+  return Object.fromEntries(entries);
 }
 
 async function fetchSentry() {
@@ -137,12 +158,14 @@ Deno.serve(async (req) => {
     const wantSend = opts.send !== false;
 
     const today = chicagoDate();
-    const [counts, sentry, posthog] = await Promise.all([
+    const [counts, lastReports, sentry, posthog] = await Promise.all([
       gatherCounts(supabase),
+      gatherLastReports(supabase),
       fetchSentry(),
       fetchPostHog(),
     ]);
-    const briefing = buildBriefing(counts);
+    const now = new Date();
+    const briefing = buildBriefing(counts, now, findQuietJobs(lastReports, now));
     // Second pass: check the numbers hold together and the wording follows the owner's rules.
     const wording = reviewText(renderBriefingText(briefing), "internal");
     const reviewIssues = [...reviewBriefingNumbers(briefing), ...wording.issues];
