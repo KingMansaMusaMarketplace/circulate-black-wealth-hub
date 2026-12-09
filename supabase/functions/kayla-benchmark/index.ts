@@ -14,6 +14,7 @@ const corsHeaders = {
 };
 
 import { buildKaylaSystemPrompt, buildClinicalProductHelpPrompt, classifyQuery, fetchAIWithRetry, loadApprovedImprovements } from "../_shared/kayla-brain.ts";
+import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { gatherLiveGrounding } from "../_shared/kayla-grounding.ts";
 import { buildClinicalHelpCatalogue } from "../_shared/clinical-product-catalog.ts";
 import { canonicalQuestion, compileHelpQuestion } from "../_shared/clinical-help-intake.ts";
@@ -89,7 +90,7 @@ async function answerQuestion(
   });
   const tools = grounding.calls.map((c) => c.tool).join(", ");
 
-  const system = buildKaylaSystemPrompt({ isAdmin: false }) + await loadApprovedImprovements(supabase) + trialBlock + grounding.block +
+  const system = buildKaylaSystemPrompt({ isAdmin: false }) + await loadCompanyLibrary(supabase) + await loadApprovedImprovements(supabase) + trialBlock + grounding.block +
     (agentName ? `\n[ROLE] Answer as ${agentName}, one of Kayla's Agentic AI Employees. Be accurate and practical.` : "");
 
   if (plan.premium) {

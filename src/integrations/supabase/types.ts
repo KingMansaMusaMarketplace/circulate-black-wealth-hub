@@ -7278,6 +7278,49 @@ export type Database = {
         }
         Relationships: []
       }
+      company_library: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          audience: string
+          category: string
+          created_at: string
+          created_by: string | null
+          fact: string
+          id: string
+          status: string
+          topic: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: string
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          fact: string
+          id?: string
+          status?: string
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: string
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          fact?: string
+          id?: string
+          status?: string
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contact_submissions: {
         Row: {
           created_at: string

@@ -15,6 +15,7 @@ import {
   BACKLOG_BATCH, DAILY_DRAFT_CAP, buildIntakeContext, checklistFor, draftingTask, fallbackDraft,
   isSubstantive, parseAiDraft, signatureFor, teamFor, type IntakeContext, type SourceType,
 } from "../_shared/client-intake-rules.ts";
+import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { agentOutcomeLessons, recordDraftDecision } from "../_shared/agent-outcomes.ts";
 
 const corsHeaders = {
@@ -49,14 +50,14 @@ const DRAFT_SCHEMA = {
 };
 
 /** One drafting request through Kayla's shared brain. Null means the team could not personalise it. */
-async function writeDraft(ctx: IntakeContext, corrections: string[] = [], lessons = ""): Promise<{ subject: string; body: string } | null> {
+async function writeDraft(ctx: IntakeContext, corrections: string[] = [], lessons = "", library = ""): Promise<{ subject: string; body: string } | null> {
   const key = Deno.env.get("LOVABLE_API_KEY");
   if (!key) return null;
   const redo = corrections.length
     ? `\n\nYour previous draft was sent back by the reviewer. Write it again and fix every point:\n${corrections.map((c) => `- ${c}`).join("\n")}`
     : "";
   const { result } = await runDeepJsonReport<{ subject: string; body: string }>({
-    prompt: buildKaylaSystemPrompt({ compact: true }) + draftingTask(ctx) + lessons + redo,
+    prompt: buildKaylaSystemPrompt({ compact: true }) + library + draftingTask(ctx) + lessons + redo,
     schema: DRAFT_SCHEMA,
     schemaName: "client_draft",
     lovableApiKey: key,
@@ -108,7 +109,9 @@ async function prepareOne(admin: any, sourceType: SourceType, sourceId: string, 
   // Pass 1: the draft. Pass 2: the reviewer. A failed draft goes back once for correction.
   // Kayla reads her own results (owner decisions and what followed) before writing.
   const lessons = await agentOutcomeLessons(admin, "Kayla");
-  let written = await writeDraft(ctx, [], lessons);
+  // Drafts reach clients, so only the approved public library entries are shared.
+  const library = await loadCompanyLibrary(admin);
+  let written = await writeDraft(ctx, [], lessons, library);
   const personalised = !!written;
   let review = check(written ?? fallbackDraft(ctx));
   let sentBack = false;
@@ -116,7 +119,7 @@ async function prepareOne(admin: any, sourceType: SourceType, sourceId: string, 
     const reasons = rewriteReasons(review);
     if (reasons.length) {
       sentBack = true;
-      const second = await writeDraft(ctx, reasons, lessons);
+      const second = await writeDraft(ctx, reasons, lessons, library);
       if (second) {
         const secondReview = check(second);
         if (rewriteReasons(secondReview).length < reasons.length) { written = second; review = secondReview; }

@@ -3,6 +3,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildKaylaSystemPrompt, fetchAIWithRetry } from "../_shared/kayla-brain.ts";
+import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { foldUntrustedHistory } from "../_shared/untrusted-history.ts";
 import { requireAuth } from "../_shared/auth-guard.ts";
 import { assessChat, loadRecentSafetyEvents, logSafetyEvent } from "../_shared/kayla-harm-stages.ts";
@@ -174,7 +175,7 @@ Deno.serve(async (req) => {
 
     const lastUserMsg = messages[messages.length - 1].content;
     const directory = await lookupBusinesses(lastUserMsg);
-    const systemPrompt = buildKaylaSystemPrompt({ compact: true }) + DEMO_RULES + directory + (safety.systemNote ?? "");
+    const systemPrompt = buildKaylaSystemPrompt({ compact: true }) + await loadCompanyLibrary(supabase) + DEMO_RULES + directory + (safety.systemNote ?? "");
 
     const aiRes = await fetchAIWithRetry(
       "https://ai.gateway.lovable.dev/v1/chat/completions",

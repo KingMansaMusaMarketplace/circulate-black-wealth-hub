@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildKaylaSystemPrompt, classifyQuery, fetchAIWithRetry, loadApprovedImprovements } from "../_shared/kayla-brain.ts";
+import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { retrieveRAGContext, retrievePersonalMemory } from "../_shared/kayla-memory.ts";
 import { gatherLiveGrounding, resolveOwnedBusinessId } from "../_shared/kayla-grounding.ts";
 import { buildTeamBriefing, logHandoff } from "../_shared/kayla-handoffs.ts";
@@ -401,7 +402,7 @@ Deno.serve(async (req) => {
       if (!roleError && roleData) isAdmin = true;
     } catch { /* not admin */ }
 
-    let systemPrompt = buildSystemPrompt(isAdmin) + await loadApprovedImprovements(supabase);
+    let systemPrompt = buildSystemPrompt(isAdmin) + await loadCompanyLibrary(supabase, { includeInternal: isAdmin }) + await loadApprovedImprovements(supabase);
     if (safety.systemNote) systemPrompt += safety.systemNote;
     const lastMessage = messages[messages.length - 1];
     const lastUserMessage = getMessageText(lastMessage?.content || '');

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { foldHistory } from "../_shared/safe-history.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { fetchAIWithRetry, buildAgentBrandBlock, buildKaylaSystemPrompt, buildClinicalPersonaBlock, loadApprovedImprovements } from "../_shared/kayla-brain.ts";
+import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { gatherLiveGrounding, NEEDS_LIVE_FACTS } from "../_shared/kayla-grounding.ts";
 import { foldUntrustedHistory } from "../_shared/untrusted-history.ts";
 import { premiumChatAnswer, textToChatSSE, wantsPremium } from "../_shared/kayla-deep.ts";
@@ -227,7 +228,8 @@ serve(async (req) => {
       total_context: merged.length,
     };
 
-    const approvedLessons = await loadApprovedImprovements(supabase);
+    // Shoppers are visitors: approved public library entries only.
+    const approvedLessons = (await loadCompanyLibrary(supabase)) + await loadApprovedImprovements(supabase);
     const systemPrompt = `⚠️ ABSOLUTE BRAND RULE — READ FIRST: The product is named **1325.AI**. You MUST refer to it as "1325.AI" in every response. NEVER say "Mansa Musa Marketplace directory", "Mansa Musa Marketplace website", or "the Mansa Musa Marketplace" as the product name. "Mansa Musa Marketplace" is ONLY the parent brand and may appear ONLY as a parenthetical aside, e.g. "1325.AI (also known as Mansa Musa Marketplace)". Default to just "1325.AI". Violating this rule is a critical error.
 
 You are Kayla, the AI shopping assistant for **1325.AI** — the premier directory of Black-owned businesses (also known as Mansa Musa Marketplace).

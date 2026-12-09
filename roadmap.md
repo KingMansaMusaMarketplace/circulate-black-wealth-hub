@@ -5,7 +5,8 @@
 - [x] 2. Results scorecard: owner decisions and what followed are recorded per employee (client drafts first), shown under the report card on the Kayla scoreboard, and read by Kayla before she writes the next draft; optional "what was wrong?" reason on Dismiss / Prepare again.
 - [ ] Thomas: publish, then open Client Drafts and the Kayla scoreboard signed in (the two changed screens could not be opened by the build tool).
 - [ ] Later for the scorecard: record results for the other employees as their work starts being used (review replies, grant matches, price suggestions have no decisions yet).
-- [ ] 3. One shared company library
+- [x] 3. Shared company library: Company Library page in the Admin Dashboard (draft → approve → retire); approved entries are read by every Kayla chat, voice, the shopping assistant, the public demo, client drafts and the scoreboard; team-only entries reach signed-in administrators only.
+- [ ] Thomas: publish, open Admin Dashboard → Company Library, approve or correct the six drafts, then run the Kayla scoreboard once (needs AI credits).
 - [ ] 4. Bigger jobs done in steps
 - [ ] 5. New-model check every quarter
 - [ ] 6. New connections (inbox and calendar, customer tracker, phone alerts)

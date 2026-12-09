@@ -3,6 +3,7 @@ import { foldHistory } from "../_shared/safe-history.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { routeAgents } from "../_shared/kayla-agent-router.ts";
 import { buildKaylaSystemPrompt, classifyQuery, fetchAIWithRetry, loadApprovedImprovements } from "../_shared/kayla-brain.ts";
+import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { retrieveRAGContext, retrievePersonalMemory, persistSession, resolveSessionId } from "../_shared/kayla-memory.ts";
 import { gatherLiveGrounding, resolveOwnedBusinessId } from "../_shared/kayla-grounding.ts";
 import { premiumChatAnswer, textToChatSSE, wantsPremium } from "../_shared/kayla-deep.ts";
@@ -140,7 +141,7 @@ Deno.serve(async (req) => {
     }
 
     // ===== ONE BRAIN: the shared Kayla prompt, identical everywhere =====
-    let systemPrompt = buildKaylaSystemPrompt({ isAdmin }) + await loadApprovedImprovements(supabase);
+    let systemPrompt = buildKaylaSystemPrompt({ isAdmin }) + await loadCompanyLibrary(supabase, { includeInternal: isAdmin }) + await loadApprovedImprovements(supabase);
 
     // ===== MEMORY: this chat used to have none. Now it remembers. =====
     // The person's own "Remember my chats" switch decides whether we save.
