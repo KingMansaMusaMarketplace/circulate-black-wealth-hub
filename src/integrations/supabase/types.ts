@@ -14364,8 +14364,10 @@ export type Database = {
           passed: number
           run_label: string | null
           started_at: string
+          trial_model: string | null
           trial_proposal_id: string | null
           trial_rule: string | null
+          trial_seat: string | null
         }
         ComputedFields: never
         Insert: {
@@ -14385,8 +14387,10 @@ export type Database = {
           passed?: number
           run_label?: string | null
           started_at?: string
+          trial_model?: string | null
           trial_proposal_id?: string | null
           trial_rule?: string | null
+          trial_seat?: string | null
         }
         Update: {
           accuracy_score?: number | null
@@ -14405,8 +14409,10 @@ export type Database = {
           passed?: number
           run_label?: string | null
           started_at?: string
+          trial_model?: string | null
           trial_proposal_id?: string | null
           trial_rule?: string | null
+          trial_seat?: string | null
         }
         Relationships: []
       }
@@ -15989,6 +15995,67 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      kayla_model_trials: {
+        Row: {
+          baseline_run_id: string | null
+          candidate_model: string
+          candidate_run_id: string | null
+          case_ids: string[]
+          created_at: string
+          current_model: string
+          decided_at: string | null
+          decided_by: string | null
+          decision: string | null
+          id: string
+          note: string | null
+          seat: string
+          source: string
+          status: string
+          summary: Json | null
+          updated_at: string
+          verdict: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          baseline_run_id?: string | null
+          candidate_model: string
+          candidate_run_id?: string | null
+          case_ids?: string[]
+          created_at?: string
+          current_model: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          id?: string
+          note?: string | null
+          seat: string
+          source?: string
+          status?: string
+          summary?: Json | null
+          updated_at?: string
+          verdict?: string | null
+        }
+        Update: {
+          baseline_run_id?: string | null
+          candidate_model?: string
+          candidate_run_id?: string | null
+          case_ids?: string[]
+          created_at?: string
+          current_model?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          id?: string
+          note?: string | null
+          seat?: string
+          source?: string
+          status?: string
+          summary?: Json | null
+          updated_at?: string
+          verdict?: string | null
+        }
+        Relationships: []
       }
       kayla_outcome_feedback: {
         Row: {

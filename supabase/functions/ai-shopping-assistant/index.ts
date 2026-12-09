@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { foldHistory } from "../_shared/safe-history.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { loadKaylaModels } from "../_shared/kayla-models.ts";
 import { fetchAIWithRetry, buildAgentBrandBlock, buildKaylaSystemPrompt, buildClinicalPersonaBlock, loadApprovedImprovements } from "../_shared/kayla-brain.ts";
 import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { gatherLiveGrounding, NEEDS_LIVE_FACTS } from "../_shared/kayla-grounding.ts";
@@ -289,7 +290,7 @@ INSTRUCTIONS:
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3.7-flash",
+        model: (await loadKaylaModels(supabase)).quick,
         messages: [
           { role: "system", content: systemPrompt + "\n\n--- PLATFORM KNOWLEDGE ---\n" + buildKaylaSystemPrompt({ compact: true }) + buildAgentBrandBlock() + approvedLessons + clinicalBlock + (safety.systemNote ?? "") },
           // Callers may only speak as the user or assistant — never 'system'.

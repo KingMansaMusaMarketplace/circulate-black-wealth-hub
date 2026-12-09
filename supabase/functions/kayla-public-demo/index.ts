@@ -2,6 +2,7 @@
 // Lets anonymous homepage visitors experience Kayla before signing up.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { loadKaylaModels } from "../_shared/kayla-models.ts";
 import { buildKaylaSystemPrompt, fetchAIWithRetry } from "../_shared/kayla-brain.ts";
 import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { foldUntrustedHistory } from "../_shared/untrusted-history.ts";
@@ -186,7 +187,7 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-3.7-flash",
+          model: (await loadKaylaModels(supabase)).quick,
           messages: [{ role: "system", content: systemPrompt }, ...foldUntrustedHistory(messages)],
           max_tokens: 1200,
         }),

@@ -2,6 +2,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { foldHistory } from "../_shared/safe-history.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { routeAgents } from "../_shared/kayla-agent-router.ts";
+import { loadKaylaModels } from "../_shared/kayla-models.ts";
 import { buildKaylaSystemPrompt, classifyQuery, fetchAIWithRetry, loadApprovedImprovements } from "../_shared/kayla-brain.ts";
 import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { retrieveRAGContext, retrievePersonalMemory, persistSession, resolveSessionId } from "../_shared/kayla-memory.ts";
@@ -217,9 +218,9 @@ Deno.serve(async (req) => {
 
     // Simple questions stay on the fast model; anything harder gets the
     // deeper one. When the router was unsure it already escalated upward.
-    const model = category === "simple"
-      ? "google/gemini-3.7-flash"
-      : "google/gemini-3.1-pro-preview";
+    // The owner chooses these two models after a scoreboard comparison (New-Model Check).
+    const kaylaModels = await loadKaylaModels(supabase);
+    const model = category === "simple" ? kaylaModels.quick : kaylaModels.deep;
     console.log(`[ai-chat] model=${model}`);
 
     const response = await fetchAIWithRetry(

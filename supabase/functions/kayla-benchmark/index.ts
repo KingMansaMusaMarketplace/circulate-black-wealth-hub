@@ -21,6 +21,7 @@ import { canonicalQuestion, compileHelpQuestion } from "../_shared/clinical-help
 import { createResponsesCall } from "../_shared/clinical-help-responses.ts";
 import { premiumChatAnswer } from "../_shared/kayla-deep.ts";
 import { chatAnswerPlan } from "./answer-plan.ts";
+import { isModelId, loadKaylaModels, type KaylaModels } from "../_shared/kayla-models.ts";
 
 // Clinical questions go through the same closed question filter, catalogue,
 // prompt and model as the doctor-facing product guide (health-kayla-help).
@@ -75,11 +76,12 @@ async function answerQuestion(
   key: string,
   agentName?: string | null,
   trialBlock = "",
+  models?: KaylaModels,
 ): Promise<{ answer: string; model: string; tools: string }> {
   // Same steps as live chat: approved lessons, same router, same forced web
   // lookups, and the premium brain + self-check for hard money/legal questions.
   const { category } = await classifyQuery(question, key);
-  const plan = chatAnswerPlan(category, question);
+  const plan = chatAnswerPlan(category, question, models);
 
   const grounding = await gatherLiveGrounding({
     supabase,
@@ -239,18 +241,21 @@ serve(async (req) => {
     // Autopilot runs (internal only) can pick a subset of questions and try
     // one candidate fix on top of the approved lessons. A browser call can
     // never set these, so an admin's "Run the test" stays a plain full run.
-    let kind: string = isInternal && ["daily", "weekly", "trial"].includes(body.kind) ? body.kind : "manual";
+    let kind: string = isInternal && ["daily", "weekly", "trial", "model_trial"].includes(body.kind) ? body.kind : "manual";
     let caseIds: string[] | null = isInternal && Array.isArray(body.case_ids)
       ? body.case_ids.filter((x: unknown) => typeof x === "string").slice(0, 150) : null;
     let trialRule: string | null = isInternal && typeof body.trial_rule === "string" ? body.trial_rule.slice(0, 600) : null;
     const trialProposalId: string | null = isInternal && typeof body.trial_proposal_id === "string" ? body.trial_proposal_id : null;
+    // A model comparison (internal only) answers one job's questions with a newer model.
+    let trialModel: string | null = isInternal && kind === "model_trial" && isModelId(body.trial_model) ? body.trial_model : null;
+    let trialSeat: string | null = trialModel && ["quick", "deep"].includes(body.trial_seat) ? body.trial_seat : null;
     let hops = 0;
 
     if (body.run_id) {
       // A continuation reads everything from the saved run so a resumed pass
       // uses exactly the same questions and candidate fix.
       const { data: saved } = await supabase.from("kayla_benchmark_runs")
-        .select("kind, case_ids, trial_rule, hops, finished_at").eq("id", body.run_id).maybeSingle();
+        .select("kind, case_ids, trial_rule, trial_model, trial_seat, hops, finished_at").eq("id", body.run_id).maybeSingle();
       if (!saved || saved.finished_at) {
         return new Response(JSON.stringify({ run_id: body.run_id, status: "already finished" }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -259,8 +264,12 @@ serve(async (req) => {
       kind = saved.kind || "manual";
       caseIds = saved.case_ids || null;
       trialRule = saved.trial_rule || null;
+      trialModel = saved.trial_model || null;
+      trialSeat = saved.trial_seat || null;
       hops = Number(saved.hops) || 0;
     }
+    const liveModels = await loadKaylaModels(supabase);
+    const models: KaylaModels = trialModel && trialSeat ? { ...liveModels, [trialSeat]: trialModel } : liveModels;
     const trialBlock = trialRule
       ? `\n\n**LESSON BEING TESTED (scoreboard trial only):**\n- ${trialRule}`
       : "";
@@ -290,6 +299,8 @@ serve(async (req) => {
           case_ids: caseIds,
           trial_rule: trialRule,
           trial_proposal_id: trialProposalId,
+          trial_model: trialModel,
+          trial_seat: trialSeat,
         })
         .select("id").single();
       runId = run.id;
@@ -318,6 +329,16 @@ serve(async (req) => {
         passed,
         failed: rows.length - passed,
       }).eq("id", runId);
+      // A finished model comparison run tells the model check to take its next step.
+      if (kind === "model_trial") {
+        try {
+          await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/kayla-model-check`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceKey}` },
+            body: JSON.stringify({ action: "advance" }),
+          });
+        } catch (_e) { /* the model check page also moves it forward when opened */ }
+      }
     };
 
     const work = (async () => {
@@ -360,7 +381,7 @@ serve(async (req) => {
         try {
           const res = c.category === "clinical"
             ? await answerClinicalQuestion(supabase, c.question, key, trialBlock)
-            : await answerQuestion(supabase, c.question, key, c.agent_name, trialBlock);
+            : await answerQuestion(supabase, c.question, key, c.agent_name, trialBlock, models);
           answer = res.answer; model = res.model; tools = res.tools;
         } catch (e) {
           answer = `[error: ${(e as Error).message}]`;

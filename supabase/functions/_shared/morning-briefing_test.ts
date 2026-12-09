@@ -5,7 +5,7 @@ const zero: BriefingCounts = {
   newUsers: 0, newBusinesses: 0, newBookings: 0, newReviews: 0, newContactMessages: 0, newClinicalRequests: 0,
   newFoundingClinics: 0, kaylaRuns: 0, kaylaFailedRuns: 0, pendingClinicalAccess: 0, pendingOsAccess: 0,
   pendingVerifications: 0, pendingSubmissions: 0, pendingListings: 0, pendingContactMessages: 0,
-  openContentReports: 0, pendingKaylaFixes: 0, pendingAgentActions: 0, pendingClientDrafts: 0, pendingProjects: 0,
+  openContentReports: 0, pendingKaylaFixes: 0, pendingAgentActions: 0, pendingClientDrafts: 0, pendingProjects: 0, pendingModelSwitches: 0,
 };
 
 Deno.test("top three are the highest-priority waiting items, clinical access first", () => {
@@ -50,6 +50,7 @@ Deno.test("a job silent past its limit is flagged; a recent, unread or never-see
     auto_discover: "2026-11-10T12:00:00Z",       // 29 days ago: quiet
     verify_and_promote: null,                     // never reported: quiet
     // audit_only missing: could not be read
+    model_check: "2026-10-01T13:00:00Z",          // 69 days ago: fine for a job that runs four times a year
   }, now);
   assertEquals(jobs.quiet.map((q) => q.key), ["auto_discover", "verify_and_promote"]);
   assertEquals(jobs.quiet[0].quietHours, 29 * 24);
@@ -67,7 +68,7 @@ Deno.test("a job silent past its limit is flagged; a recent, unread or never-see
 Deno.test("no quiet-job item when every watched job reported in time", () => {
   const now = new Date("2026-12-09T12:00:00Z");
   const recent = "2026-12-09T11:30:00Z";
-  const jobs = findQuietJobs({ health_check: recent, auto_discover: recent, verify_and_promote: recent, audit_only: recent }, now);
+  const jobs = findQuietJobs({ health_check: recent, auto_discover: recent, verify_and_promote: recent, audit_only: recent, model_check: "2026-08-31T12:00:00Z" }, now);
   assertEquals(jobs, { quiet: [], unknown: [] });
   assertEquals(buildBriefing(zero, now, jobs).attention.length, 0);
 });

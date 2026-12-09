@@ -6,7 +6,7 @@ import {
   Eye, Sliders, Bot, UserCog, ChevronDown, PanelLeft, Home, Award, Mail,
   Handshake, Rocket, Trophy, FileText, Code2, BookOpen, Gem, Car, CreditCard, ListChecks, ScanLine, Gauge, Megaphone, Webhook, Key, Activity, Route,
   ClipboardList, Upload, Search as SearchIcon, Link2, Filter, Sparkles, Video, AlertTriangle,
-  FileSignature,
+  FileSignature, FlaskConical,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useAdminBadgeCounts } from '@/hooks/useAdminBadgeCounts';
@@ -59,6 +59,7 @@ const menuGroups: MenuGroup[] = [
       { id: 'client-drafts', label: 'Client Drafts', icon: Mail },
       { id: 'projects', label: 'Team Projects', icon: ListChecks },
       { id: 'library', label: 'Company Library', icon: BookOpen },
+      { id: 'model-check', label: 'New-Model Check', icon: FlaskConical },
       { id: 'admin-health-clinical', label: '1325 Clinical EMR / EHR (health.1325.ai)', icon: Activity, route: 'https://health.1325.ai/' },
       { id: 'admin-clinical-pilot', label: '1325 Clinical Pilot (test patients)', icon: Activity, route: '/health/app?view=pilot' },
       { id: 'clinical-access', label: 'Clinical Access & Visitors', icon: Eye },

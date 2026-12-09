@@ -28,6 +28,7 @@ export interface BriefingCounts {
   pendingAgentActions: Count;
   pendingClientDrafts: Count;
   pendingProjects: Count;
+  pendingModelSwitches: Count;
 }
 
 /** A scheduled job the team runs, and how long it may stay silent before the owner is told. */
@@ -40,6 +41,7 @@ export const WATCHED_JOBS: JobWatch[] = [
   { key: "auto_discover", label: "the new-listing finder", maxQuietHours: 26 },
   { key: "verify_and_promote", label: "the new-listing verifier", maxQuietHours: 3 },
   { key: "audit_only", label: "the daily listing-quality check", maxQuietHours: 30 },
+  { key: "model_check", label: "the quarterly new-model check", maxQuietHours: 100 * 24 },
 ];
 
 /**
@@ -157,6 +159,10 @@ const PREPARED: Rule[] = [
     title: (n) => `${plural(n, "team project is", "team projects are")} finished and ready for your review`,
     detail: "Larger jobs the team did in steps. Nothing is sent or used until you decide.",
     unknownLabel: "finished team projects" },
+  { key: "pendingModelSwitches", priority: 22, href: "/admin-dashboard?tab=model-check",
+    title: (n) => `${plural(n, "newer AI model", "newer AI models")} passed Kayla's test and can replace the one in use`,
+    detail: "Tested on the same questions as the model in use. Nothing changes until you choose.",
+    unknownLabel: "new-model test results" },
   { key: "pendingKaylaFixes", priority: 20, href: "/admin/kayla-scoreboard",
     title: (n) => `${plural(n, "improvement", "improvements")} to Kayla's answers waiting for your approval`,
     detail: "Proposed after scoreboard tests. Nothing changes until you approve.",

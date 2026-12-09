@@ -1,5 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { DEFAULT_MODELS, loadKaylaModels, type KaylaModels } from "../_shared/kayla-models.ts";
 import { buildKaylaSystemPrompt, classifyQuery, fetchAIWithRetry, loadApprovedImprovements } from "../_shared/kayla-brain.ts";
 import { loadCompanyLibrary } from "../_shared/company-library.ts";
 import { retrieveRAGContext, retrievePersonalMemory } from "../_shared/kayla-memory.ts";
@@ -102,6 +103,10 @@ type QueryCategory = 'simple' | 'complex' | 'search' | 'critical';
 // Query routing now lives in _shared/kayla-brain.ts (classifyQuery), which
 // escalates UP to deeper thinking whenever it is unsure.
 
+// The owner chooses these two models after a scoreboard comparison (New-Model Check).
+// Refreshed at the start of each request; built-in models until then.
+let kaylaModels: KaylaModels = { ...DEFAULT_MODELS };
+
 async function callGemini(
   messages: any[],
   systemPrompt: string,
@@ -119,7 +124,7 @@ async function callGemini(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: deep ? "google/gemini-3.1-pro-preview" : "google/gemini-3.7-flash",
+        model: deep ? kaylaModels.deep : kaylaModels.quick,
         messages: [{ role: "system", content: systemPrompt }, ...messages],
         stream: true,
       }),
@@ -402,6 +407,7 @@ Deno.serve(async (req) => {
       if (!roleError && roleData) isAdmin = true;
     } catch { /* not admin */ }
 
+    kaylaModels = await loadKaylaModels(supabase);
     let systemPrompt = buildSystemPrompt(isAdmin) + await loadCompanyLibrary(supabase, { includeInternal: isAdmin }) + await loadApprovedImprovements(supabase);
     if (safety.systemNote) systemPrompt += safety.systemNote;
     const lastMessage = messages[messages.length - 1];

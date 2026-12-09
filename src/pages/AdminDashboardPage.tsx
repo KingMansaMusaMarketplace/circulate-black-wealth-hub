@@ -60,6 +60,7 @@ const OsAccessRequests = React.lazy(() => import('@/components/admin/OsAccessReq
 const ClientDrafts = React.lazy(() => import('@/components/admin/ClientDrafts'));
 const TeamProjects = React.lazy(() => import('@/components/admin/TeamProjects'));
 const CompanyLibrary = React.lazy(() => import('@/components/admin/CompanyLibrary'));
+const ModelCheck = React.lazy(() => import('@/components/admin/ModelCheck'));
 const MorningBriefing = React.lazy(() => import('@/components/admin/MorningBriefing'));
 const FoundingClinicsList = React.lazy(() => import('@/components/admin/FoundingClinicsList'));
 import { Button } from '@/components/ui/button';
@@ -112,6 +113,8 @@ const AdminDashboardPage: React.FC = () => {
         return <TeamProjects />;
       case 'library':
         return <CompanyLibrary />;
+      case 'model-check':
+        return <ModelCheck />;
       case 'os-access':
         return <OsAccessRequests />;
       case 'clinical-access':

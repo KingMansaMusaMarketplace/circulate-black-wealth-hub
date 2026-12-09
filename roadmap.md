@@ -9,7 +9,9 @@
 - [ ] Thomas: publish, open Admin Dashboard → Company Library, approve or correct the six drafts, then run the Kayla scoreboard once (needs AI credits).
 - [x] 4. Bigger jobs done in steps: Team Projects page in the Admin Dashboard; the team plans 2–5 steps, does one step per run, assembles the result, the reviewer checks it, and it waits for the owner. Up to 5 projects a day, at most 2 web lookups each; finished projects appear in the Morning Briefing. Live test run completed end to end and was removed.
 - [ ] Thomas: publish, open Admin Dashboard → Team Projects and start one real project (the page itself could not be opened by the build tool).
-- [ ] 5. New-model check every quarter
+- [x] 5. New-model check every quarter: New-Model Check page in the Admin Dashboard; on the first day of each quarter the newest eligible model is tried on the same scoreboard questions as the model in use for Kayla's everyday and deeper answers; a switch happens only by the owner's click when the newer model scored better (or the same while the model in use is being retired), with one-click undo. Results appear in the Morning Briefing.
+- [ ] Thomas: publish, open Admin Dashboard → New-Model Check and decide on the two first test results (the page itself could not be opened by the build tool).
+- [ ] Offer to Thomas: about 35 background helpers (listing checks, descriptions, summaries and others) still use the everyday model its maker retires on January 28, 2027; moving them needs his go-ahead.
 - [ ] 6. New connections (inbox and calendar, customer tracker, phone alerts)
 
 # Roadmap — 1325 Clinical RCM (pilot, test patients only)
