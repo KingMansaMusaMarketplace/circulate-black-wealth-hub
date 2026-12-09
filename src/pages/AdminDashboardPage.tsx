@@ -57,6 +57,7 @@ const SystemHealthDashboard = React.lazy(() => import('@/components/admin/System
 const PartnerOnboardingFunnel = React.lazy(() => import('@/components/admin/PartnerOnboardingFunnel'));
 const ClinicalAccessMonitor = React.lazy(() => import('@/components/admin/ClinicalAccessMonitor'));
 const OsAccessRequests = React.lazy(() => import('@/components/admin/OsAccessRequests'));
+const MorningBriefing = React.lazy(() => import('@/components/admin/MorningBriefing'));
 const FoundingClinicsList = React.lazy(() => import('@/components/admin/FoundingClinicsList'));
 import { Button } from '@/components/ui/button';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
@@ -100,6 +101,8 @@ const AdminDashboardPage: React.FC = () => {
     switch (activeTab) {
       case 'hub':
         return <AdminHub onNavigate={setActiveTab} />;
+      case 'briefing':
+        return <MorningBriefing />;
       case 'os-access':
         return <OsAccessRequests />;
       case 'clinical-access':

@@ -1,6 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { requireAdminOrCron, authErrorResponse } from "../_shared/auth-guard.ts";
+import {
+  buildBriefing, briefingSubject, chicagoDate, renderBriefingHtml, renderBriefingText,
+  type BriefingCounts,
+} from "../_shared/morning-briefing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,34 +13,50 @@ const corsHeaders = {
 };
 
 const DIGEST_RECIPIENT = Deno.env.get("DIGEST_EMAIL") || "Partner@1325.AI";
-const FROM_ADDRESS = "Kayla Ops <noreply@1325.ai>";
+const FROM_ADDRESS = "Kayla at 1325.AI <noreply@1325.ai>";
 
-async function gatherDbMetrics(supabase: any) {
+type Count = number | null;
+
+// One count; a failed read is null ("unknown"), never zero.
+async function countRows(build: () => any, label: string): Promise<Count> {
+  try {
+    const { count, error } = await build();
+    if (error) { console.warn(`briefing count failed: ${label}`); return null; }
+    return count ?? 0;
+  } catch (_e) {
+    console.warn(`briefing count failed: ${label}`);
+    return null;
+  }
+}
+
+async function gatherCounts(supabase: any): Promise<BriefingCounts> {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const [
-    newUsers,
-    newBusinesses,
-    newBookings,
-    newReviews,
-    qrScans,
-    kaylaRuns,
-  ] = await Promise.all([
-    supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", since),
-    supabase.from("businesses").select("id", { count: "exact", head: true }).gte("created_at", since),
-    supabase.from("bookings").select("id", { count: "exact", head: true }).gte("created_at", since),
-    supabase.from("reviews").select("id", { count: "exact", head: true }).gte("created_at", since),
-    supabase.from("qr_scan_events").select("id", { count: "exact", head: true }).gte("created_at", since).then((r: any) => r).catch(() => ({ count: null })),
-    supabase.from("kayla_run_log").select("id", { count: "exact", head: true }).gte("created_at", since).then((r: any) => r).catch(() => ({ count: null })),
-  ]);
-
-  return {
-    new_users: newUsers.count ?? 0,
-    new_businesses: newBusinesses.count ?? 0,
-    new_bookings: newBookings.count ?? 0,
-    new_reviews: newReviews.count ?? 0,
-    qr_scans: qrScans?.count ?? null,
-    kayla_runs: kaylaRuns?.count ?? null,
+  const head = { count: "exact", head: true } as const;
+  const t = (name: string) => supabase.from(name).select("id", head);
+  const jobs: Record<keyof BriefingCounts, () => any> = {
+    newUsers: () => t("profiles").gte("created_at", since),
+    newBusinesses: () => t("businesses").gte("created_at", since),
+    newBookings: () => t("bookings").gte("created_at", since),
+    newReviews: () => t("reviews").gte("created_at", since),
+    newContactMessages: () => t("contact_submissions").gte("created_at", since),
+    newClinicalRequests: () => t("hc_access_requests").gte("created_at", since),
+    newFoundingClinics: () => t("hc_founding_clinics").gte("created_at", since),
+    kaylaRuns: () => t("kayla_run_log").gte("created_at", since),
+    kaylaFailedRuns: () => t("kayla_run_log").gte("created_at", since).in("run_status", ["failed", "error"]),
+    pendingClinicalAccess: () => t("hc_access_requests").eq("status", "pending"),
+    pendingOsAccess: () => t("os_access_requests").eq("status", "pending"),
+    pendingVerifications: () => t("business_verifications").eq("verification_status", "pending"),
+    pendingSubmissions: () => t("business_submissions").in("status", ["pending_verification", "pending_review"]),
+    pendingListings: () => t("businesses").in("listing_status", ["pending", "pending_review"]),
+    pendingContactMessages: () => t("contact_submissions").eq("status", "pending"),
+    openContentReports: () => t("content_reports").eq("status", "pending"),
+    pendingKaylaFixes: () => t("kayla_improvement_proposals").eq("status", "pending"),
+    pendingAgentActions: () => t("ai_agent_actions").eq("status", "pending").eq("requires_approval", true),
+    pendingClientDrafts: () => Promise.resolve({ count: 0, error: null }),
   };
+  const keys = Object.keys(jobs) as Array<keyof BriefingCounts>;
+  const values = await Promise.all(keys.map((k) => countRows(jobs[k], k)));
+  return Object.fromEntries(keys.map((k, i) => [k, values[i]])) as BriefingCounts;
 }
 
 async function fetchSentry() {
@@ -109,74 +129,70 @@ Deno.serve(async (req) => {
   );
 
   try {
-    const today = new Date().toISOString().split("T")[0];
-    const [metricsRaw, sentry, posthog] = await Promise.all([
-      gatherDbMetrics(supabase),
+    // { send: false } lets an administrator refresh the dashboard page without emailing.
+    // { force: true } re-sends even if today's briefing already went out.
+    let opts: { send?: boolean; force?: boolean } = {};
+    try { opts = (await req.json()) ?? {}; } catch (_e) { opts = {}; }
+    const wantSend = opts.send !== false;
+
+    const today = chicagoDate();
+    const [counts, sentry, posthog] = await Promise.all([
+      gatherCounts(supabase),
       fetchSentry(),
       fetchPostHog(),
     ]);
+    const briefing = buildBriefing(counts);
 
-    const metrics = [
-      { label: "New users", value: metricsRaw.new_users },
-      { label: "New businesses", value: metricsRaw.new_businesses },
-      { label: "New bookings", value: metricsRaw.new_bookings },
-      { label: "New reviews", value: metricsRaw.new_reviews },
-      ...(metricsRaw.qr_scans !== null ? [{ label: "QR scans", value: metricsRaw.qr_scans }] : []),
-      ...(metricsRaw.kayla_runs !== null ? [{ label: "Kayla agent runs", value: metricsRaw.kayla_runs }] : []),
-    ];
+    const { data: existing } = await supabase
+      .from("daily_ops_digests")
+      .select("id, email_status")
+      .eq("digest_date", today)
+      .maybeSingle();
+    const alreadySent = existing?.email_status === "sent";
 
-    // Render simple HTML inline (Resend send)
-    const metricsHtml = metrics.map(m => `<tr><td>${m.label}</td><td style="text-align:right"><strong>${m.value}</strong></td></tr>`).join("");
-    const sentryHtml = sentry.enabled
-      ? (sentry.top_issues?.length ? `<ul>${sentry.top_issues.map((i: any) => `<li><a href="${i.permalink}">${i.title}</a> — ${i.count} events</li>`).join("")}</ul>` : `<p style="color:#888">No errors. 🎉</p>`)
-      : `<p style="color:#888">${sentry.note}</p>`;
-    const phHtml = posthog.enabled
-      ? (posthog.top_events?.length ? `<ul>${posthog.top_events.map((e: any) => `<li><strong>${e.event}</strong> — ${e.count.toLocaleString()}</li>`).join("")}</ul>` : `<p style="color:#888">No events.</p>`)
-      : `<p style="color:#888">${posthog.note}</p>`;
-    const html = `<!doctype html><html><body style="font-family:-apple-system,sans-serif;background:#fff;color:#111;padding:24px;max-width:640px;margin:auto">
-      <h1 style="color:#003366">🛡️ Daily Ops Digest</h1>
-      <p style="color:#888">${today} · 1325.AI</p>
-      <h2 style="color:#003366;font-size:18px">📊 Last 24h</h2>
-      <table style="width:100%;border-collapse:collapse">${metricsHtml}</table>
-      <h2 style="color:#003366;font-size:18px;margin-top:24px">🐞 Sentry — Top Errors</h2>${sentryHtml}
-      <h2 style="color:#003366;font-size:18px;margin-top:24px">📈 PostHog — Top Events</h2>${phHtml}
-      <p style="color:#aaa;font-size:11px;margin-top:32px;text-align:center">Sent by Kayla Ops · 1325.AI</p>
-    </body></html>`;
-
-    let emailStatus = "skipped";
+    let emailStatus: string = existing?.email_status ?? "not_sent";
     let emailError: string | null = null;
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    if (resendKey) {
-      try {
-        const resend = new Resend(resendKey);
-        const { error } = await resend.emails.send({
-          from: FROM_ADDRESS,
-          to: [DIGEST_RECIPIENT],
-          subject: `🛡️ 1325.AI Daily Ops Digest — ${today}`,
-          html,
-        });
-        emailStatus = error ? "failed" : "sent";
-        if (error) emailError = JSON.stringify(error);
-      } catch (e) {
+    if (wantSend && (!alreadySent || opts.force === true)) {
+      const resendKey = Deno.env.get("RESEND_API_KEY");
+      if (!resendKey) {
         emailStatus = "failed";
-        emailError = (e as Error).message;
+        emailError = "Email service is not configured";
+      } else {
+        try {
+          const resend = new Resend(resendKey);
+          const { data, error } = await resend.emails.send({
+            from: FROM_ADDRESS,
+            to: [DIGEST_RECIPIENT],
+            subject: briefingSubject(briefing),
+            html: renderBriefingHtml(briefing),
+            text: renderBriefingText(briefing),
+          });
+          // Only a provider message ID counts as sent.
+          emailStatus = !error && data?.id ? "sent" : "failed";
+          if (emailStatus === "failed") emailError = error ? JSON.stringify(error) : "No message ID returned";
+        } catch (e) {
+          emailStatus = "failed";
+          emailError = (e as Error).message;
+        }
       }
-    } else {
-      emailError = "RESEND_API_KEY not configured";
     }
 
-
-    await supabase.from("daily_ops_digests").upsert({
+    const row = {
       digest_date: today,
-      metrics: metricsRaw,
+      metrics: counts,
+      briefing,
       sentry_summary: sentry,
       posthog_summary: posthog,
       email_sent_to: DIGEST_RECIPIENT,
       email_status: emailStatus,
-    }, { onConflict: "digest_date" });
+    };
+    const { error: saveError } = await supabase
+      .from("daily_ops_digests")
+      .upsert(row, { onConflict: "digest_date" });
+    if (saveError) console.error("daily-ops-digest save failed:", saveError.message);
 
     return new Response(
-      JSON.stringify({ ok: true, date: today, metrics: metricsRaw, sentry, posthog, emailStatus, emailError }),
+      JSON.stringify({ ok: true, date: today, briefing, emailStatus, emailError, saved: !saveError }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {

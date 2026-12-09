@@ -7956,6 +7956,7 @@ export type Database = {
       }
       daily_ops_digests: {
         Row: {
+          briefing: Json | null
           created_at: string
           digest_date: string
           email_sent_to: string | null
@@ -7967,6 +7968,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          briefing?: Json | null
           created_at?: string
           digest_date: string
           email_sent_to?: string | null
@@ -7977,6 +7979,7 @@ export type Database = {
           sentry_summary?: Json | null
         }
         Update: {
+          briefing?: Json | null
           created_at?: string
           digest_date?: string
           email_sent_to?: string | null
