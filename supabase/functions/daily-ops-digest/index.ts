@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { alertText, meetingsToday, sendPhoneAlert } from "../_shared/owner-connections.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { requireAdminOrCron, authErrorResponse } from "../_shared/auth-guard.ts";
 import {
@@ -61,7 +62,7 @@ async function gatherCounts(supabase: any): Promise<BriefingCounts> {
   };
   const keys = Object.keys(jobs) as Array<keyof BriefingCounts>;
   const values = await Promise.all(keys.map((k) => countRows(jobs[k], k)));
-  return Object.fromEntries(keys.map((k, i) => [k, values[i]])) as BriefingCounts;
+  return Object.fromEntries(keys.map((k, i) => [k, values[i]])) as unknown as BriefingCounts;
 }
 
 // Newest report per watched job: a time, null (never reported) or undefined (could not be read).
@@ -156,19 +157,25 @@ Deno.serve(async (req) => {
   try {
     // { send: false } lets an administrator refresh the dashboard page without emailing.
     // { force: true } re-sends even if today's briefing already went out.
-    let opts: { send?: boolean; force?: boolean } = {};
+    // { alertOnly: true } sends just the short phone alert, when the owner asks for it from the page.
+    let opts: { send?: boolean; force?: boolean; alertOnly?: boolean } = {};
     try { opts = (await req.json()) ?? {}; } catch (_e) { opts = {}; }
-    const wantSend = opts.send !== false;
+    const alertOnly = opts.alertOnly === true;
+    const wantSend = opts.send !== false && !alertOnly;
 
     const today = chicagoDate();
-    const [counts, lastReports, sentry, posthog] = await Promise.all([
+    const now = new Date();
+    const [counts, lastReports, sentry, posthog, calendar] = await Promise.all([
       gatherCounts(supabase),
       gatherLastReports(supabase),
       fetchSentry(),
       fetchPostHog(),
+      meetingsToday(now),
     ]);
-    const now = new Date();
     const briefing = buildBriefing(counts, now, findQuietJobs(lastReports, now));
+    // Connected calendar: a count and the first start. Not connected = left out; unreadable = said so.
+    if (calendar) briefing.calendar = calendar;
+    else if (calendar === undefined) briefing.unknown.push("today's calendar");
     // Second pass: check the numbers hold together and the wording follows the owner's rules.
     const wording = reviewText(renderBriefingText(briefing), "internal");
     const reviewIssues = [...reviewBriefingNumbers(briefing), ...wording.issues];
@@ -180,7 +187,7 @@ Deno.serve(async (req) => {
 
     const { data: existing } = await supabase
       .from("daily_ops_digests")
-      .select("id, email_status")
+      .select("id, email_status, briefing")
       .eq("digest_date", today)
       .maybeSingle();
     const alreadySent = existing?.email_status === "sent";
@@ -212,6 +219,11 @@ Deno.serve(async (req) => {
       }
     }
 
+    // One short phone alert a day: with the morning email, or when the owner asks for it.
+    const sentNow = wantSend && emailStatus === "sent" && (!alreadySent || opts.force === true);
+    if (sentNow || alertOnly) briefing.phoneAlert = await sendPhoneAlert(alertText(briefing));
+    else if ((existing as any)?.briefing?.phoneAlert) briefing.phoneAlert = (existing as any).briefing.phoneAlert;
+
     const row = {
       digest_date: today,
       metrics: counts,
@@ -230,7 +242,7 @@ Deno.serve(async (req) => {
     const outcomes = wantSend ? await refreshDraftOutcomes(supabase, now) : { checked: 0, settled: 0 };
 
     return new Response(
-      JSON.stringify({ ok: true, date: today, briefing, emailStatus, emailError, saved: !saveError, outcomes }),
+      JSON.stringify({ ok: true, date: today, briefing, emailStatus, emailError, saved: !saveError, outcomes, phoneAlert: briefing.phoneAlert ?? null }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {

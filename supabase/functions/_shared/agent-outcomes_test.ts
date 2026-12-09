@@ -25,6 +25,15 @@ Deno.test("a check that could not be read never becomes 'no result'", () => {
   assertEquals(judgeResult("business_signup", sentAt, {}, day(60)).result, "pending");
 });
 
+Deno.test("an email reply in the connected inbox counts; an unreadable inbox keeps the work waiting", () => {
+  const replied = judgeResult("business_signup", sentAt, { listingCompleted: false, replied: true }, day(2));
+  assertEquals(replied, { result: "achieved", label: "The person replied by email." });
+  assertEquals(judgeResult("contact_enquiry", sentAt, { cameBack: false, replied: "unreadable" }, day(60)).result, "pending");
+  const none = judgeResult("contact_enquiry", sentAt, { cameBack: false, replied: false }, day(14));
+  assertEquals(none.result, "no_result");
+  assert(none.label.includes("or in your connected inbox"));
+});
+
 Deno.test("Kayla is credited only when she wrote the draft herself", () => {
   assertEquals(draftAgents(["Client Intake gathered the details", "Kayla wrote the draft", "Reviewer checked it against your rules"]), ["Client Intake", "Kayla"]);
   assertEquals(draftAgents(["Client Intake gathered the details", "Standard wording used"]), ["Client Intake"]);
@@ -67,20 +76,31 @@ function fakeDb(tables: Record<string, { rows?: any[]; count?: number; error?: b
 
 Deno.test("the daily pass settles a sent draft when the person came back, and leaves unreadable ones waiting", async () => {
   const { refreshDraftOutcomes, recordDraftDecision } = await import("./agent-outcomes.ts");
+  const noInbox = () => Promise.resolve(null);
   const waiting = [{ id: "o1", source_id: "d1", decided_at: sentAt }];
   const drafts = [{ id: "d1", source_type: "contact_enquiry", source_id: "s1", client_email: "a_b@example.com" }];
 
   const came = fakeDb({ kayla_agent_outcomes: { rows: waiting }, kayla_client_drafts: { rows: drafts }, contact_submissions: { count: 1 }, profiles: { count: 0 } });
-  assertEquals(await refreshDraftOutcomes(came, day(1)), { checked: 1, settled: 1 });
+  assertEquals(await refreshDraftOutcomes(came, day(1), noInbox), { checked: 1, settled: 1 });
   assertEquals(came.updates[0].patch.result, "achieved");
 
   const unreadable = fakeDb({ kayla_agent_outcomes: { rows: waiting }, kayla_client_drafts: { rows: drafts }, contact_submissions: { error: true }, profiles: { count: 0 } });
-  assertEquals(await refreshDraftOutcomes(unreadable, day(60)), { checked: 1, settled: 0 });
+  assertEquals(await refreshDraftOutcomes(unreadable, day(60), noInbox), { checked: 1, settled: 0 });
   assertEquals(unreadable.updates[0].patch.result, undefined);
 
   const nothing = fakeDb({ kayla_agent_outcomes: { rows: waiting }, kayla_client_drafts: { rows: drafts }, contact_submissions: { count: 0 }, profiles: { count: 0 } });
-  assertEquals(await refreshDraftOutcomes(nothing, day(20)), { checked: 1, settled: 1 });
+  assertEquals(await refreshDraftOutcomes(nothing, day(20), noInbox), { checked: 1, settled: 1 });
   assertEquals(nothing.updates[0].patch.result, "no_result");
+
+  // With an inbox connected: a reply settles it, the raw address is what is looked up, and an unreadable inbox waits.
+  const asked: string[] = [];
+  const quiet = () => fakeDb({ kayla_agent_outcomes: { rows: waiting }, kayla_client_drafts: { rows: drafts }, contact_submissions: { count: 0 }, profiles: { count: 0 } });
+  const replied = quiet();
+  assertEquals(await refreshDraftOutcomes(replied, day(3), (email) => { asked.push(email); return Promise.resolve(true); }), { checked: 1, settled: 1 });
+  assertEquals(replied.updates[0].patch.result_label, "The person replied by email.");
+  assertEquals(asked, ["a_b@example.com"]);
+  const down = quiet();
+  assertEquals(await refreshDraftOutcomes(down, day(60), () => Promise.resolve(undefined)), { checked: 1, settled: 0 });
 
   // A dismissal records the reason and is never left waiting for a result; no client details are stored.
   const db = fakeDb({});

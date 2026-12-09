@@ -85,6 +85,10 @@ export interface MorningBriefing {
   unknown: string[];              // things that could not be checked this run
   /** Second-pass quality check, added by the caller before sending. */
   review?: { status: "checked" | "needs_eyes"; issues: { rule: string; message: string; fixed: boolean }[]; rulesRun: number };
+  /** Today's meetings from the owner's connected calendar: a count and the first start only. */
+  calendar?: { count: number; firstStart: string | null };
+  /** Whether the short phone alert went out with this briefing. */
+  phoneAlert?: "sent" | "failed" | "not_connected";
 }
 
 export const SITE = "https://1325.ai";
@@ -240,6 +244,12 @@ export function briefingSubject(b: MorningBriefing): string {
   return `Kayla's Morning Briefing — ${lead} — ${b.dateLabel}`;
 }
 
+function calendarSentence(c: { count: number; firstStart: string | null }): string {
+  if (c.count === 0) return "On your calendar today: no meetings.";
+  const n = plural(c.count, "meeting", "meetings");
+  return c.firstStart ? `On your calendar today: ${n}; the first starts at ${c.firstStart} Chicago time.` : `On your calendar today: ${n}.`;
+}
+
 function reviewLine(b: MorningBriefing): string {
   const r = b.review!;
   const open = r.issues.filter((i) => !i.fixed);
@@ -250,6 +260,7 @@ function reviewLine(b: MorningBriefing): string {
 
 export function renderBriefingText(b: MorningBriefing): string {
   const lines: string[] = [`KAYLA'S MORNING BRIEFING`, b.dateLabel, ""];
+  if (b.calendar) lines.push(calendarSentence(b.calendar), "");
   lines.push("WHAT NEEDS YOU TODAY");
   if (b.attention.length === 0) lines.push("Nothing is waiting on you this morning.");
   b.topThree.forEach((i, idx) => lines.push(`${idx + 1}. ${i.title}`, `   ${i.detail}`, `   ${SITE}${i.href}`));
@@ -282,6 +293,7 @@ export function renderBriefingHtml(b: MorningBriefing): string {
     <div style="color:#c9d6e4;font-size:14px;margin-top:4px">${esc(b.dateLabel)}</div>
   </div>
   <div style="background:#ffffff;border-radius:0 0 10px 10px;padding:4px 24px 24px">
+    ${b.calendar ? `<p style="font-size:14px;color:#0b1f33;background:#eef3f8;border-radius:6px;padding:10px 12px;margin:18px 0 0">${esc(calendarSentence(b.calendar))}</p>` : ""}
     ${h2("What needs you today")}
     ${b.attention.length === 0 ? `<p style="font-size:15px;color:#4a5a6a">Nothing is waiting on you this morning.</p>` : b.topThree.map((i, idx) => card(i, idx + 1)).join("")}
     ${rest.length ? `<p style="font-size:13px;color:#4a5a6a;margin:12px 0 4px"><strong>Also waiting</strong></p><ul style="font-size:14px;color:#0b1f33;padding-left:18px;margin:0">${rest.map((i) => `<li style="margin:4px 0"><a href="${esc(SITE + i.href)}" style="color:#003366">${esc(i.title)}</a></li>`).join("")}</ul>` : ""}

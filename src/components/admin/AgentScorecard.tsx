@@ -91,7 +91,7 @@ export const AgentScorecard: React.FC = () => {
       <h3 className="text-base font-bold text-white mt-8">Results from real work</h3>
       <p className="text-base text-white/80 mt-1 mb-4 max-w-2xl">
         What you decided about each employee's work, and what followed after you sent it. A result is counted only when
-        something was seen on the site within 14 days; replies to your email are not visible to the team.
+        something was seen on the site within 14 days, or an email from the person arrived in your connected Thomas@1325.AI inbox. The team sees only that a message arrived, never its words; replies sent to other mailboxes are not seen.
       </p>
       {resultsError && <p className="text-white/70">The results could not be loaded.</p>}
       {!resultsError && results.length === 0 && (

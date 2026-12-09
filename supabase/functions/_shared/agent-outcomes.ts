@@ -3,6 +3,8 @@
 // Stores no client names, emails or message words — only the employee, the kind of work,
 // the owner's decision and optional reason, and a plain result label.
 
+import { repliedSince } from "./owner-connections.ts";
+
 export type Decision = "approved" | "dismissed" | "redone";
 export type Result = "pending" | "achieved" | "no_result" | "not_applicable";
 export type DraftSource = "business_signup" | "contact_enquiry" | "founding_clinic";
@@ -29,6 +31,11 @@ export interface Signals {
   cameBack?: boolean;        // wrote in again or created an account
   requestedAccess?: boolean; // clinic asked for 1325 Clinical preview access
   listingCompleted?: boolean; // description, phone and logo all present
+  /**
+   * A message from the person arrived in the owner's connected inbox after the work was sent.
+   * Left out when no inbox is connected; "unreadable" when the inbox could not be checked.
+   */
+  replied?: boolean | "unreadable";
 }
 
 /**
@@ -41,6 +48,9 @@ export function judgeResult(
   signals: Signals,
   now: Date = new Date(),
 ): { result: Result; label: string } {
+  if (signals.replied === true) {
+    return { result: "achieved", label: "The person replied by email." };
+  }
   if (source === "business_signup" && signals.listingCompleted) {
     return { result: "achieved", label: "The business completed its listing." };
   }
@@ -53,14 +63,16 @@ export function judgeResult(
   const needed: Array<keyof Signals> =
     source === "business_signup" ? ["listingCompleted"]
       : source === "founding_clinic" ? ["requestedAccess", "cameBack"] : ["cameBack"];
-  const unread = needed.some((k) => signals[k] === undefined);
+  const unread = needed.some((k) => signals[k] === undefined) || signals.replied === "unreadable";
   const ageDays = (now.getTime() - Date.parse(decidedAt)) / 86_400_000;
   if (!Number.isFinite(ageDays) || unread || ageDays < RESULT_WINDOW_DAYS) {
     return { result: "pending", label: "Waiting to see what follows." };
   }
   return {
     result: "no_result",
-    label: `Nothing followed on the site within ${RESULT_WINDOW_DAYS} days. Email replies are not visible to the team.`,
+    label: signals.replied === false
+      ? `Nothing followed on the site or in your connected inbox within ${RESULT_WINDOW_DAYS} days.`
+      : `Nothing followed on the site within ${RESULT_WINDOW_DAYS} days. Email replies are not visible to the team.`,
   };
 }
 
@@ -164,7 +176,18 @@ async function seen(build: () => any): Promise<boolean | undefined> {
 }
 
 /** Look at the site for what followed one sent draft. Unreadable checks stay undefined. */
-async function gatherSignals(admin: any, source: DraftSource, sourceId: string, email: string | null, decidedAt: string): Promise<Signals> {
+/** Was there mail from this address since then? null = no inbox connected, undefined = unreadable. */
+export type InboxCheck = (email: string, sinceIso: string) => Promise<boolean | null | undefined>;
+
+async function gatherSignals(admin: any, source: DraftSource, sourceId: string, email: string | null, decidedAt: string, rawEmail: string | null = null, inbox: InboxCheck = repliedSince): Promise<Signals> {
+  const site = await gatherSiteSignals(admin, source, sourceId, email, decidedAt);
+  // The owner's connected inbox: only whether mail from this address arrived, never its words.
+  const reply = rawEmail ? await inbox(rawEmail, decidedAt) : null;
+  if (reply === null) return site;
+  return { ...site, replied: reply === undefined ? "unreadable" : reply };
+}
+
+async function gatherSiteSignals(admin: any, source: DraftSource, sourceId: string, email: string | null, decidedAt: string): Promise<Signals> {
   const head = { count: "exact", head: true } as const;
   if (source === "business_signup") {
     try {
@@ -186,7 +209,7 @@ async function gatherSignals(admin: any, source: DraftSource, sourceId: string, 
 }
 
 /** Daily pass: settle sent drafts that are still waiting for a result. Never throws. */
-export async function refreshDraftOutcomes(admin: any, now: Date = new Date()): Promise<{ checked: number; settled: number }> {
+export async function refreshDraftOutcomes(admin: any, now: Date = new Date(), inbox: InboxCheck = repliedSince): Promise<{ checked: number; settled: number }> {
   const out = { checked: 0, settled: 0 };
   try {
     const { data: waiting } = await admin.from("kayla_agent_outcomes")
@@ -207,7 +230,7 @@ export async function refreshDraftOutcomes(admin: any, now: Date = new Date()): 
       if (!judged.has(key)) {
         // The escape keeps % and _ in an address from acting as wildcards.
         const email = d.client_email ? String(d.client_email).trim().replace(/[\\%_]/g, "\\$&") : null;
-        const signals = await gatherSignals(admin, d.source_type, d.source_id, email, w.decided_at);
+        const signals = await gatherSignals(admin, d.source_type, d.source_id, email, w.decided_at, d.client_email ? String(d.client_email).trim() : null, inbox);
         judged.set(key, judgeResult(d.source_type, w.decided_at, signals, now));
       }
       const verdict = judged.get(key)!;

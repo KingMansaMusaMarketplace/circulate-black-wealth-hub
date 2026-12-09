@@ -18,7 +18,21 @@ interface Briefing {
   prepared: Item[];
   unknown: string[];
   review?: { status: 'checked' | 'needs_eyes'; issues: { message: string; fixed: boolean }[]; rulesRun: number };
+  calendar?: { count: number; firstStart: string | null };
+  phoneAlert?: 'sent' | 'failed' | 'not_connected';
 }
+
+const ALERT_STATUS: Record<string, string> = {
+  sent: 'Phone alert sent',
+  failed: 'Phone alert did not go out',
+  not_connected: 'Phone alert not connected',
+};
+
+const calendarText = (c: { count: number; firstStart: string | null }) => {
+  if (c.count === 0) return 'On your calendar today: no meetings.';
+  const n = `${c.count} ${c.count === 1 ? 'meeting' : 'meetings'}`;
+  return c.firstStart ? `On your calendar today: ${n}; the first starts at ${c.firstStart} Chicago time.` : `On your calendar today: ${n}.`;
+};
 
 const EMAIL_STATUS: Record<string, string> = {
   sent: 'Emailed',
@@ -73,6 +87,24 @@ const MorningBriefing: React.FC = () => {
     }
   };
 
+  const [alerting, setAlerting] = React.useState(false);
+  const sendAlert = async () => {
+    setAlerting(true);
+    try {
+      // alertOnly — sends the short Slack alert; never emails.
+      const { data: res, error } = await supabase.functions.invoke('daily-ops-digest', { body: { alertOnly: true } });
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ['morning-briefing'] });
+      if (res?.phoneAlert === 'sent') toast.success('Sent to your Slack. No email was sent.');
+      else if (res?.phoneAlert === 'not_connected') toast.error('Slack is not connected, so no alert was sent.');
+      else toast.error('Slack did not accept the alert. Nothing was sent.');
+    } catch (_e) {
+      toast.error('The alert could not be sent. Please try again.');
+    } finally {
+      setAlerting(false);
+    }
+  };
+
   const b = data?.briefing;
   const rest = b ? b.attention.slice(3) : [];
 
@@ -93,6 +125,10 @@ const MorningBriefing: React.FC = () => {
             </Badge>
           )}
           {data && <Badge variant="outline">{EMAIL_STATUS[data.email_status] ?? 'Not emailed'}</Badge>}
+          {b?.phoneAlert && <Badge variant={b.phoneAlert === 'sent' ? 'outline' : 'destructive'}>{ALERT_STATUS[b.phoneAlert]}</Badge>}
+          <Button variant="outline" size="sm" onClick={sendAlert} disabled={alerting || !b}>
+            {alerting ? 'Sending…' : 'Send to my phone'}
+          </Button>
           <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing}>
             <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'Updating…' : 'Update now'}
@@ -110,6 +146,9 @@ const MorningBriefing: React.FC = () => {
 
       {b && (
         <>
+          {b.calendar && (
+            <p className="rounded-md border border-border bg-card p-3 text-sm text-foreground">{calendarText(b.calendar)}</p>
+          )}
           {b.review && b.review.issues.some((i) => !i.fixed) && (
             <Card><CardContent className="py-4 text-sm text-foreground">
               <p className="mb-1 font-semibold">The quality check flagged this briefing</p>
