@@ -49,3 +49,6 @@
 - Claim RPCs set app.trusted_claim; businesses triggers honor it only for owner/claim fields.
 - In the bundled app (capacitor://), uploaded /__l5e media goes through assetUrl (or TapToPlayVideo/ClinicalVideo; public HTML pages rewrite it inline) and YouTube opens externally, since neither resolves inside the app; assetUrl-native.test.ts guards it.
 - MCP function hardening rules: supabase/functions/mcp/AGENTS.md.
+- Kayla's Morning Briefing reuses the single daily-ops-digest job and `_shared/morning-briefing.ts` (counts only, failed reads are unknown, Chicago calendar day); the dashboard page refreshes with send:false, so there is one email a day and no second schedule.
+- Client drafts (`kayla-client-intake`, `kayla_client_drafts`) are prepared one per insert trigger via Kayla's shared brain, capped per day in `_shared/client-intake-rules.ts`, and never emailed by the system; decisions go through the function, not table writes, so nothing reaches a client without the owner.
+- Everything the team prepares for the owner passes `_shared/kayla-reviewer.ts` (owner's standing wording rules, one rewrite pass) before it is shown; add new standing rules there with a test rather than in prompts.

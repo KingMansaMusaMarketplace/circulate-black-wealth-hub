@@ -42,9 +42,9 @@ export const siteConfig = {
   legacyDomain: 'mansamusamarketplace.com',
   
   // Contact
-  supportEmail: 'support@1325.ai',
-  contactEmail: 'contact@1325.ai',
-  businessEmail: 'business@1325.ai',
+  supportEmail: 'Partner@1325.AI',
+  contactEmail: 'Partner@1325.AI',
+  businessEmail: 'Partner@1325.AI',
   partnershipEmail: 'partners@1325.ai',
   phone: '312.900.6004',
   

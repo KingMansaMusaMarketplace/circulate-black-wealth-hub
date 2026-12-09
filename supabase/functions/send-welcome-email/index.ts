@@ -214,7 +214,7 @@ function generateWelcomeEmailHTML(props: {
           
           <p class="text">
             Need help getting started? Our community support team is here to help!<br>
-            📧 Email us at <a href="mailto:support@1325.ai">support@1325.ai</a>
+            📧 Email us at <a href="mailto:Partner@1325.AI">Partner@1325.AI</a>
           </p>
         </div>
         <div class="footer">

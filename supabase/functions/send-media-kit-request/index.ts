@@ -217,7 +217,7 @@ const handler = async (req: Request): Promise<Response> => {
 
               <p>In the meantime, feel free to explore our public media resources at <a href="https://1325.ai/media-kit">our Media Kit page</a>.</p>
 
-              <p>If you have any questions, please contact us at <a href="mailto:contact@1325.ai">contact@1325.ai</a>.</p>
+              <p>If you have any questions, please contact us at <a href="mailto:Partner@1325.AI">Partner@1325.AI</a>.</p>
 
               <p>Best regards,<br>
               <strong>The 1325.AI Team</strong></p>

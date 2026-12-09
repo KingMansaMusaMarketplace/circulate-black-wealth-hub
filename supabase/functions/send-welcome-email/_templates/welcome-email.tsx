@@ -170,7 +170,7 @@ export const WelcomeEmail = ({
                 Need help getting started? Our community support team is here to help!
               </Text>
               <Text style={support_text}>
-                📧 Email us at <Link href="mailto:support@1325.ai" style={link}>support@1325.ai</Link>
+                📧 Email us at <Link href="mailto:Partner@1325.AI" style={link}>Partner@1325.AI</Link>
               </Text>
               <Text style={support_text}>
                 💬 Visit our <Link href={`${dashboardUrl}/help`} style={link}>Help Center</Link>

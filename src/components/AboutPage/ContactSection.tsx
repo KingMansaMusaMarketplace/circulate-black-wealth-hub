@@ -85,7 +85,7 @@ const ContactSection = () => {
             transition={{ delay: 0.3 }}
           >
             <p className="text-zinc-300 text-lg">
-              Need immediate assistance? <Button variant="link" className="p-0 h-auto bg-gradient-to-r from-mansagold to-amber-400 bg-clip-text text-transparent font-semibold" onClick={() => toast.info('Contact us at support@1325.ai or call 312.900.6004')}>Schedule a call with our team</Button>
+              Need immediate assistance? <Button variant="link" className="p-0 h-auto bg-gradient-to-r from-mansagold to-amber-400 bg-clip-text text-transparent font-semibold" onClick={() => toast.info('Contact us at Partner@1325.AI or call 312.900.6004')}>Schedule a call with our team</Button>
             </p>
           </motion.div>
         </div>

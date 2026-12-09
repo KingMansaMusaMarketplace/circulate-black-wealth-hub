@@ -67,3 +67,11 @@
 - [x] Update the confidential repair report to v3, verify counts and inspect all eight pages; add to executive dossiers
 - [ ] Signed-in checkout, private downloads, clinic membership and revoked-key flow checks — blocked: no test session can be minted for the externally managed account service
 - [ ] Installed-phone voice verification — blocked: no physical device available
+
+## Agentic team autonomy upgrades — December 8, 2026
+- [x] Step 1: Kayla's Morning Briefing — prioritized daily email, Admin Dashboard page, repaired 6 AM schedule (had stopped July 25)
+- [x] Step 2: Client Drafts — team prepares reply + next steps for enquiries, Founding Clinic and real business sign-ups; owner sends
+- [x] Step 3: Reviewer — second-pass rule check on drafts and the briefing; one correction pass; Checked / Needs your eyes
+- [x] Replace non-existent company addresses with Partner@1325.AI across site and outgoing emails
+- [ ] Signed-in look at the two new Admin Dashboard pages — blocked: no admin test session available here
+- [ ] Run Kayla scoreboard at /admin/kayla-scoreboard — owner action (new drafting channel uses Kayla's prompt)

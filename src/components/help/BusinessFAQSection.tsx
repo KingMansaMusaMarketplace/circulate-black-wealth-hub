@@ -132,7 +132,7 @@ export const BusinessFAQSection: React.FC = () => {
           </p>
           <Button 
             className="bg-gradient-to-r from-mansablue to-mansagold hover:from-mansablue-dark hover:to-mansagold-dark text-white"
-            onClick={() => window.location.href = 'mailto:business@1325.ai'}
+            onClick={() => window.location.href = 'mailto:Partner@1325.AI'}
           >
             Contact Business Support
           </Button>
