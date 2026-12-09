@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "run_id": "01a25cd2-b04a-7648-9f9d-1569a7182cfa",
+  "refreshed_at": "2026-12-09T22:05:09.23064982Z",
+  "period": "Dec 2 – Dec 9, 2026",
+  "window": {
+    "from": "2026-12-02",
+    "to": "2026-12-09",
+    "visits": 1871
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "qr-code-opens-check-in",
+      "title": "Make business QR codes open the check-in from a phone camera",
+      "status": "open",
+      "why": "None of 281 visits opened the scanner page.",
+      "problem": "Shoppers can't scan in at a counter with their phone camera",
+      "cause": "Each printed business QR code holds only a code number, not a link, so a phone camera opens nothing and shoppers can't record their visit.",
+      "kind": "change",
+      "target": {
+        "metric": "Qualifying visits scanned at participating businesses",
+        "window_days": 28
+      },
+      "cta": "Make QR codes open check-in",
+      "change": "Put a link in each code that opens the scan for that business, so shoppers check in in one tap.",
+      "message": "Make every business QR code open the check-in when a shopper points their phone camera at it. Right now the printed code holds only a code number, so a phone camera opens nothing, and no visit reached the scanner page last week. Add a page that takes the code from the link, asks the shopper to sign in if needed, records the scan and shows the points earned. Then make new and existing codes hold that link (the scanner inside the app should still read the old codes). This is step qr-code-opens-check-in in .lovable/north-star/next-steps.json.",
+      "journey_step": "Scanner page",
+      "context": "Week Dec 2–9, 2026: 1,871 visits (Analytics count); about 1,590 of them came in 26 hourly bursts of one-page visits with no source and look automated, leaving 281. 0 visits opened /scanner. the in-app scanner already parses mansa://qr/{id}, any URL containing /qr/{id}, or a bare UUID and calls the award_qr_scan function, so a /qr/:id page on the live domain fits the existing parser. Existing qr_image_url images need regenerating. Scans are already saved by award_qr_scan, so no extra counting is needed."
+    },
+    {
+      "id": "return-to-scanner-after-sign-in",
+      "title": "Bring shoppers back to the scanner after they sign in",
+      "status": "open",
+      "problem": "Signed-out shoppers can't get back to the scanner after signing in",
+      "cause": "Opening the scanner signed out sends shoppers to the sign-in page, and after signing in they land elsewhere, so they must find the scanner again at the counter.",
+      "kind": "change",
+      "target": {
+        "metric": "Qualifying visits scanned at participating businesses",
+        "window_days": 28
+      },
+      "cta": "Return shoppers to scanner",
+      "change": "Send shoppers back to the scanner once they sign in or sign up, so they scan right away.",
+      "message": "When a signed-out shopper opens the scanner, the app sends them to sign in and they don't come back to the scanner afterwards. Make sign-in and sign-up return them to the scanner (or to the business code they scanned) so they can record their visit right away. This is step return-to-scanner-after-sign-in in .lovable/north-star/next-steps.json.",
+      "journey_step": "Scanner page",
+      "context": "Code: the scanner page navigates to /auth with no redirect parameter when there is no user; the login page already reads ?redirect= (same-site paths only, see the auth redirect helper) and passes it on to sign-up. Do this together with or after qr-code-opens-check-in so a scanned code survives the sign-in."
+    },
+    {
+      "id": "business-page-scan-reward",
+      "title": "Tell shoppers on each business page they earn points by scanning in",
+      "status": "open",
+      "why": "4 of 60 visits that landed on a business page went on to another page.",
+      "problem": "Shoppers on a business page can't see they earn points for visiting",
+      "cause": "Business pages show details, a map and a Check In button but never say shoppers earn points by scanning the code at the counter, so they leave without a reason to visit.",
+      "kind": "change",
+      "target": {
+        "metric": "Qualifying visits scanned at participating businesses",
+        "window_days": 28
+      },
+      "cta": "Show the scan-in reward",
+      "change": "Add a line near the top with a button to the scanner, so shoppers know to scan in.",
+      "message": "Visitors land on business pages and leave: 4 of 60 people's visits that landed on one last week went on to another page. Add a short note near the top of each business page saying shoppers earn points by scanning the business's code when they visit, with a button that opens the scanner. This is step business-page-scan-reward in .lovable/north-star/next-steps.json.",
+      "journey_step": "Business page",
+      "context": "Week Dec 2–9, 2026, leaving out about 1,590 visits that look automated (one-page, no source, 26 hourly bursts): 60 visits landed on a /business/ page, 4 of them viewed another page. The business detail header already has a Check In button (a separate social check-in, not the points scan) and a location map with directions."
+    },
+    {
+      "id": "email-owners-who-did-not-claim",
+      "title": "Email invited owners who opened the claim link but didn't claim",
+      "status": "open",
+      "problem": "Invited owners who opened the claim page haven't claimed their listing",
+      "cause": "Owners invited to claim their listing have not finished claiming, so their shop has no check-in code for shoppers to scan.",
+      "cta": "Email owners to claim",
+      "change": "Send one reminder to invited owners who opened the claim page, so more shops can offer the scan-in.",
+      "message": "Help me send one reminder email to business owners we invited who opened the claim page but didn't claim their listing, explaining that claiming lets them print a check-in code shoppers scan for points. Ask me which list to use and what to say before sending. This is step email-owners-who-did-not-claim in .lovable/north-star/next-steps.json.",
+      "context": "Marketing plan (2026-10-17) next open action: email invited owners who clicked but didn't claim; research noted 3,857 invites sent and 0 claims at that time. Week Dec 2–9, 2026: /claim-business had 52 visits, but most came in the same one-page bursts as / and /tour and look automated (likely email link checkers). The claim fix the plan waited on is live (last published 2026-12-09)."
+    }
+  ]
+}
