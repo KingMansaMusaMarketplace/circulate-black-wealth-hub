@@ -7,7 +7,8 @@
 - [ ] Later for the scorecard: record results for the other employees as their work starts being used (review replies, grant matches, price suggestions have no decisions yet).
 - [x] 3. Shared company library: Company Library page in the Admin Dashboard (draft → approve → retire); approved entries are read by every Kayla chat, voice, the shopping assistant, the public demo, client drafts and the scoreboard; team-only entries reach signed-in administrators only.
 - [ ] Thomas: publish, open Admin Dashboard → Company Library, approve or correct the six drafts, then run the Kayla scoreboard once (needs AI credits).
-- [ ] 4. Bigger jobs done in steps
+- [x] 4. Bigger jobs done in steps: Team Projects page in the Admin Dashboard; the team plans 2–5 steps, does one step per run, assembles the result, the reviewer checks it, and it waits for the owner. Up to 5 projects a day, at most 2 web lookups each; finished projects appear in the Morning Briefing. Live test run completed end to end and was removed.
+- [ ] Thomas: publish, open Admin Dashboard → Team Projects and start one real project (the page itself could not be opened by the build tool).
 - [ ] 5. New-model check every quarter
 - [ ] 6. New connections (inbox and calendar, customer tracker, phone alerts)
 
