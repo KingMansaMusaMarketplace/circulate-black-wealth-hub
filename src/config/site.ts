@@ -45,7 +45,7 @@ export const siteConfig = {
   supportEmail: 'Partner@1325.AI',
   contactEmail: 'Partner@1325.AI',
   businessEmail: 'Partner@1325.AI',
-  partnershipEmail: 'partners@1325.ai',
+  partnershipEmail: 'Partner@1325.AI',
   phone: '312.900.6004',
   
   // Social (to be updated)

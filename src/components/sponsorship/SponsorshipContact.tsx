@@ -9,7 +9,7 @@ const SponsorshipContact = () => {
   };
 
   const handleEmailClick = () => {
-    window.location.href = 'mailto:partners@1325.ai?subject=Corporate Sponsorship Inquiry';
+    window.location.href = 'mailto:Partner@1325.AI?subject=Corporate Sponsorship Inquiry';
   };
 
   const handleOfficePhoneClick = () => {
@@ -103,7 +103,7 @@ const SponsorshipContact = () => {
                       onClick={handleEmailClick}
                       className="text-mansablue hover:underline cursor-pointer font-medium"
                     >
-                      partners@1325.ai
+                      Partner@1325.AI
                     </button>
                   </div>
 

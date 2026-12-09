@@ -22,7 +22,7 @@ import founderHeadshot from '@/assets/william-foster-headshot.png';
 import { updateMetaTags, BASE_URL } from '@/utils/seoUtils';
 
 const PRESS_EMAIL = 'press@1325.ai';
-const PARTNERSHIPS_EMAIL = 'partners@1325.ai';
+const PARTNERSHIPS_EMAIL = 'Partner@1325.AI';
 const FOUNDER_LINKEDIN = 'https://www.linkedin.com/in/williamfostermansamusa/';
 
 const STATS = [

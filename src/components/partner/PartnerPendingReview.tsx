@@ -142,7 +142,7 @@ const PartnerPendingReview: React.FC<PartnerPendingReviewProps> = ({ partner }) 
       <div className="mt-8 text-center">
         <p className="text-slate-400 text-sm">
           Questions about your application?{' '}
-          <a href="mailto:partners@1325.ai" className="text-amber-400 hover:text-amber-300">
+          <a href="mailto:Partner@1325.AI" className="text-amber-400 hover:text-amber-300">
             Contact our partner team
           </a>
         </p>
