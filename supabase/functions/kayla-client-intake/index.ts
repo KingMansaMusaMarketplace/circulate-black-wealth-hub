@@ -10,6 +10,7 @@ import { buildKaylaSystemPrompt } from "../_shared/kayla-brain.ts";
 import { runDeepJsonReport } from "../_shared/kayla-deep.ts";
 import { logHandoff } from "../_shared/kayla-handoffs.ts";
 import { chicagoDate } from "../_shared/morning-briefing.ts";
+import { reviewText, rewriteReasons, type ReviewKind, type ReviewResult } from "../_shared/kayla-reviewer.ts";
 import {
   BACKLOG_BATCH, DAILY_DRAFT_CAP, buildIntakeContext, checklistFor, draftingTask, fallbackDraft,
   isSubstantive, parseAiDraft, signatureFor, teamFor, type IntakeContext, type SourceType,
@@ -45,11 +46,14 @@ const DRAFT_SCHEMA = {
 };
 
 /** One drafting request through Kayla's shared brain. Null means the team could not personalise it. */
-async function writeDraft(ctx: IntakeContext): Promise<{ subject: string; body: string } | null> {
+async function writeDraft(ctx: IntakeContext, corrections: string[] = []): Promise<{ subject: string; body: string } | null> {
   const key = Deno.env.get("LOVABLE_API_KEY");
   if (!key) return null;
+  const redo = corrections.length
+    ? `\n\nYour previous draft was sent back by the reviewer. Write it again and fix every point:\n${corrections.map((c) => `- ${c}`).join("\n")}`
+    : "";
   const { result } = await runDeepJsonReport<{ subject: string; body: string }>({
-    prompt: buildKaylaSystemPrompt({ compact: true }) + draftingTask(ctx),
+    prompt: buildKaylaSystemPrompt({ compact: true }) + draftingTask(ctx) + redo,
     schema: DRAFT_SCHEMA,
     schemaName: "client_draft",
     lovableApiKey: key,
@@ -93,20 +97,41 @@ async function prepareOne(admin: any, sourceType: SourceType, sourceId: string, 
     return { id: saved?.id, status: "not_prepared" };
   }
 
-  const written = await writeDraft(ctx);
+  const kind: ReviewKind = sourceType === "founding_clinic" ? "clinic" : "client";
+  const SPLIT = "\n\n§§\n\n";
+  const check = (d: { subject: string; body: string }): ReviewResult =>
+    reviewText(`${d.subject}${SPLIT}${d.body.trim()}\n\n${signatureFor(ctx.sendFrom)}`, kind);
+
+  // Pass 1: the draft. Pass 2: the reviewer. A failed draft goes back once for correction.
+  let written = await writeDraft(ctx);
   const personalised = !!written;
-  const d = written ?? fallbackDraft(ctx);
-  const body = `${d.body.trim()}\n\n${signatureFor(ctx.sendFrom)}`;
+  let review = check(written ?? fallbackDraft(ctx));
+  let sentBack = false;
+  if (written) {
+    const reasons = rewriteReasons(review);
+    if (reasons.length) {
+      sentBack = true;
+      const second = await writeDraft(ctx, reasons);
+      if (second) {
+        const secondReview = check(second);
+        if (rewriteReasons(secondReview).length < reasons.length) { written = second; review = secondReview; }
+      }
+    }
+  }
+  const [subject, body] = review.text.split(SPLIT);
   const note = personalised ? null : "Standard wording used — the team could not personalise this one.";
+  const team = [...teamFor(personalised)];
+  if (sentBack) team.splice(2, 0, "Reviewer sent it back once for correction");
 
   const { data: saved, error: saveError } = await admin.from("kayla_client_drafts").upsert({
-    ...base, subject: d.subject, draft_body: body, team: teamFor(personalised),
-    status: "ready", note, review: null,
+    ...base, subject, draft_body: body, team,
+    status: review.status === "checked" ? "ready" : "needs_eyes", note,
+    review: { status: review.status, issues: review.issues, rulesRun: review.rulesRun, sentBack },
   }, { onConflict: "source_type,source_id" }).select("id").maybeSingle();
   if (saveError) return { error: "could not save draft" };
 
   await logHandoff(admin, { from_agent: "Client Intake", to_agent: "Kayla", reason: `New ${sourceType.replace("_", " ")} draft`, channel: "client-intake" });
-  return { id: saved?.id, status: "ready", personalised };
+  return { id: saved?.id, status: review.status === "checked" ? "ready" : "needs_eyes", personalised };
 }
 
 Deno.serve(async (req) => {

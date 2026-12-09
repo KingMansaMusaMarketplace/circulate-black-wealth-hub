@@ -41,6 +41,8 @@ export interface MorningBriefing {
   topThree: BriefingItem[];       // the first three of `attention`
   prepared: BriefingItem[];
   unknown: string[];              // things that could not be checked this run
+  /** Second-pass quality check, added by the caller before sending. */
+  review?: { status: "checked" | "needs_eyes"; issues: { rule: string; message: string; fixed: boolean }[]; rulesRun: number };
 }
 
 export const SITE = "https://1325.ai";
@@ -172,6 +174,14 @@ export function briefingSubject(b: MorningBriefing): string {
   return `Kayla's Morning Briefing — ${lead} — ${b.dateLabel}`;
 }
 
+function reviewLine(b: MorningBriefing): string {
+  const r = b.review!;
+  const open = r.issues.filter((i) => !i.fixed);
+  return open.length === 0
+    ? `Quality check: passed (${r.rulesRun} rules checked before sending).`
+    : `Quality check: needs your eyes — ${open.map((i) => i.message).join(" ")}`;
+}
+
 export function renderBriefingText(b: MorningBriefing): string {
   const lines: string[] = [`KAYLA'S MORNING BRIEFING`, b.dateLabel, ""];
   lines.push("WHAT NEEDS YOU TODAY");
@@ -185,6 +195,7 @@ export function renderBriefingText(b: MorningBriefing): string {
   lines.push("", "WHAT HAPPENED IN THE LAST 24 HOURS");
   b.happened.forEach((h) => lines.push(`- ${h.label}: ${h.value}`));
   if (b.unknown.length) lines.push("", `Could not check this morning: ${b.unknown.join("; ")}. These are unknown, not zero.`);
+  if (b.review) lines.push("", reviewLine(b));
   lines.push("", "Nothing in this briefing was sent, approved, charged or deleted on your behalf.", "", COMPANY_FOOTER);
   return lines.join("\n");
 }
@@ -213,7 +224,8 @@ export function renderBriefingHtml(b: MorningBriefing): string {
     ${h2("What happened in the last 24 hours")}
     <table role="presentation" width="100%" style="border-collapse:collapse;font-size:14px">${b.happened.map((h) => `<tr><td style="padding:7px 0;border-bottom:1px solid #eef1f5">${esc(h.label)}</td><td style="padding:7px 0;border-bottom:1px solid #eef1f5;text-align:right;font-weight:700;color:#003366">${h.value.toLocaleString("en-US")}</td></tr>`).join("")}</table>
     ${b.unknown.length ? `<p style="font-size:13px;color:#8a5a00;background:#fff6dd;border-radius:6px;padding:10px 12px;margin-top:16px"><strong>Could not check this morning:</strong> ${esc(b.unknown.join("; "))}. These are unknown, not zero.</p>` : ""}
-    <p style="font-size:12px;color:#6b7a89;margin-top:22px">Nothing in this briefing was sent, approved, charged or deleted on your behalf. Prepared by Kayla and the 42 Agentic AI Employees.</p>
+    ${b.review ? `<p style="font-size:12px;margin-top:22px;color:${b.review.status === "checked" ? "#1f6b3a" : "#8a5a00"}"><strong>${esc(reviewLine(b))}</strong></p>` : ""}
+    <p style="font-size:12px;color:#6b7a89;margin-top:8px">Nothing in this briefing was sent, approved, charged or deleted on your behalf. Prepared by Kayla and the 42 Agentic AI Employees.</p>
   </div>
   <p style="font-size:11px;color:#8a97a5;text-align:center;margin-top:16px">${esc(COMPANY_FOOTER)}</p>
 </div></body></html>`;

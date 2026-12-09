@@ -94,8 +94,8 @@ export function checklistFor(ctx: IntakeContext): string[] {
 /** Agentic AI Employee steps that worked on a draft, in order. */
 export function teamFor(personalised: boolean): string[] {
   return personalised
-    ? ["Client Intake gathered the details", "Kayla wrote the draft", "Compliance checked it"]
-    : ["Client Intake gathered the details", "Standard wording used", "Compliance checked it"];
+    ? ["Client Intake gathered the details", "Kayla wrote the draft", "Reviewer checked it against your rules"]
+    : ["Client Intake gathered the details", "Standard wording used", "Reviewer checked it against your rules"];
 }
 
 export function signatureFor(sendFrom: string): string {

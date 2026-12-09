@@ -17,6 +17,7 @@ interface Briefing {
   topThree: Item[];
   prepared: Item[];
   unknown: string[];
+  review?: { status: 'checked' | 'needs_eyes'; issues: { message: string; fixed: boolean }[]; rulesRun: number };
 }
 
 const EMAIL_STATUS: Record<string, string> = {
@@ -86,6 +87,11 @@ const MorningBriefing: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {b?.review && (
+            <Badge variant={b.review.status === 'checked' ? 'outline' : 'destructive'}>
+              {b.review.status === 'checked' ? `Checked · ${b.review.rulesRun} rules` : 'Needs your eyes'}
+            </Badge>
+          )}
           {data && <Badge variant="outline">{EMAIL_STATUS[data.email_status] ?? 'Not emailed'}</Badge>}
           <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing}>
             <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
@@ -104,6 +110,12 @@ const MorningBriefing: React.FC = () => {
 
       {b && (
         <>
+          {b.review && b.review.issues.some((i) => !i.fixed) && (
+            <Card><CardContent className="py-4 text-sm text-foreground">
+              <p className="mb-1 font-semibold">The quality check flagged this briefing</p>
+              <ul className="list-disc pl-5">{b.review.issues.filter((i) => !i.fixed).map((i, idx) => <li key={idx}>{i.message}</li>)}</ul>
+            </CardContent></Card>
+          )}
           <Card>
             <CardHeader><CardTitle className="text-lg">What needs you today</CardTitle></CardHeader>
             <CardContent className="space-y-3">

@@ -5,6 +5,7 @@ import {
   buildBriefing, briefingSubject, chicagoDate, renderBriefingHtml, renderBriefingText,
   type BriefingCounts,
 } from "../_shared/morning-briefing.ts";
+import { reviewBriefingNumbers, reviewText } from "../_shared/kayla-reviewer.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -142,6 +143,14 @@ Deno.serve(async (req) => {
       fetchPostHog(),
     ]);
     const briefing = buildBriefing(counts);
+    // Second pass: check the numbers hold together and the wording follows the owner's rules.
+    const wording = reviewText(renderBriefingText(briefing), "internal");
+    const reviewIssues = [...reviewBriefingNumbers(briefing), ...wording.issues];
+    briefing.review = {
+      status: reviewIssues.some((i) => !i.fixed) ? "needs_eyes" : "checked",
+      issues: reviewIssues,
+      rulesRun: wording.rulesRun + 3,
+    };
 
     const { data: existing } = await supabase
       .from("daily_ops_digests")
