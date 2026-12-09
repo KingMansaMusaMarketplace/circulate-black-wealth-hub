@@ -119,6 +119,7 @@ const LazyPressPage = lazy(() => import('@/pages/PressPage'));
 const LazyWhy1325Page = lazy(() => import('@/pages/Why1325Page'));
 const LazyHeyGenStudioPage = lazy(() => import('@/pages/admin/HeyGenStudioPage'));
 const LazyEmailDecisionPage = lazy(() => import('@/pages/EmailDecisionPage'));
+const LazyHubspotReturn = lazy(() => import('@/pages/oauth/HubspotReturn'));
 
 // Mansa Stays — Yearly Leasing
 const LazyLeaseSearchPage = lazy(() => import('@/pages/stays/LeaseSearchPage'));
@@ -851,6 +852,7 @@ function App() {
                               <Route path="/investors" element={<LazyInvestorPage />} />
                               <Route path="/investor-portal" element={<LazyInvestorPortalPage />} />
                               <Route path="/email-decision" element={<LazyEmailDecisionPage />} />
+                        <Route path="/oauth/hubspot/return" element={<LazyHubspotReturn />} />
                               <Route path="/ios-blocked" element={<LazyIOSBlockedPage />} />
                               
                               {/* P - New Pitch & Partnership routes */}
@@ -1533,6 +1535,7 @@ function App() {
                         <Route path="/investors" element={<LazyInvestorPage />} />
                         <Route path="/investor-portal" element={<LazyInvestorPortalPage />} />
                         <Route path="/email-decision" element={<LazyEmailDecisionPage />} />
+                        <Route path="/oauth/hubspot/return" element={<LazyHubspotReturn />} />
                         <Route path="/ios-blocked" element={<LazyIOSBlockedPage />} />
                         
                         {/* K */}
@@ -1974,6 +1977,7 @@ function App() {
                         <Route path="/all-pages" element={<LazyAllPagesDirectory />} />
                         <Route path="/investor-portal" element={<LazyInvestorPortalPage />} />
                         <Route path="/email-decision" element={<LazyEmailDecisionPage />} />
+                        <Route path="/oauth/hubspot/return" element={<LazyHubspotReturn />} />
                         
                         {/* Legacy/speculative path redirects */}
                         <Route path="/founding-100" element={<Navigate to="/pricing#founding-100" replace />} />

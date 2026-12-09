@@ -12,10 +12,12 @@
 - [x] 5. New-model check every quarter: New-Model Check page in the Admin Dashboard; on the first day of each quarter the newest eligible model is tried on the same scoreboard questions as the model in use for Kayla's everyday and deeper answers; a switch happens only by the owner's click when the newer model scored better (or the same while the model in use is being retired), with one-click undo. Results appear in the Morning Briefing.
 - [ ] Thomas: publish, open Admin Dashboard → New-Model Check and decide on the two first test results (the page itself could not be opened by the build tool).
 - [ ] Offer to Thomas: about 35 background helpers (listing checks, descriptions, summaries and others) still use the everyday model its maker retires on January 28, 2027; moving them needs his go-ahead.
-- [ ] 6. New connections
-  - [ ] Inbox and calendar: the connected Outlook (Thomas@1325.ai) — reply detection for sent drafts (arrival time only) and today's meeting count in the Morning Briefing
-  - [ ] Phone alert: the briefing's top three to Slack once a day (Thomas chose Slack)
-  - [ ] Customer tracker: HubSpot (Thomas chose HubSpot)
+- [x] 6. New connections
+  - [x] Inbox and calendar: the connected Outlook (Thomas@1325.ai) — sent drafts are marked "replied by email" when mail from that person arrives (arrival time only, never the words), and the Morning Briefing shows today's meeting count and first start time. Live-tested.
+  - [x] Phone alert: the briefing's top three (counts only) go to Slack once a day with the morning email, plus a "Send to my phone" button. Live test arrived in #all-mansa-musa-marketplace.
+  - [x] Customer tracker: HubSpot with Thomas's own login, look-up only — a "Check HubSpot" button on each client draft shows whether the person is already a contact. Built but not yet live.
+- [ ] Thomas: open Connectors › HubSpot › App provisioning and approve it, then tell the build tool so the HubSpot app can be created; after that, press Connect HubSpot on Client Drafts.
+- [ ] HubSpot sign-in and contact look-up are untested until the step above is done.
 
 # Roadmap — 1325 Clinical RCM (pilot, test patients only)
 ## Rehearsal visit scribe — December 8, 2026

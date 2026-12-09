@@ -339,3 +339,5 @@ project_id = "agoclnqfyinwjxdmjnns"
     verify_jwt = false
   [functions.kayla-model-check]
     verify_jwt = false
+  [functions.hubspot-tracker]
+    verify_jwt = false

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Copy, Mail, Check, X, RefreshCw, Sparkles, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { HubspotConnection, HubspotContactCheck } from './HubspotTracker';
 
 interface ReviewIssue { rule: string; message: string; fixed: boolean }
 interface Draft {
@@ -109,6 +110,8 @@ const ClientDrafts: React.FC = () => {
         </Button>
       </div>
 
+      <HubspotConnection />
+
       {isLoading && <p className="text-muted-foreground">Loading drafts…</p>}
       {error && <p className="text-destructive">The drafts could not be loaded.</p>}
       {!isLoading && !error && open.length === 0 && (
@@ -134,6 +137,7 @@ const ClientDrafts: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {d.client_email && <HubspotContactCheck draftId={d.id} />}
             {d.client_message && (
               <div>
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">What they sent</p>
