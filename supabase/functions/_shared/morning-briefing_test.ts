@@ -5,7 +5,7 @@ const zero: BriefingCounts = {
   newUsers: 0, newBusinesses: 0, newBookings: 0, newReviews: 0, newContactMessages: 0, newClinicalRequests: 0,
   newFoundingClinics: 0, kaylaRuns: 0, kaylaFailedRuns: 0, pendingClinicalAccess: 0, pendingOsAccess: 0,
   pendingVerifications: 0, pendingSubmissions: 0, pendingListings: 0, pendingContactMessages: 0,
-  openContentReports: 0, pendingKaylaFixes: 0, pendingAgentActions: 0, pendingClientDrafts: 0,
+  openContentReports: 0, pendingKaylaFixes: 0, pendingAgentActions: 0, pendingClientDrafts: 0, pendingProjects: 0,
 };
 
 Deno.test("top three are the highest-priority waiting items, clinical access first", () => {
@@ -23,9 +23,9 @@ Deno.test("a count that could not be read is reported as unknown, never as zero 
 });
 
 Deno.test("drafts waiting for approval appear under prepared, not under attention", () => {
-  const b = buildBriefing({ ...zero, pendingKaylaFixes: 2, pendingClientDrafts: 1 });
+  const b = buildBriefing({ ...zero, pendingKaylaFixes: 2, pendingClientDrafts: 1, pendingProjects: 1 });
   assertEquals(b.attention.length, 0);
-  assertEquals(b.prepared.map((i) => i.key), ["pendingClientDrafts", "pendingKaylaFixes"]);
+  assertEquals(b.prepared.map((i) => i.key), ["pendingClientDrafts", "pendingProjects", "pendingKaylaFixes"]);
   assert(briefingSubject(b).includes("nothing waiting on you"));
 });
 

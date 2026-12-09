@@ -335,3 +335,5 @@ project_id = "agoclnqfyinwjxdmjnns"
     verify_jwt = false
   [functions.kayla-autopilot]
     verify_jwt = false
+  [functions.kayla-projects]
+    verify_jwt = false

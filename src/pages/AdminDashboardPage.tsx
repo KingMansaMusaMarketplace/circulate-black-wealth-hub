@@ -58,6 +58,7 @@ const PartnerOnboardingFunnel = React.lazy(() => import('@/components/admin/Part
 const ClinicalAccessMonitor = React.lazy(() => import('@/components/admin/ClinicalAccessMonitor'));
 const OsAccessRequests = React.lazy(() => import('@/components/admin/OsAccessRequests'));
 const ClientDrafts = React.lazy(() => import('@/components/admin/ClientDrafts'));
+const TeamProjects = React.lazy(() => import('@/components/admin/TeamProjects'));
 const CompanyLibrary = React.lazy(() => import('@/components/admin/CompanyLibrary'));
 const MorningBriefing = React.lazy(() => import('@/components/admin/MorningBriefing'));
 const FoundingClinicsList = React.lazy(() => import('@/components/admin/FoundingClinicsList'));
@@ -107,6 +108,8 @@ const AdminDashboardPage: React.FC = () => {
         return <MorningBriefing />;
       case 'client-drafts':
         return <ClientDrafts />;
+      case 'projects':
+        return <TeamProjects />;
       case 'library':
         return <CompanyLibrary />;
       case 'os-access':

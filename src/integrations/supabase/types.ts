@@ -16227,6 +16227,73 @@ export type Database = {
         }
         Relationships: []
       }
+      kayla_projects: {
+        Row: {
+          attempts: number
+          created_at: string
+          created_by: string | null
+          current_step: number
+          decided_at: string | null
+          decided_by: string | null
+          deliverable: string | null
+          for_client: boolean
+          goal: string
+          id: string
+          note: string | null
+          owner_note: string | null
+          review: Json | null
+          sources: NonNullable<Json>
+          status: string
+          step_started_at: string | null
+          steps: NonNullable<Json>
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          created_by?: string | null
+          current_step?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          deliverable?: string | null
+          for_client?: boolean
+          goal: string
+          id?: string
+          note?: string | null
+          owner_note?: string | null
+          review?: Json | null
+          sources?: NonNullable<Json>
+          status?: string
+          step_started_at?: string | null
+          steps?: NonNullable<Json>
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          created_by?: string | null
+          current_step?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          deliverable?: string | null
+          for_client?: boolean
+          goal?: string
+          id?: string
+          note?: string | null
+          owner_note?: string | null
+          review?: Json | null
+          sources?: NonNullable<Json>
+          status?: string
+          step_started_at?: string | null
+          steps?: NonNullable<Json>
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       kayla_reminder_rules: {
         Row: {
           business_id: string

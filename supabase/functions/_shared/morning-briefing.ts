@@ -27,6 +27,7 @@ export interface BriefingCounts {
   pendingKaylaFixes: Count;
   pendingAgentActions: Count;
   pendingClientDrafts: Count;
+  pendingProjects: Count;
 }
 
 /** A scheduled job the team runs, and how long it may stay silent before the owner is told. */
@@ -152,6 +153,10 @@ const PREPARED: Rule[] = [
     title: (n) => `${plural(n, "client draft is", "client drafts are")} ready for your approval`,
     detail: "Welcome notes and next-step checklists. Nothing is sent until you approve.",
     unknownLabel: "client drafts" },
+  { key: "pendingProjects", priority: 25, href: "/admin-dashboard?tab=projects",
+    title: (n) => `${plural(n, "team project is", "team projects are")} finished and ready for your review`,
+    detail: "Larger jobs the team did in steps. Nothing is sent or used until you decide.",
+    unknownLabel: "finished team projects" },
   { key: "pendingKaylaFixes", priority: 20, href: "/admin/kayla-scoreboard",
     title: (n) => `${plural(n, "improvement", "improvements")} to Kayla's answers waiting for your approval`,
     detail: "Proposed after scoreboard tests. Nothing changes until you approve.",

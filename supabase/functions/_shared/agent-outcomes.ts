@@ -121,6 +121,26 @@ export async function recordDraftDecision(
   }
 }
 
+/** Record the owner's decision on any other piece of team work (no site signal to wait for). Never throws. */
+export async function recordWorkDecision(
+  admin: any,
+  work: { agents: string[]; workType: string; workLabel: string; sourceTable: string; sourceId: string },
+  decision: Decision,
+  ownerNote?: string | null,
+): Promise<void> {
+  try {
+    const rows = work.agents.map((agent_name) => ({
+      agent_name, work_type: work.workType, work_label: work.workLabel,
+      source_table: work.sourceTable, source_id: work.sourceId,
+      decision, owner_note: ownerNote ?? null, result: "not_applicable",
+    }));
+    const { error } = await admin.from("kayla_agent_outcomes").insert(rows);
+    if (error) console.warn("[agent-outcomes] decision not recorded:", error.message);
+  } catch (e) {
+    console.warn("[agent-outcomes] decision not recorded:", (e as Error).message);
+  }
+}
+
 /** This employee's recent results as a prompt block. Fail-open: "" on any error. */
 export async function agentOutcomeLessons(admin: any, agentName: string): Promise<string> {
   try {
