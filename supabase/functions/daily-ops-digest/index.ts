@@ -52,7 +52,7 @@ async function gatherCounts(supabase: any): Promise<BriefingCounts> {
     openContentReports: () => t("content_reports").eq("status", "pending"),
     pendingKaylaFixes: () => t("kayla_improvement_proposals").eq("status", "pending"),
     pendingAgentActions: () => t("ai_agent_actions").eq("status", "pending").eq("requires_approval", true),
-    pendingClientDrafts: () => Promise.resolve({ count: 0, error: null }),
+    pendingClientDrafts: () => t("kayla_client_drafts").in("status", ["ready", "needs_eyes", "not_prepared"]),
   };
   const keys = Object.keys(jobs) as Array<keyof BriefingCounts>;
   const values = await Promise.all(keys.map((k) => countRows(jobs[k], k)));

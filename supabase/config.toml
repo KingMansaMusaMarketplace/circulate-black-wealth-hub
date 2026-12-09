@@ -22,6 +22,8 @@ project_id = "agoclnqfyinwjxdmjnns"
     verify_jwt = false
   [functions.daily-ops-digest]
     verify_jwt = false
+  [functions.kayla-client-intake]
+    verify_jwt = false
   [functions.geocode-businesses]
     verify_jwt = true
   [functions.admin-ai-assistant]

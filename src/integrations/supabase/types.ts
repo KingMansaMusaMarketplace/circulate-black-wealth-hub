@@ -14587,6 +14587,67 @@ export type Database = {
         }
         Relationships: []
       }
+      kayla_client_drafts: {
+        Row: {
+          checklist: NonNullable<Json>
+          client_email: string | null
+          client_message: string | null
+          client_name: string | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          draft_body: string | null
+          id: string
+          note: string | null
+          review: Json | null
+          source_id: string
+          source_type: string
+          status: string
+          subject: string | null
+          team: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          checklist?: NonNullable<Json>
+          client_email?: string | null
+          client_message?: string | null
+          client_name?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          draft_body?: string | null
+          id?: string
+          note?: string | null
+          review?: Json | null
+          source_id: string
+          source_type: string
+          status?: string
+          subject?: string | null
+          team?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          checklist?: NonNullable<Json>
+          client_email?: string | null
+          client_message?: string | null
+          client_name?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          draft_body?: string | null
+          id?: string
+          note?: string | null
+          review?: Json | null
+          source_id?: string
+          source_type?: string
+          status?: string
+          subject?: string | null
+          team?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       kayla_compliance_reminders: {
         Row: {
           ai_generated: boolean | null
