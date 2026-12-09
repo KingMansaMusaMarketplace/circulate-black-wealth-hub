@@ -1,0 +1,1 @@
+ALTER FUNCTION public.get_agent_results() SECURITY INVOKER;

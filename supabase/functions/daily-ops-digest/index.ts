@@ -6,6 +6,7 @@ import {
   WATCHED_JOBS, type BriefingCounts,
 } from "../_shared/morning-briefing.ts";
 import { reviewBriefingNumbers, reviewText } from "../_shared/kayla-reviewer.ts";
+import { refreshDraftOutcomes } from "../_shared/agent-outcomes.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -223,8 +224,11 @@ Deno.serve(async (req) => {
       .upsert(row, { onConflict: "digest_date" });
     if (saveError) console.error("daily-ops-digest save failed:", saveError.message);
 
+    // Same daily run: settle the results of work the owner already sent (no second schedule).
+    const outcomes = wantSend ? await refreshDraftOutcomes(supabase, now) : { checked: 0, settled: 0 };
+
     return new Response(
-      JSON.stringify({ ok: true, date: today, briefing, emailStatus, emailError, saved: !saveError }),
+      JSON.stringify({ ok: true, date: today, briefing, emailStatus, emailError, saved: !saveError, outcomes }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {

@@ -15,6 +15,7 @@ import {
   BACKLOG_BATCH, DAILY_DRAFT_CAP, buildIntakeContext, checklistFor, draftingTask, fallbackDraft,
   isSubstantive, parseAiDraft, signatureFor, teamFor, type IntakeContext, type SourceType,
 } from "../_shared/client-intake-rules.ts";
+import { agentOutcomeLessons, recordDraftDecision } from "../_shared/agent-outcomes.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,11 +26,13 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const SOURCE = z.enum(["business_signup", "contact_enquiry", "founding_clinic"]);
+// The owner's optional reason for not using a draft; the team learns from it.
+const Reason = z.string().trim().max(300).optional();
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("prepare"), sourceType: SOURCE, sourceId: z.string().uuid() }),
   z.object({ action: z.literal("prepare_waiting") }),
-  z.object({ action: z.literal("redo"), draftId: z.string().uuid() }),
-  z.object({ action: z.literal("decide"), draftId: z.string().uuid(), decision: z.enum(["approved", "dismissed"]) }),
+  z.object({ action: z.literal("redo"), draftId: z.string().uuid(), reason: Reason }),
+  z.object({ action: z.literal("decide"), draftId: z.string().uuid(), decision: z.enum(["approved", "dismissed"]), reason: Reason }),
 ]);
 
 const TABLES: Record<SourceType, { table: string; columns: string }> = {
@@ -46,14 +49,14 @@ const DRAFT_SCHEMA = {
 };
 
 /** One drafting request through Kayla's shared brain. Null means the team could not personalise it. */
-async function writeDraft(ctx: IntakeContext, corrections: string[] = []): Promise<{ subject: string; body: string } | null> {
+async function writeDraft(ctx: IntakeContext, corrections: string[] = [], lessons = ""): Promise<{ subject: string; body: string } | null> {
   const key = Deno.env.get("LOVABLE_API_KEY");
   if (!key) return null;
   const redo = corrections.length
     ? `\n\nYour previous draft was sent back by the reviewer. Write it again and fix every point:\n${corrections.map((c) => `- ${c}`).join("\n")}`
     : "";
   const { result } = await runDeepJsonReport<{ subject: string; body: string }>({
-    prompt: buildKaylaSystemPrompt({ compact: true }) + draftingTask(ctx) + redo,
+    prompt: buildKaylaSystemPrompt({ compact: true }) + draftingTask(ctx) + lessons + redo,
     schema: DRAFT_SCHEMA,
     schemaName: "client_draft",
     lovableApiKey: key,
@@ -103,7 +106,9 @@ async function prepareOne(admin: any, sourceType: SourceType, sourceId: string, 
     reviewText(`${d.subject}${SPLIT}${d.body.trim()}\n\n${signatureFor(ctx.sendFrom)}`, kind);
 
   // Pass 1: the draft. Pass 2: the reviewer. A failed draft goes back once for correction.
-  let written = await writeDraft(ctx);
+  // Kayla reads her own results (owner decisions and what followed) before writing.
+  const lessons = await agentOutcomeLessons(admin, "Kayla");
+  let written = await writeDraft(ctx, [], lessons);
   const personalised = !!written;
   let review = check(written ?? fallbackDraft(ctx));
   let sentBack = false;
@@ -111,7 +116,7 @@ async function prepareOne(admin: any, sourceType: SourceType, sourceId: string, 
     const reasons = rewriteReasons(review);
     if (reasons.length) {
       sentBack = true;
-      const second = await writeDraft(ctx, reasons);
+      const second = await writeDraft(ctx, reasons, lessons);
       if (second) {
         const secondReview = check(second);
         if (rewriteReasons(secondReview).length < reasons.length) { written = second; review = secondReview; }
@@ -159,8 +164,12 @@ Deno.serve(async (req) => {
     if (!isAdminUser) return json({ error: "Administrator sign-in required" }, 403);
 
     if (body.action === "redo") {
-      const { data: d } = await admin.from("kayla_client_drafts").select("source_type, source_id").eq("id", body.draftId).maybeSingle();
+      const { data: d } = await admin.from("kayla_client_drafts").select("id, source_type, source_id, team, status, draft_body").eq("id", body.draftId).maybeSingle();
       if (!d) return json({ error: "Draft not found" }, 404);
+      // Sending a written draft back is a result the team learns from; record it before the rewrite.
+      if (d.draft_body && ["ready", "needs_eyes"].includes(d.status)) {
+        await recordDraftDecision(admin, d as any, "redone", body.reason);
+      }
       return json(await prepareOne(admin, d.source_type as SourceType, d.source_id, false, true));
     }
 
@@ -168,8 +177,9 @@ Deno.serve(async (req) => {
       const { data: d } = await admin.from("kayla_client_drafts")
         .update({ status: body.decision, decided_by: auth.userId, decided_at: new Date().toISOString() })
         .eq("id", body.draftId).in("status", ["ready", "needs_eyes", "not_prepared"])
-        .select("id, source_type, source_id").maybeSingle();
+        .select("id, source_type, source_id, team, draft_body").maybeSingle();
       if (!d) return json({ error: "This draft was already decided." }, 409);
+      if (d.draft_body) await recordDraftDecision(admin, d as any, body.decision, body.decision === "dismissed" ? body.reason : null);
       if (body.decision === "approved" && d.source_type === "contact_enquiry") {
         await admin.from("contact_submissions")
           .update({ status: "responded", responded_at: new Date().toISOString(), responded_by: auth.userId })

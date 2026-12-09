@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { Copy, Mail, Check, X, RefreshCw, Sparkles, ShieldCheck, AlertTriangle } from 'lucide-react';
 
@@ -33,12 +34,16 @@ const SOURCE_LABEL: Record<Draft['source_type'], string> = {
 
 type Action =
   | { action: 'prepare_waiting' }
-  | { action: 'redo'; draftId: string }
-  | { action: 'decide'; draftId: string; decision: 'approved' | 'dismissed' };
+  | { action: 'redo'; draftId: string; reason?: string }
+  | { action: 'decide'; draftId: string; decision: 'approved' | 'dismissed'; reason?: string };
 
 const ClientDrafts: React.FC = () => {
   const queryClient = useQueryClient();
   const [busy, setBusy] = React.useState<string | null>(null);
+  // Asking why a draft was not used: the team learns from the answer.
+  const [asking, setAsking] = React.useState<{ id: string; kind: 'redo' | 'dismissed' } | null>(null);
+  const [reason, setReason] = React.useState('');
+  const startAsking = (id: string, kind: 'redo' | 'dismissed') => { setAsking({ id, kind }); setReason(''); };
 
   const { data: drafts, isLoading, error } = useQuery({
     queryKey: ['kayla-client-drafts'],
@@ -184,14 +189,45 @@ const ClientDrafts: React.FC = () => {
                 <Check className="mr-2 h-4 w-4" />I've sent it
               </Button>
               <Button size="sm" variant="ghost" disabled={busy === d.id}
-                onClick={() => run(d.id, { action: 'redo', draftId: d.id }, () => 'Draft prepared again.')}>
+                onClick={() => (d.draft_body ? startAsking(d.id, 'redo') : run(d.id, { action: 'redo', draftId: d.id }, () => 'Draft prepared again.'))}>
                 <RefreshCw className="mr-2 h-4 w-4" />Prepare again
               </Button>
               <Button size="sm" variant="ghost" disabled={busy === d.id}
-                onClick={() => run(d.id, { action: 'decide', draftId: d.id, decision: 'dismissed' }, () => 'Draft dismissed.')}>
+                onClick={() => (d.draft_body ? startAsking(d.id, 'dismissed') : run(d.id, { action: 'decide', draftId: d.id, decision: 'dismissed' }, () => 'Draft dismissed.'))}>
                 <X className="mr-2 h-4 w-4" />Dismiss
               </Button>
             </div>
+            {asking?.id === d.id && (
+              <div className="space-y-2 rounded-md border border-border bg-muted p-3">
+                <label htmlFor={`reason-${d.id}`} className="block text-sm font-medium text-foreground">
+                  What was wrong with this draft? <span className="font-normal text-muted-foreground">(optional — the team learns from your answer)</span>
+                </label>
+                <Textarea
+                  id={`reason-${d.id}`}
+                  value={reason}
+                  maxLength={300}
+                  rows={2}
+                  placeholder="For example: too long, wrong tone, missed their question"
+                  onChange={(e) => setReason(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" disabled={busy === d.id}
+                    onClick={async () => {
+                      const why = reason.trim() || undefined;
+                      const kind = asking.kind;
+                      setAsking(null);
+                      await run(d.id,
+                        kind === 'redo'
+                          ? { action: 'redo', draftId: d.id, reason: why }
+                          : { action: 'decide', draftId: d.id, decision: 'dismissed', reason: why },
+                        () => (kind === 'redo' ? 'Draft prepared again.' : 'Draft dismissed.'));
+                    }}>
+                    {asking.kind === 'redo' ? 'Prepare again' : 'Dismiss draft'}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setAsking(null)}>Cancel</Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       ))}

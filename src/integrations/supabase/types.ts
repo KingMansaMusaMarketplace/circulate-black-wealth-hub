@@ -14007,6 +14007,58 @@ export type Database = {
         }
         Relationships: []
       }
+      kayla_agent_outcomes: {
+        Row: {
+          agent_name: string
+          created_at: string
+          decided_at: string
+          decision: string
+          id: string
+          owner_note: string | null
+          result: string
+          result_checked_at: string | null
+          result_label: string | null
+          source_id: string
+          source_table: string
+          updated_at: string
+          work_label: string
+          work_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_name: string
+          created_at?: string
+          decided_at?: string
+          decision: string
+          id?: string
+          owner_note?: string | null
+          result?: string
+          result_checked_at?: string | null
+          result_label?: string | null
+          source_id: string
+          source_table: string
+          updated_at?: string
+          work_label: string
+          work_type: string
+        }
+        Update: {
+          agent_name?: string
+          created_at?: string
+          decided_at?: string
+          decision?: string
+          id?: string
+          owner_note?: string | null
+          result?: string
+          result_checked_at?: string | null
+          result_label?: string | null
+          source_id?: string
+          source_table?: string
+          updated_at?: string
+          work_label?: string
+          work_type?: string
+        }
+        Relationships: []
+      }
       kayla_agent_reports: {
         Row: {
           actions_taken: Json | null
@@ -30896,6 +30948,20 @@ export type Database = {
         Returns: {
           is_active: boolean
           referral_code: string
+        }[]
+      }
+      get_agent_results: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          achieved: number
+          agent_name: string
+          approved: number
+          decided: number
+          dismissed: number
+          last_decided: string
+          no_result: number
+          sent_back: number
+          waiting: number
         }[]
       }
       get_agent_scorecard: {

@@ -2,7 +2,9 @@
 - [x] 1. Repair the team's work log: fresh valid schedules for the listing finder, verifier and daily listing-quality check (report-only); Morning Briefing warns when a scheduled job goes quiet.
 - [ ] Thomas: restore the web search account (Perplexity) — the new-listing finder is accepted again but skips every run because that account is refused.
 - [ ] Thomas: delete the seven refused schedules owned by the read-only database user (jobs 6, 7, 8, 16, 17, 25, 26) in the Supabase dashboard; the build tool is not permitted to remove them.
-- [ ] 2. Results scorecard for each Agentic AI Employee
+- [x] 2. Results scorecard: owner decisions and what followed are recorded per employee (client drafts first), shown under the report card on the Kayla scoreboard, and read by Kayla before she writes the next draft; optional "what was wrong?" reason on Dismiss / Prepare again.
+- [ ] Thomas: publish, then open Client Drafts and the Kayla scoreboard signed in (the two changed screens could not be opened by the build tool).
+- [ ] Later for the scorecard: record results for the other employees as their work starts being used (review replies, grant matches, price suggestions have no decisions yet).
 - [ ] 3. One shared company library
 - [ ] 4. Bigger jobs done in steps
 - [ ] 5. New-model check every quarter

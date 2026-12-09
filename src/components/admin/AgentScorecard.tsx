@@ -14,17 +14,34 @@ interface Row {
   handoffs: number;
 }
 
+interface ResultRow {
+  agent_name: string;
+  decided: number;
+  approved: number;
+  sent_back: number;
+  dismissed: number;
+  achieved: number;
+  waiting: number;
+  no_result: number;
+}
+
 const FLAG_BELOW = 85;
 
 /** Each Agentic AI Employee's own test score, owner approvals and teamwork. */
 export const AgentScorecard: React.FC = () => {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<ResultRow[]>([]);
+  const [resultsError, setResultsError] = useState(false);
 
   useEffect(() => {
     (supabase as any).rpc('get_agent_scorecard').then(({ data, error }: any) => {
       if (error) setError(error.message);
       else setRows(data || []);
+    });
+    (supabase as any).rpc('get_agent_results').then(({ data, error }: any) => {
+      if (error) setResultsError(true);
+      else setResults(data || []);
     });
   }, []);
 
@@ -70,6 +87,46 @@ export const AgentScorecard: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      <h3 className="text-base font-bold text-white mt-8">Results from real work</h3>
+      <p className="text-base text-white/80 mt-1 mb-4 max-w-2xl">
+        What you decided about each employee's work, and what followed after you sent it. A result is counted only when
+        something was seen on the site within 14 days; replies to your email are not visible to the team.
+      </p>
+      {resultsError && <p className="text-white/70">The results could not be loaded.</p>}
+      {!resultsError && results.length === 0 && (
+        <p className="text-white/70">No decisions recorded yet. The first one appears after you send or dismiss a client draft.</p>
+      )}
+      {results.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm text-white">
+            <thead className="text-white/60">
+              <tr>
+                <th className="py-2 pr-3">Employee</th>
+                <th className="py-2 pr-3">You sent</th>
+                <th className="py-2 pr-3">Sent back</th>
+                <th className="py-2 pr-3">Dismissed</th>
+                <th className="py-2 pr-3">Led to a result</th>
+                <th className="py-2 pr-3">Still waiting</th>
+                <th className="py-2 pr-3">Nothing followed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {results.map((r) => (
+                <tr key={r.agent_name} className="border-t border-white/10">
+                  <td className="py-2 pr-3 font-semibold">{r.agent_name}</td>
+                  <td className="py-2 pr-3">{r.approved}</td>
+                  <td className="py-2 pr-3">{r.sent_back}</td>
+                  <td className="py-2 pr-3">{r.dismissed}</td>
+                  <td className="py-2 pr-3">{r.achieved}</td>
+                  <td className="py-2 pr-3">{r.waiting}</td>
+                  <td className="py-2 pr-3">{r.no_result}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Card>
   );
 };
