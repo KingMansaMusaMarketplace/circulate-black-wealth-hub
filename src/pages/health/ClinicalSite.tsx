@@ -301,15 +301,14 @@ function Person({ m }: { m: { name: string; title: string; photo: string } }) {
   </figure>;
 }
 
-const HOME_TEAM = ['Lisa Cooper Gavin', 'Clarence Smith', 'Maurice G. Howard', 'Kayla Bruton', 'Douglas K. Morrison', 'Dallas R. Evans'];
 const CLINICAL_LEADERSHIP = leadership;
 
 function TeamPreview() {
-  const people = [founder, ...HOME_TEAM.map(n => CLINICAL_LEADERSHIP.find(l => l.name === n)).filter(Boolean)] as typeof leadership;
+  const people = [founder, ...CLINICAL_LEADERSHIP];
   return <Section>
     <Heading eyebrow="Leadership" title="The people behind 1325 Clinical." intro="Built by the 1325.AI team in Chicago, working with Kayla’s 42 Agentic AI Employees." />
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">{people.map(p => <Person key={p.name} m={p} />)}</div>
-    <Button asChild variant="outline" className="mt-8"><Link to="/health/team">Meet the full team <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{people.map(p => <Person key={p.name} m={p} />)}</div>
+    <p className="mt-8 text-base font-semibold text-destructive md:text-lg">Titles describe roles at 1325.AI, Inc. and do not indicate that any person provides medical care through this preview.</p>
   </Section>;
 }
 
