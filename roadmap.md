@@ -1,3 +1,13 @@
+# Roadmap — Agentic AI Employee upgrades (approved Dec 9, 2026)
+- [x] 1. Repair the team's work log: fresh valid schedules for the listing finder, verifier and daily listing-quality check (report-only); Morning Briefing warns when a scheduled job goes quiet.
+- [ ] Thomas: restore the web search account (Perplexity) — the new-listing finder is accepted again but skips every run because that account is refused.
+- [ ] Thomas: delete the seven refused schedules owned by the read-only database user (jobs 6, 7, 8, 16, 17, 25, 26) in the Supabase dashboard; the build tool is not permitted to remove them.
+- [ ] 2. Results scorecard for each Agentic AI Employee
+- [ ] 3. One shared company library
+- [ ] 4. Bigger jobs done in steps
+- [ ] 5. New-model check every quarter
+- [ ] 6. New connections (inbox and calendar, customer tracker, phone alerts)
+
 # Roadmap — 1325 Clinical RCM (pilot, test patients only)
 ## Rehearsal visit scribe — December 8, 2026
 - [x] Add “Listen to visit” to the pilot visit-note editor: role-played visits for made-up test patients only, lines backed by exact words heard, clinician ticks lines into the unsaved draft; nothing stored, saved or signed automatically.
