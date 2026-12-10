@@ -50,3 +50,4 @@
 - In the bundled app (capacitor://), uploaded /__l5e media goes through assetUrl (or TapToPlayVideo/ClinicalVideo; public HTML pages rewrite it inline) and YouTube opens externally, since neither resolves inside the app; assetUrl-native.test.ts guards it.
 - MCP function hardening rules: supabase/functions/mcp/AGENTS.md.
 - Owner briefing, client drafts and reviewer rules: supabase/functions/_shared/AGENTS.md.
+- City/category landing RPCs (get_businesses_by_*_slug) rely on partial expression indexes whose expression must match the function's slugify(...) text exactly; unindexed they scanned every listing and timed out under crawler load.
