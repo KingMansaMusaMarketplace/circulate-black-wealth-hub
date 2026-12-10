@@ -176,7 +176,7 @@ async function businessDetails(supabase: any, args: any) {
 
   const { data: reviews } = await supabase
     .from("reviews")
-    .select("rating, comment, created_at")
+    .select("rating, review_text, created_at")
     .eq("business_id", id)
     .order("created_at", { ascending: false })
     .limit(5);
@@ -198,13 +198,12 @@ async function myAccount(supabase: any, userId: string) {
   const [points, bookings] = await Promise.all([
     supabase
       .from("loyalty_points")
-      .select("points_balance, total_earned, total_redeemed, tier")
-      .eq("user_id", userId)
-      .maybeSingle(),
+      .select("points")
+      .eq("customer_id", userId),
     supabase
       .from("bookings")
-      .select("id, service_name, booking_date, booking_time, status")
-      .eq("user_id", userId)
+      .select("id, requested_service, booking_date, status")
+      .eq("customer_id", userId)
       .gte("booking_date", new Date().toISOString().split("T")[0])
       .in("status", ["confirmed", "pending"])
       .order("booking_date", { ascending: true })
@@ -212,7 +211,9 @@ async function myAccount(supabase: any, userId: string) {
   ]);
 
   return {
-    loyalty: points?.data || { points_balance: 0, tier: "bronze" },
+    loyalty: {
+      points_balance: (points?.data || []).reduce((s: number, r: any) => s + (Number(r.points) || 0), 0),
+    },
     upcoming_bookings: bookings?.data || [],
   };
 }
@@ -244,9 +245,9 @@ async function myBusinessMetrics(supabase: any, businessId: string) {
       .eq("is_active", true),
     supabase
       .from("churn_predictions")
-      .select("user_id, risk_score")
+      .select("customer_id, churn_probability")
       .eq("business_id", businessId)
-      .gte("risk_score", 0.6)
+      .gte("churn_probability", 0.6)
       .limit(10),
   ]);
 

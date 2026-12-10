@@ -89,7 +89,7 @@ serve(async (req) => {
       const now = new Date();
       const { data: bookings } = await supabase
         .from("bookings")
-        .select("id, customer_name, customer_email, booking_date, booking_time")
+        .select("id, customer_name, customer_email, booking_date")
         .eq("business_id", businessId)
         .eq("status", "confirmed")
         .gte("booking_date", now.toISOString().split("T")[0]);
@@ -99,7 +99,7 @@ serve(async (req) => {
         if (rule.reminder_type !== "appointment" || !bookings) continue;
 
         for (const booking of bookings) {
-          const bookingDateTime = new Date(`${booking.booking_date}T${booking.booking_time || "09:00"}`);
+          const bookingDateTime = new Date(booking.booking_date);
           const reminderTime = new Date(bookingDateTime.getTime() - rule.hours_before * 3600000);
 
           if (now >= reminderTime && now < bookingDateTime) {

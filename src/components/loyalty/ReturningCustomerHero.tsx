@@ -55,10 +55,10 @@ export const ReturningCustomerHero: React.FC<ReturningCustomerHeroProps> = ({
       const [scans, redemptions, rewards] = await Promise.all([
         supabase
           .from('qr_scans')
-          .select('id, points_awarded, scanned_at, business_id, businesses ( business_name, city )')
+          .select('id, points_awarded, scanned_at:scan_date, business_id, businesses ( business_name, city )')
           .eq('customer_id', user.id)
-          .gte('scanned_at', since)
-          .order('scanned_at', { ascending: false })
+          .gte('scan_date', since)
+          .order('scan_date', { ascending: false })
           .limit(30),
         supabase
           .from('redeemed_rewards')

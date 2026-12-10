@@ -22,7 +22,7 @@ const KarmaLeaderboard: React.FC = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, display_name, avatar_url, economic_karma')
+        .select('id, display_name:full_name, avatar_url, economic_karma')
         .gt('economic_karma', 0)
         .order('economic_karma', { ascending: false })
         .limit(10);

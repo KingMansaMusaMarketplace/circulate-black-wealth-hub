@@ -55,7 +55,7 @@ async function getBusinessDetails(
 
   const { data: reviews } = await supabase
     .from("reviews")
-    .select("rating, comment, created_at")
+    .select("rating, review_text, created_at")
     .eq("business_id", args.business_id)
     .order("created_at", { ascending: false })
     .limit(5);
@@ -69,11 +69,12 @@ async function checkLoyaltyPoints(
 ) {
   const { data, error } = await supabase
     .from("loyalty_points")
-    .select("points_balance, total_earned, total_redeemed, tier")
-    .eq("user_id", userId)
-    .single();
-  if (error && error.code !== "PGRST116") throw new Error((error as Error).message);
-  return data || { points_balance: 0, total_earned: 0, total_redeemed: 0, tier: "bronze" };
+    .select("points")
+    .eq("customer_id", userId);
+  if (error) throw new Error((error as Error).message);
+  return {
+    points_balance: (data || []).reduce((s: number, r: any) => s + (Number(r.points) || 0), 0),
+  };
 }
 
 async function getUpcomingBookings(
@@ -82,8 +83,8 @@ async function getUpcomingBookings(
 ) {
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, service_name, booking_date, booking_time, status, business:businesses(business_name)")
-    .eq("user_id", userId)
+    .select("id, requested_service, booking_date, status, business:businesses(business_name)")
+    .eq("customer_id", userId)
     .gte("booking_date", new Date().toISOString().split("T")[0])
     .in("status", ["confirmed", "pending"])
     .order("booking_date", { ascending: true })
@@ -121,10 +122,10 @@ async function getChurnAlerts(
 ) {
   const { data, error } = await supabase
     .from("churn_predictions")
-    .select("user_id, risk_score, risk_factors, predicted_at")
+    .select("customer_id, churn_probability, risk_level, risk_factors, predicted_at")
     .eq("business_id", businessId)
-    .gte("risk_score", 0.6)
-    .order("risk_score", { ascending: false })
+    .gte("churn_probability", 0.6)
+    .order("churn_probability", { ascending: false })
     .limit(5);
   if (error && error.code !== "PGRST116") throw new Error((error as Error).message);
   return { alerts: data || [], count: data?.length || 0 };
@@ -235,13 +236,15 @@ async function webResearch(args: {
 
 async function getUserRole(supabase: any, userId: string) {
   // Check admin
-  const { data: profile } = await supabase
-    .from("profiles")
+  const { data: adminRole } = await supabase
+    .from("user_roles")
     .select("role")
-    .eq("id", userId)
-    .single();
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .limit(1)
+    .maybeSingle();
 
-  const isAdmin = profile?.role === "admin" || profile?.role === "super_admin";
+  const isAdmin = !!adminRole;
 
   // Check business owner
   const { data: business } = await supabase

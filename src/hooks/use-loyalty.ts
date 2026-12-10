@@ -161,14 +161,14 @@ export const useLoyalty = () => {
           id,
           reward_id,
           customer_id,
-          redeemed_at,
+          redeemed_at:redemption_date,
           rewards (
             title,
             points_cost
           )
         `)
         .eq('customer_id', user.id)
-        .order('redeemed_at', { ascending: false })
+        .order('redemption_date', { ascending: false })
         .limit(10);
 
       if (redemptionsError) {

@@ -91,7 +91,7 @@ serve(async (req) => {
     // Fetch review(s) to analyze
     const { data: reviews, error: fetchError } = await supabase
       .from('reviews')
-      .select('id, rating, comment, business_id, customer_id')
+      .select('id, rating, comment:review_text, business_id, customer_id')
       .in('id', limitedIds);
 
     if (fetchError || !reviews || reviews.length === 0) {

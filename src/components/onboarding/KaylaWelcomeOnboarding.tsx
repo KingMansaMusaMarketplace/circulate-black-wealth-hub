@@ -82,7 +82,7 @@ const KaylaWelcomeOnboarding: React.FC<KaylaWelcomeOnboardingProps> = ({
     try {
       const { data, error } = await supabase
         .from('businesses')
-        .select('business_name, description, category, address, city, state, phone, email, logo_url, hours, website')
+        .select('business_name, description, category, address, city, state, phone, email, logo_url, website')
         .eq('id', businessId)
         .maybeSingle();
 
@@ -124,7 +124,7 @@ const KaylaWelcomeOnboarding: React.FC<KaylaWelcomeOnboardingProps> = ({
     try {
       const { data, error } = await supabase
         .from('businesses')
-        .select('business_name, description, category, address, city, state, phone, email, logo_url, hours, website, tags')
+        .select('business_name, description, category, address, city, state, phone, email, logo_url, website')
         .eq('id', businessId)
         .maybeSingle();
 
@@ -164,7 +164,8 @@ const KaylaWelcomeOnboarding: React.FC<KaylaWelcomeOnboardingProps> = ({
       if (data.website) { wins.push('✅ Website linked'); score += 5; }
       else { suggestions.push('Add your website URL for better credibility'); }
 
-      if (data.hours && typeof data.hours === 'object' && Object.keys(data.hours).length > 0) {
+      const hours = (data as { hours?: unknown }).hours;
+      if (hours && typeof hours === 'object' && Object.keys(hours).length > 0) {
         wins.push('✅ Business hours set');
         score += 5;
       } else {

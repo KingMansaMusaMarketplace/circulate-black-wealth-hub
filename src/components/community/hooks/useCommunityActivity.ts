@@ -31,15 +31,15 @@ export const useCommunityActivity = (limit = 10) => {
         .from('qr_scans')
         .select(`
           id,
-          scanned_at,
-          points_earned,
+          scanned_at:scan_date,
+          points_earned:points_awarded,
           customer_id,
           business_id,
           businesses!inner (
             business_name
           )
         `)
-        .order('scanned_at', { ascending: false })
+        .order('scan_date', { ascending: false })
         .limit(limit);
 
       if (!scansError && qrScans) {
@@ -83,7 +83,7 @@ export const useCommunityActivity = (limit = 10) => {
           id,
           created_at,
           rating,
-          comment,
+          comment:review_text,
           customer_id,
           business_id,
           businesses!inner (

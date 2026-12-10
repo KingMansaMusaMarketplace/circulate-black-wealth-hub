@@ -230,7 +230,7 @@ async function handleScorerEvent(
 ): Promise<{ success: boolean; message: string }> {
   const { data: business } = await supabase
     .from("businesses")
-    .select("id, business_name, description, logo_url, banner_image_url, phone, email, website, address, city, state")
+    .select("id, business_name, description, logo_url, banner_image_url:banner_url, phone, email, website, address, city, state")
     .eq("id", recordId)
     .single();
 

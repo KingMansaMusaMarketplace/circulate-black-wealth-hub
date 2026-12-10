@@ -71,7 +71,7 @@ const KaylaProactiveAlerts: React.FC<KaylaProactiveAlertsProps> = ({ businessId,
       // Check for recent reviews
       const { data: reviews, error: reviewError } = await supabase
         .from('reviews')
-        .select('id, rating, comment, created_at')
+        .select('id, rating, comment:review_text, created_at')
         .eq('business_id', businessId)
         .gte('created_at', new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString())
         .order('created_at', { ascending: false })
@@ -96,7 +96,7 @@ const KaylaProactiveAlerts: React.FC<KaylaProactiveAlertsProps> = ({ businessId,
       // Check business profile completeness for SEO
       const { data: profile } = await supabase
         .from('businesses')
-        .select('description, category, city, state, logo_url, website_url, phone, email')
+        .select('description, category, city, state, logo_url, website_url:website, phone, email')
         .eq('id', businessId)
         .single();
 

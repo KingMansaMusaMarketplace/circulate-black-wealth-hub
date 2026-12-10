@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
         .limit(3),
       admin
         .from("kayla_business_insights")
-        .select("title, summary, insight_type")
+        .select("title, summary:content, insight_type")
         .eq("business_id", businessId)
         .order("created_at", { ascending: false })
         .limit(3),
@@ -203,10 +203,16 @@ Deno.serve(async (req) => {
 
     // Seed welcome message into ai_chat_sessions for first chat opening
     if (biz.owner_id) {
-      const sessionId = `first-touch-${businessId}`;
-      await admin.from("ai_chat_sessions").upsert(
+      const sessionTitle = "Welcome from Kayla";
+      const { data: existingWelcome } = await admin
+        .from("ai_chat_sessions")
+        .select("id")
+        .eq("user_id", biz.owner_id)
+        .eq("title", sessionTitle)
+        .limit(1);
+      if (!existingWelcome || existingWelcome.length === 0) await admin.from("ai_chat_sessions").insert(
         {
-          session_id: sessionId,
+          title: sessionTitle,
           user_id: biz.owner_id,
           messages: [
             {
@@ -217,7 +223,6 @@ Deno.serve(async (req) => {
             },
           ],
         },
-        { onConflict: "session_id" },
       );
     }
 
