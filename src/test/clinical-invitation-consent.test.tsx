@@ -14,8 +14,10 @@ afterEach(() => { cleanup(); localStorage.clear(); invoke.mockReset(); });
 it('keeps invited content locked until deliberate confidentiality acceptance', async () => {
   localStorage.setItem('hc_preview_access', 'a'.repeat(48));
   invoke.mockResolvedValueOnce({ data: { ok: false, reason: 'confidentiality' }, error: null });
+  // One clock reading for both stamps: two readings can differ by a millisecond and exceed the 60-minute limit.
+  const now = Date.now();
   const grant = { data: { ok: true, name: 'Fictional invited visitor', email: 'visitor@example.invalid', viewing_duration_minutes: 60,
-    server_now: new Date().toISOString(), viewing_expires_at: new Date(Date.now() + 3600000).toISOString() }, error: null };
+    server_now: new Date(now).toISOString(), viewing_expires_at: new Date(now + 3600000).toISOString() }, error: null };
   invoke.mockResolvedValue(grant);
   render(<HelmetProvider><HealthAccessGate><p>Private invited content</p></HealthAccessGate></HelmetProvider>);
   const accept = await screen.findByRole('button', { name: 'Accept confidentiality terms and enter' });

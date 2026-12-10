@@ -96,3 +96,11 @@
 - [x] Replace non-existent company addresses with Partner@1325.AI across site and outgoing emails
 - [ ] Signed-in look at the two new Admin Dashboard pages — blocked: no admin test session available here
 - [ ] Run Kayla scoreboard at /admin/kayla-scoreboard — owner action (new drafting channel uses Kayla's prompt)
+
+## Full-system check before investor meeting — December 9, 2026
+- [x] All 281 page addresses opened without a crash; 15 key pages checked on the live site; 1,033 app tests and 127 background-function tests pass (one test's clock reading corrected).
+- [x] All 6 live Stripe payment receivers enabled and refusing unsigned calls; private functions refuse strangers; private tables closed; quick security scan clean.
+- [ ] Thomas: decide on pitch-deck corrections (cover says "45 Claims / Patent Pending" and "Q2 2026"; slide 3 says $12K+/mo vs $20,450/mo; ask slide says $3M at $30M post-money; roadmap slide dates are stale).
+- [ ] Thomas: add credits to the Perplexity web-search account (still refused: quota exceeded).
+- [ ] Offer: switch off the embeddings refresh schedule (job 18) that has failed every run since April 15; nothing on the site uses it.
+- [ ] One Stripe payment notice from about December 8 is still listed by Stripe as unconfirmed by one receiver; which one could not be seen from here.
