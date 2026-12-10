@@ -45,7 +45,7 @@ const PitchSlide1Cover: React.FC = () => {
 
           <Badge className="mb-6 bg-mansagold/20 text-mansagold border-mansagold/30 text-lg px-6 py-2">
             <Database className="w-4 h-4 mr-2" />
-            Investor Presentation — Q2 2026
+            Investor Presentation — December 2026
           </Badge>
 
           <h1 className="text-5xl md:text-7xl font-black mb-6 leading-tight">
@@ -87,8 +87,8 @@ const PitchSlide1Cover: React.FC = () => {
             </div>
             <div className="h-10 w-px bg-white/20" />
             <div className="text-center">
-              <div className="text-3xl font-bold text-white">45 Claims</div>
-              <div className="text-sm">Patent Pending</div>
+              <div className="text-3xl font-bold text-white">46 Claims Pending</div>
+              <div className="text-sm">U.S. Provisional Patent Application No. 63/969,202</div>
             </div>
             <div className="h-10 w-px bg-white/20" />
             <div className="text-center">

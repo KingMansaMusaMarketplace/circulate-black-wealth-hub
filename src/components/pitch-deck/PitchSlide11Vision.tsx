@@ -28,12 +28,12 @@ const PitchSlide11Vision: React.FC = () => {
     {
       name: '1325 Capital',
       description: 'Micro-lending using transaction history as underwriting',
-      status: 'Planned 2026'
+      status: 'Planned 2027'
     },
     {
       name: '1325 Card',
       description: 'Branded debit card with automatic community rewards',
-      status: 'Planned 2027'
+      status: 'Planned 2028'
     },
     {
       name: '1325 Pay',

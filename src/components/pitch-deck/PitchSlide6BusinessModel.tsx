@@ -33,7 +33,7 @@ const wedgeStreams = [
   {
     icon: Bot,
     name: 'Kayla AI Subscriptions',
-    description: '42 agentic AI employees · ~4 Roles Covered · $20,450/mo savings',
+    description: '42 Agentic AI Employees · ~4 Roles Covered · $20,450/mo savings',
     revenue: 'Embedded in tiers',
   },
   {
@@ -164,7 +164,7 @@ const PitchSlide6BusinessModel: React.FC = () => {
               <div className="flex items-center gap-6">
                 <div className="text-center">
                   <div className="text-2xl md:text-3xl font-black text-mansagold">$2.4M</div>
-                  <div className="text-[10px] text-white font-semibold">2026 Target ARR</div>
+                  <div className="text-[10px] text-white font-semibold">2027 Target ARR</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl md:text-3xl font-black text-white">$355</div>

@@ -15,7 +15,7 @@ const PitchSlide8Competitive: React.FC = () => {
   ];
 
   const competitors = [
-    { name: '1325.AI', scores: [true, true, true, true, true, true, true, '8/8'], highlight: true, price: '$19–420+/mo' },
+    { name: '1325.AI', scores: [true, true, true, true, true, true, true, '8/8'], highlight: true, price: '$19–899/mo' },
     { name: 'Amazon', scores: [false, true, true, false, false, true, true, '3.5/8'], highlight: false, price: 'Variable' },
     { name: 'Alibaba', scores: [false, false, true, false, false, true, true, '3/8'], highlight: false, price: 'Variable' },
     { name: 'Salesforce', scores: [false, true, false, false, false, false, true, '2.5/8'], highlight: false, price: '$125+/user' },

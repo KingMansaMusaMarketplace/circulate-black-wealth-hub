@@ -13,9 +13,9 @@ import {
 
 const PitchSlide9Traction: React.FC = () => {
   const goals2026 = [
-    { icon: DollarSign, value: '$2.4M', label: 'Goal: Yearly Revenue by end of 2026', color: 'mansagold' },
-    { icon: Building2, value: '500+', label: 'Goal: Registered Businesses by end of 2026', color: 'blue' },
-    { icon: Users, value: '206', label: 'Registered Accounts (actual, Oct 2026)', color: 'green' },
+    { icon: DollarSign, value: '$2.4M', label: 'Goal: Yearly Revenue by end of 2027', color: 'mansagold' },
+    { icon: Building2, value: '500+', label: 'Goal: Registered Businesses by end of 2027', color: 'blue' },
+    { icon: Users, value: '310', label: 'Registered Accounts (actual, Dec 2026)', color: 'green' },
     { icon: Target, value: '72hrs', label: 'Goal: Circulation Time', color: 'purple' },
   ];
 
@@ -23,9 +23,9 @@ const PitchSlide9Traction: React.FC = () => {
     { phase: 'Q1 2025', milestone: 'Platform Launch', status: 'completed' },
     { phase: 'Q3 2025', milestone: 'First 50 Businesses', status: 'completed' },
     { phase: 'Q1 2026', milestone: 'Kayla AI Workforce Launch', status: 'completed' },
-    { phase: 'Q2 2026', milestone: 'Enterprise & White-Label', status: 'in-progress' },
-    { phase: 'Q4 2026', milestone: 'Seed Extension & Scale', status: 'upcoming' },
-    { phase: 'Q1 2027', milestone: 'Series A Launch', status: 'upcoming' },
+    { phase: 'Q2 2027', milestone: 'Enterprise & White-Label', status: 'in-progress' },
+    { phase: 'Q4 2027', milestone: 'Seed Extension & Scale', status: 'upcoming' },
+    { phase: 'Q1 2028', milestone: 'Series A Launch', status: 'upcoming' },
   ];
 
   return (
@@ -41,7 +41,7 @@ const PitchSlide9Traction: React.FC = () => {
             Traction & Goals
           </Badge>
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
-            2026 <span className="text-mansagold">Goals</span> &amp; Where We Are Today
+            2027 <span className="text-mansagold">Goals</span> &amp; Where We Are Today
           </h2>
         </motion.div>
 

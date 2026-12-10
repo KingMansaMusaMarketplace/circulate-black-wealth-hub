@@ -127,7 +127,7 @@ const PitchDeckPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-mansablue-dark via-[hsl(210,100%,12%)] to-[hsl(210,100%,8%)] flex flex-col">
       <Helmet>
-        <title>Investor Pitch Deck - 1325.AI | Q2 2026</title>
+        <title>Investor Pitch Deck - 1325.AI | December 2026</title>
         <meta name="description" content="1325.AI investor pitch deck — the economic operating system for the Black economy. 46 patent claims, 8 revenue streams, $2.10T U.S. and $9.1T global market."  />
       </Helmet>
 
@@ -146,7 +146,7 @@ const PitchDeckPage: React.FC = () => {
           <div className="h-4 w-px bg-white/20" />
           <Badge className="bg-mansagold/20 text-mansagold border-mansagold/30">
             <Presentation className="w-3 h-3 mr-1" />
-            Investor Pitch Deck — Q2 2026
+            Investor Pitch Deck — December 2026
           </Badge>
         </div>
 

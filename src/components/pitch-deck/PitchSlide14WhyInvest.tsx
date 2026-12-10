@@ -16,8 +16,8 @@ import {
 const PitchSlide14WhyInvest: React.FC = () => {
   const reasons = [
     {
-      title: '45-Claim Patent Moat',
-      description: 'USPTO 63/969,202 with strategic amendment — $15–20M and 3–4 years for any competitor to replicate',
+      title: '46-Claim Patent Moat',
+      description: 'USPTO Provisional 63/969,202 with strategic amendment — $15–20M and 3–4 years for any competitor to replicate',
       icon: Lock,
       color: 'mansagold'
     },

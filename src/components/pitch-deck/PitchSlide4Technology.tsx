@@ -90,7 +90,7 @@ const PitchSlide4Technology: React.FC = () => {
           <div className="flex items-center justify-center gap-4 mb-4">
             <Badge className="bg-mansagold/20 text-mansagold border-mansagold/30 text-base px-5 py-2">
               <Lock className="w-4 h-4 mr-2" />
-              USPTO 63/969,202
+              USPTO Provisional 63/969,202
             </Badge>
             <Badge className="bg-purple-500/20 text-purple-400 border-purple-400/30 text-base px-5 py-2">
               46 Patent Claims Filed
