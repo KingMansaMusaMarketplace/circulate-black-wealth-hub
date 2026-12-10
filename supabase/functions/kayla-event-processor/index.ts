@@ -191,7 +191,7 @@ async function handleOnboardingEvent(
     title: "Welcome to 1325! 🎉",
     message: `Hey ${profile.full_name || "there"}! I'm Kayla, your AI concierge. I'm here to help you discover Black-owned businesses and make the most of our marketplace.`,
     type: "system",
-    is_read: false,
+    read: false,
   });
 
   return { success: true, message: `Welcome message sent to ${profile.full_name || recordId}` };
@@ -217,7 +217,7 @@ async function handleContentEvent(
     title: "Booking Confirmed! 📅",
     message: `Your booking with ${booking.businesses?.business_name || "the business"} is confirmed. Don't forget to leave a review after your visit!`,
     type: "booking",
-    is_read: false,
+    read: false,
   });
 
   return { success: true, message: `Booking follow-up queued for ${booking.businesses?.business_name}` };

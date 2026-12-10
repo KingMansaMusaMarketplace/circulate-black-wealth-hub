@@ -60,10 +60,9 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('suppressed_emails').delete().eq('email', email);
       if (error) throw error;
       await admin.from('security_audit_log').insert({
-        actor_id: userData.user.id,
+        user_id: userData.user.id,
         action: 'email_suppression_removed',
-        target_table: 'suppressed_emails',
-        details: { email },
+        table_name: 'suppressed_emails',
       });
       return new Response(JSON.stringify({ ok: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

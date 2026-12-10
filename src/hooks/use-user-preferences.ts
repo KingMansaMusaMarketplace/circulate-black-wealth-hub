@@ -83,8 +83,8 @@ export const useUserPreferences = () => {
         .upsert({
           user_id: user.id,
           ...updatedPreferences,
-          updated_at: new Date().toISOString()
-        });
+          last_updated: new Date().toISOString()
+        }, { onConflict: 'user_id' });
 
       if (error) throw error;
 

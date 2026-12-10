@@ -148,12 +148,12 @@ export const useOfflineSupport = () => {
       case 'business_favorite': {
         if (action.isFavorite) {
           const { error } = await supabase
-            .from('favorites')
+            .from('user_favorites')
             .upsert({ user_id: action.userId, business_id: action.businessId }, { onConflict: 'user_id,business_id' });
           if (error) throw error;
         } else {
           const { error } = await supabase
-            .from('favorites')
+            .from('user_favorites')
             .delete()
             .eq('user_id', action.userId)
             .eq('business_id', action.businessId);
@@ -173,10 +173,10 @@ export const useOfflineSupport = () => {
         const { error } = await supabase
           .from('reviews')
           .insert({
-            user_id: action.userId,
+            customer_id: action.userId,
             business_id: action.businessId,
             rating: action.rating,
-            comment: action.comment || '',
+            review_text: action.comment || '',
           });
         if (error) throw error;
         break;

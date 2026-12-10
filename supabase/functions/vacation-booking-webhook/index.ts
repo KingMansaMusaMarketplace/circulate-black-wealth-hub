@@ -73,8 +73,10 @@ serve(async (req) => {
             .from("vacation_bookings")
             .update({
               status: "confirmed",
-              payment_status: "paid",
-              paid_at: new Date().toISOString(),
+              confirmed_at: new Date().toISOString(),
+              ...(typeof session.payment_intent === "string"
+                ? { payment_intent_id: session.payment_intent }
+                : {}),
             })
             .eq("id", bookingId);
 
@@ -115,18 +117,28 @@ serve(async (req) => {
           // Create host payout record
           const hostPayout = parseFloat(session.metadata?.host_payout || "0");
           if (hostPayout > 0) {
-            await supabaseClient
+            const platformFee = parseFloat(session.metadata?.platform_fee || "0");
+            // One payout row per booking, even if Stripe delivers the notice twice.
+            const { data: existingPayout } = await supabaseClient
               .from("stays_host_payouts")
-              .insert({
-                host_id: session.metadata?.host_id,
-                booking_id: bookingId,
-                amount: hostPayout,
-                platform_fee: parseFloat(session.metadata?.platform_fee || "0"),
-                net_amount: hostPayout,
-                status: "pending",
-                payout_method: "stripe_connect",
-              });
-            logStep("Created payout record", { hostPayout });
+              .select("id")
+              .eq("booking_id", bookingId)
+              .limit(1);
+            if (!existingPayout || existingPayout.length === 0) {
+              const { error: payoutError } = await supabaseClient
+                .from("stays_host_payouts")
+                .insert({
+                  host_id: session.metadata?.host_id,
+                  booking_id: bookingId,
+                  gross_amount: hostPayout + platformFee,
+                  platform_fee: platformFee,
+                  net_amount: hostPayout,
+                  status: "pending",
+                  description: "Booking payout",
+                });
+              if (payoutError) logStep("Error creating payout record", { error: payoutError.message });
+              else logStep("Created payout record", { hostPayout });
+            }
           }
 
           logStep("Booking confirmed successfully", { bookingId });
@@ -139,13 +151,11 @@ serve(async (req) => {
         const bookingId = paymentIntent.metadata?.booking_id;
         
         if (bookingId) {
-          await supabaseClient
+          const { error } = await supabaseClient
             .from("vacation_bookings")
-            .update({
-              payment_status: "paid",
-              stripe_payment_intent_id: paymentIntent.id,
-            })
+            .update({ payment_intent_id: paymentIntent.id })
             .eq("id", bookingId);
+          if (error) logStep("Error saving payment reference", { error: error.message });
           logStep("Payment intent succeeded", { bookingId, paymentIntentId: paymentIntent.id });
         }
         break;
@@ -156,13 +166,16 @@ serve(async (req) => {
         const bookingId = paymentIntent.metadata?.booking_id;
         
         if (bookingId) {
-          await supabaseClient
+          const { error } = await supabaseClient
             .from("vacation_bookings")
             .update({
-              payment_status: "failed",
               status: "cancelled",
+              cancelled_at: new Date().toISOString(),
+              cancellation_reason: "Payment failed",
             })
-            .eq("id", bookingId);
+            .eq("id", bookingId)
+            .eq("status", "pending");
+          if (error) logStep("Error cancelling unpaid booking", { error: error.message });
           logStep("Payment failed, booking cancelled", { bookingId });
         }
         break;

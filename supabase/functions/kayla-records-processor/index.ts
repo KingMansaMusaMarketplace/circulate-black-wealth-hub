@@ -247,8 +247,8 @@ Respond with a JSON object:
         // Emit kayla event for expiration alert
         await supabase.from("kayla_event_queue").insert({
           event_type: "document_expiring",
-          business_id: doc.business_id,
           payload: {
+            business_id: doc.business_id,
             document_id: doc.id,
             file_name: doc.file_name,
             document_type: doc.document_type,

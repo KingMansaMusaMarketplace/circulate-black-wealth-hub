@@ -80,10 +80,9 @@ Deno.serve(async (req) => {
       // Log event
       await supabase.from("kayla_event_queue").insert({
         event_type: "supplier_diversity_scan",
-        business_id,
-        payload: { certifications_found: certifications.length },
+        payload: { business_id, certifications_found: certifications.length },
         status: "completed",
-      }).catch(() => {});
+      }).then(() => {}, () => {});
 
       return new Response(
         JSON.stringify({ success: true, certifications_recommended: certifications.length }),

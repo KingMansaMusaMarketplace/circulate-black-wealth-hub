@@ -227,8 +227,8 @@ Search query: ${query}`,
     try {
       await supabase.from("kayla_event_queue").insert({
         event_type: "reputation_scan_complete",
-        business_id,
         payload: {
+          business_id,
           total_found: mentions.length,
           new_mentions: newMentions.length,
           negative_count: newMentions.filter((m) => m.is_negative).length,

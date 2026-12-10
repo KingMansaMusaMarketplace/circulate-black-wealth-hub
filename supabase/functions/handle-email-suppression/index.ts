@@ -89,7 +89,6 @@ Deno.serve(async (req) => {
       {
         email: normalizedEmail,
         reason: payload.reason,
-        metadata: payload.metadata ?? null,
       },
       { onConflict: 'email' },
     )

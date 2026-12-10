@@ -146,7 +146,8 @@ const handler = async (req: Request): Promise<Response> => {
         subject: personalizedSubject,
         body: personalizedBody,
         performed_by: authResult.userId ?? performed_by,
-        performed_at: new Date().toISOString(),
+        completed_at: new Date().toISOString(),
+        is_completed: true,
         outcome: 'sent',
       });
 

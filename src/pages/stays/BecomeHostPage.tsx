@@ -41,7 +41,7 @@ const BecomeHostPage: React.FC = () => {
         phone: form.phone,
         city: form.city,
         property_type: form.property_type,
-        notes: form.notes,
+        message: form.notes,
         status: 'pending',
       } as any);
       if (error) throw error;

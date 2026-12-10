@@ -158,7 +158,7 @@ const PropertyReviews: React.FC<PropertyReviewsProps> = ({ propertyId, isHost = 
         .from('property_reviews')
         .update({
           host_response: responseText,
-          host_responded_at: new Date().toISOString(),
+          host_response_at: new Date().toISOString(),
         })
         .eq('id', reviewId);
 

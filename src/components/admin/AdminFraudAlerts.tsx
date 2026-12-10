@@ -67,7 +67,7 @@ const AdminFraudAlerts: React.FC = () => {
         .from('fraud_alerts')
         .update({
           status,
-          resolved_at: new Date().toISOString(),
+          investigated_at: new Date().toISOString(),
           resolution_notes: resolutionNotes,
         })
         .eq('id', alertId);

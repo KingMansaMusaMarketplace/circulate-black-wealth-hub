@@ -230,7 +230,7 @@ const handler = async (req: Request): Promise<Response> => {
         // Record email in database
         await supabase.from('email_notifications').insert({
           user_id: business.user_id,
-          type: 'commission_report',
+          email_type: 'commission_report',
           recipient_email: business.email,
           subject: `Your Commission Report for ${monthName}`,
           content: emailHtml,

@@ -57,7 +57,6 @@ serve(async (req) => {
             invoice_number: invoiceNumber,
             customer_name: recurring.customer_name,
             customer_email: recurring.customer_email,
-            issue_date: today,
             due_date: calculateDueDate(today, 30), // 30 days from today
             subtotal: recurring.subtotal,
             tax_rate: recurring.tax_rate,

@@ -173,10 +173,9 @@ Deno.serve(async (req) => {
       // Log to Kayla events
       await supabase.from("kayla_event_queue").insert({
         event_type: "loyalty_campaign_created",
-        business_id,
-        payload: { campaign_id: data.id, campaign_type, name },
+        payload: { business_id, campaign_id: data.id, campaign_type, name },
         status: "completed",
-      }).catch(() => {});
+      }).then(() => {}, () => {});
 
       return json({ success: true, campaign: data });
     }
@@ -343,7 +342,7 @@ Deno.serve(async (req) => {
           amount: noireCreditsToAward,
           transaction_type: "loyalty_engine_reward",
           description: `Loyalty Engine: ${trigger_event} reward`,
-        }).catch(() => {});
+        }).then(() => {}, () => {});
       }
 
       // Log loyalty event

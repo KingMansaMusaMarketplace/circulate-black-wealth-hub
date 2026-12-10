@@ -268,8 +268,8 @@ Generate your assessment using the following tool.`;
     // 5. Log event to kayla_event_queue
     await supabase.from("kayla_event_queue").insert({
       event_type: "credit_readiness_generated",
-      business_id,
       payload: {
+        business_id,
         report_id: report.id,
         overall_score: assessment.overall_score,
         estimated_range: assessment.estimated_borrowing_range,

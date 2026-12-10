@@ -508,11 +508,11 @@ async function resolveTickets(supabase: any, apiKey: string, businessId: string,
 
         if (analysis.can_auto_resolve && analysis.confidence >= 0.8) {
           // Auto-resolve: add response and close ticket
-          await supabase.from("ticket_responses").insert({
+          await supabase.from("support_ticket_messages").insert({
             ticket_id: ticket.id,
-            responder_id: null, // AI response
-            response: analysis.suggested_response,
-            is_internal: false
+            sender_id: null, // AI response
+            message: analysis.suggested_response,
+            is_internal_note: false
           });
 
           await supabase

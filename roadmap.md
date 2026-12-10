@@ -104,3 +104,13 @@
 - [ ] Thomas: add credits to the Perplexity web-search account (still refused: quota exceeded).
 - [ ] Offer: switch off the embeddings refresh schedule (job 18) that has failed every run since April 15; nothing on the site uses it.
 - [ ] One Stripe payment notice from about December 8 is still listed by Stripe as unconfirmed by one receiver; which one could not be seen from here.
+
+## Fix-everything pass — December 9, 2026 (evening)
+- [x] Mansa Stays: paid bookings now confirm (receiver was saving to fields that do not exist); host payout row recorded once per booking.
+- [x] Directory: saved-businesses list created so the heart button works; B2B Marketplace totals load for signed-out visitors; missing background pattern added; signed-out /profile goes to sign-in.
+- [x] Sixteen wrong-field saves corrected (email bounce list, recurring invoices, Kayla activity log and notifications, sponsor outreach log, commission report log, fraud alert resolve, Stays host reply and host application, preferences, support auto-reply); 12 functions redeployed.
+- [x] Embeddings refresh schedule (job 18) switched off; failing since April 15 and unused.
+- [ ] Thomas: add the Mansa Stays booking receiver's signing secret (STRIPE_VACATION_WEBHOOK_SECRET) — Stripe refuses delivery to it until then.
+- [ ] Thomas: add credits to the Perplexity web-search account.
+- [ ] Decision needed (money paths, not changed): Stays host payout account link saves to fields that do not exist; QR payment loyalty record is never saved; Susu payout-received mark is never saved; Kayla first welcome chat message is never saved.
+- [ ] Nine old schedules owned by the database's read-only account still cannot be edited from here.

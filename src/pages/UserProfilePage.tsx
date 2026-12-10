@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -161,6 +161,10 @@ export default function UserProfilePage() {
         </div>
       </div>
     );
+  }
+
+  if (!authLoading && !user) {
+    return <Navigate to="/login" replace />;
   }
 
   if (!profile) {
