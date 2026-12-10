@@ -1,0 +1,1 @@
+- City/category landing RPCs need expression indexes matching their slugify(...) text exactly; unindexed they timed out under crawlers.
