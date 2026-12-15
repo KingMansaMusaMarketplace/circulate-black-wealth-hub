@@ -95,7 +95,7 @@ export default function PilotMedicalAngels({ clinicId, patients, role = null, us
     return () => { live = false; };
   }, [clinical, reloadAlerts]);
 
-  const refresh = async () => { await Promise.all([enrollments.reload(), readings.reload(), alerts.reload(), timeLogs.reload()]); setTrackerRevision((r) => r + 1); };
+  const refresh = async () => { if (clinical) await db.rpc('hc_pilot_rpm_flag_missed', { _clinic: clinical }); await Promise.all([enrollments.reload(), readings.reload(), alerts.reload(), timeLogs.reload()]); setTrackerRevision((r) => r + 1); };
   const openAlerts = alerts.rows.filter((a) => a.status !== 'resolved');
 
   if (!perms.viewTracker) return <Card><CardContent className="p-6 text-sm text-muted-foreground">MedicalAngels.ai monitoring is open to the clinic’s doctors, nurses and billing staff.</CardContent></Card>;

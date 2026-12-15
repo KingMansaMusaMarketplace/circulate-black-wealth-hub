@@ -20,6 +20,10 @@
 - [ ] HubSpot sign-in and contact look-up are untested until the step above is done.
 
 # Roadmap — 1325 Clinical RCM (pilot, test patients only)
+## MedicalAngels.ai home monitoring — December 14, 2026
+- [x] MedicalAngels.ai section inside Pilot Patients: monitoring dashboard, alerts (out of range and missed readings, with who responded and when) and a billing tracker (16 days of readings / 20 staff minutes, counts only); saved for made-up test patients only.
+- [ ] Thomas: publish, sign in to the clinic workspace, open Pilot Patients → MedicalAngels.ai → Enroll a test patient → Load sample monitoring data, and click through it (the signed-in screens could not be opened by the build tool).
+- [ ] Later, each needs its own go-ahead: teach Ask Kayla about the new section; connect real home devices, patient messages and real patients (waits on written vendor quotes, signed privacy agreements and attorney clearance).
 ## Rehearsal visit scribe — December 8, 2026
 - [x] Add “Listen to visit” to the pilot visit-note editor: role-played visits for made-up test patients only, lines backed by exact words heard, clinician ticks lines into the unsaved draft; nothing stored, saved or signed automatically.
 - [x] Server now confirms the test patient for every note and visit recording.
