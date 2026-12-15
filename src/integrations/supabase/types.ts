@@ -12261,6 +12261,308 @@ export type Database = {
           },
         ]
       }
+      hc_pilot_rpm_alerts: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          clinic_id: string
+          created_at: string
+          detail: string
+          enrollment_id: string
+          id: string
+          kind: string
+          patient_id: string
+          reading_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          response_note: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          clinic_id: string
+          created_at?: string
+          detail: string
+          enrollment_id: string
+          id?: string
+          kind: string
+          patient_id: string
+          reading_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          response_note?: string | null
+          status?: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          clinic_id?: string
+          created_at?: string
+          detail?: string
+          enrollment_id?: string
+          id?: string
+          kind?: string
+          patient_id?: string
+          reading_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          response_note?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_rpm_alerts_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_rpm_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_rpm_alerts_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_rpm_alerts_reading_id_fkey"
+            columns: ["reading_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_rpm_readings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hc_pilot_rpm_enrollments: {
+        Row: {
+          clinic_id: string
+          consent_on: string
+          created_at: string
+          created_by: string
+          devices: string[]
+          dia_high: number
+          dia_low: number
+          education_on: string | null
+          ended_at: string | null
+          ended_reason: string | null
+          glucose_high: number
+          glucose_low: number
+          id: string
+          is_sample: boolean
+          patient_id: string
+          program: string
+          pulse_high: number
+          pulse_low: number
+          spo2_low: number
+          status: string
+          sys_high: number
+          sys_low: number
+          updated_at: string
+          updated_by: string | null
+          weight_gain_lb: number
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id: string
+          consent_on: string
+          created_at?: string
+          created_by?: string
+          devices: string[]
+          dia_high: number
+          dia_low: number
+          education_on?: string | null
+          ended_at?: string | null
+          ended_reason?: string | null
+          glucose_high: number
+          glucose_low: number
+          id?: string
+          is_sample?: boolean
+          patient_id: string
+          program: string
+          pulse_high: number
+          pulse_low: number
+          spo2_low: number
+          status?: string
+          sys_high: number
+          sys_low: number
+          updated_at?: string
+          updated_by?: string | null
+          weight_gain_lb: number
+        }
+        Update: {
+          clinic_id?: string
+          consent_on?: string
+          created_at?: string
+          created_by?: string
+          devices?: string[]
+          dia_high?: number
+          dia_low?: number
+          education_on?: string | null
+          ended_at?: string | null
+          ended_reason?: string | null
+          glucose_high?: number
+          glucose_low?: number
+          id?: string
+          is_sample?: boolean
+          patient_id?: string
+          program?: string
+          pulse_high?: number
+          pulse_low?: number
+          spo2_low?: number
+          status?: string
+          sys_high?: number
+          sys_low?: number
+          updated_at?: string
+          updated_by?: string | null
+          weight_gain_lb?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_rpm_enrollments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hc_pilot_rpm_readings: {
+        Row: {
+          clinic_id: string
+          created_at: string
+          created_by: string
+          enrollment_id: string
+          id: string
+          is_sample: boolean
+          kind: string
+          note: string | null
+          patient_id: string
+          pulse: number | null
+          taken_at: string
+          value: number
+          value2: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          created_by?: string
+          enrollment_id: string
+          id?: string
+          is_sample?: boolean
+          kind: string
+          note?: string | null
+          patient_id: string
+          pulse?: number | null
+          taken_at: string
+          value: number
+          value2?: number | null
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          created_by?: string
+          enrollment_id?: string
+          id?: string
+          is_sample?: boolean
+          kind?: string
+          note?: string | null
+          patient_id?: string
+          pulse?: number | null
+          taken_at?: string
+          value?: number
+          value2?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_rpm_readings_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_rpm_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_rpm_readings_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hc_pilot_rpm_time_logs: {
+        Row: {
+          activity: string
+          alert_id: string | null
+          attested: boolean
+          clinic_id: string
+          created_at: string
+          created_by: string
+          enrollment_id: string
+          id: string
+          is_sample: boolean
+          minutes: number
+          note: string | null
+          patient_id: string
+          performed_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity: string
+          alert_id?: string | null
+          attested?: boolean
+          clinic_id: string
+          created_at?: string
+          created_by?: string
+          enrollment_id: string
+          id?: string
+          is_sample?: boolean
+          minutes: number
+          note?: string | null
+          patient_id: string
+          performed_on: string
+        }
+        Update: {
+          activity?: string
+          alert_id?: string | null
+          attested?: boolean
+          clinic_id?: string
+          created_at?: string
+          created_by?: string
+          enrollment_id?: string
+          id?: string
+          is_sample?: boolean
+          minutes?: number
+          note?: string | null
+          patient_id?: string
+          performed_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hc_pilot_rpm_time_logs_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_rpm_alerts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_rpm_time_logs_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_rpm_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hc_pilot_rpm_time_logs_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "hc_pilot_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hc_pilot_social_screenings: {
         Row: {
           answers: NonNullable<Json>
@@ -32387,6 +32689,22 @@ export type Database = {
           _submission: string
         }
         Returns: string
+      }
+      hc_pilot_rpm_flag_missed: { Args: { _clinic: string }; Returns: number }
+      hc_pilot_rpm_load_samples: { Args: { _clinic: string }; Returns: number }
+      hc_pilot_rpm_summary: {
+        Args: { _clinic: string; _from: string; _to: string; _tz?: string }
+        Returns: {
+          education_on: string
+          enrollment_id: string
+          open_alerts: number
+          patient_id: string
+          program: string
+          reading_days: number
+          staff_minutes: number
+          started_on: string
+          status: string
+        }[]
       }
       hc_pilot_seed_samples: { Args: { _clinic: string }; Returns: number }
       hc_pilot_slot_first_waiter: { Args: { _slot: string }; Returns: string }

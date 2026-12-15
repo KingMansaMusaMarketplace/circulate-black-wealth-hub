@@ -114,7 +114,7 @@ export default function HealthWorkspacePage() {
     else if (view === 'care') setTab('care');
     else if (view === 'doccheck') setTab('doccheck');
     else if (view === 'pilot') setTab('pilot-patients');
-    else if (view === 'boost' || view === 'schedule' || view === 'billing' || view === 'inbox') { setPilotView(view); setTab('pilot-patients'); }
+    else if (view === 'boost' || view === 'schedule' || view === 'billing' || view === 'inbox' || view === 'angels') { setPilotView(view); setTab('pilot-patients'); }
     else if (view === 'portal') setPortalMode(true);
   }, [searchParams]);
 

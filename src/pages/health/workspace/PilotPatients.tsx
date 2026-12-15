@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowLeft, CalendarDays, ChevronDown, Eye, FlaskConical, History, Inbox, LayoutDashboard, Lock, MessageSquare, Plus, Receipt, Rocket, ShieldCheck, RotateCcw, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarDays, ChevronDown, Eye, FlaskConical, HeartPulse, History, Inbox, LayoutDashboard, Lock, MessageSquare, Plus, Receipt, Rocket, ShieldCheck, RotateCcw, Users } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -45,8 +45,9 @@ import { ChartVideoCard } from './PilotVideoVisit';
 import { CareRemindersCard } from './PilotCareReminders';
 import { PortalInbox, PortalTeamPanel } from './PilotPortal';
 import PilotWorkQueue from './PilotWorkQueue';
+import PilotMedicalAngels from './PilotMedicalAngels';
 
-export type PilotView = 'dashboard' | 'patients' | 'work' | 'schedule' | 'inbox' | 'billing' | 'boost' | 'chartlog' | 'activity' | 'golive';
+export type PilotView = 'dashboard' | 'patients' | 'work' | 'schedule' | 'inbox' | 'billing' | 'angels' | 'boost' | 'chartlog' | 'activity' | 'golive';
 type View = PilotView;
 type Props = { clinicId: string; isOwner?: boolean; userId?: string | null; role?: string | null; clinicName?: string; initialView?: PilotView };
 
@@ -141,6 +142,7 @@ function PilotPatientsInner({ clinicId, isOwner, userId = null, role = null, cli
     { k: 'schedule', l: 'Schedule', i: CalendarDays },
     { k: 'inbox', l: 'Portal inbox', i: Inbox, show: perms.portalTeam },
     { k: 'billing', l: 'Practice billing', i: Receipt, show: perms.workClaims },
+    { k: 'angels', l: 'MedicalAngels.ai (home monitoring)', i: HeartPulse, show: perms.readChart || perms.workClaims },
     { k: 'boost', l: 'BOOST (connect an EHR)', i: Rocket, show: perms.useBoost },
     { k: 'chartlog', l: 'Chart-opened log', i: Eye, owner: true },
     { k: 'activity', l: 'Full activity log', i: History, owner: true },
@@ -185,6 +187,7 @@ function PilotPatientsInner({ clinicId, isOwner, userId = null, role = null, cli
       {view === 'schedule' && <PilotSchedule clinicId={clinicId} patients={patients.rows} perms={perms} onOpenPatient={(id) => openPatient(id)} onPatientChanged={patients.reload} />}
       {view === 'inbox' && <PortalInbox clinicId={clinicId} patients={patients.rows} perms={perms} onOpenPatient={(id) => openPatient(id, 'portal')} />}
       {view === 'billing' && <PilotBilling key={`billing:${billingFocus?.patientId ?? 'all'}:${billingFocus?.claimId ?? ''}`} clinicId={clinicId} patients={patients.rows} perms={perms} clinicName={clinicName} initialPatientId={billingFocus?.patientId} initialClaimId={billingFocus?.claimId} />}
+      {view === 'angels' && (perms.readChart || perms.workClaims) && <PilotMedicalAngels clinicId={clinicId} patients={patients.rows} role={myRole} userId={userId} />}
       {view === 'boost' && perms.useBoost && <PilotBoost />}
       {view === 'golive' && <PilotGoLive clinicId={clinicId} onPatientSaved={async (id) => { await patients.reload(); setOpenId(id); }} />}
       {view === 'patients' && (
