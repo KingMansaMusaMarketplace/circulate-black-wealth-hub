@@ -120,3 +120,7 @@
 - [ ] Nine old schedules owned by the database's read-only account still cannot be edited from here.
 - [x] Wider scan (Dec 9, late): Kayla's look-ups for reviews, loyalty points, bookings and at-risk customers corrected; community feed, loyalty history, karma leaderboard, business alerts, onboarding check, booking reminders, review analysis and Kayla's welcome chat corrected; 10 more functions redeployed. Run the Kayla scoreboard (Kayla's grounding changed).
 - [ ] Still reading or saving in places that do not exist (not changed, mostly admin reports and older helpers): admin sales-agent/export/AI analytics screens, sponsor click and view counters, ambassador download counter, business value tracker, commission report, weekly health email, notification digest, material recommendations, Kayla credit/investment readiness expense and invoice look-ups, records list.
+
+## Fox Rothschild engagement — December 16, 2026
+- [x] Reply drafted in Files (fox-rothschild-reply.md) with company name, address, Owner(s) = Thomas D. Bowling 100% owner, email, phone, preferred contact = email; corporate documents deferred to a follow-up.
+- [ ] Thomas: send the reply to David DiGiacomo (cc Clarence Smith), then gather and send articles of incorporation, bylaws, EIN confirmation, and shareholder/operating records.
