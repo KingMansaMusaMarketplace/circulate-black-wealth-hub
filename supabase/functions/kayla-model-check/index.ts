@@ -10,7 +10,7 @@ import { listModels } from "npm:@lovable.dev/ai-gateway@0.1.22";
 import { requireAdminOrCron, authErrorResponse } from "../_shared/auth-guard.ts";
 import {
   CANDIDATES_SHOWN, MIN_PAIRED, MODELS_SETTING_KEY, RUN_STALL_MINUTES, SEATS, SEAT_LABEL, TRIALS_PER_DAY,
-  clearModelCache, isModelId, judgeTrial, modelStanding, modelsFromSetting, pickCandidates, pickTrialCases, switchOffered,
+  clearModelCache, isModelId, judgeTrial, modelStanding, modelsFromSetting, pickCandidates, readTrialCases, switchOffered,
   type CatalogModel, type Seat,
 } from "../_shared/kayla-models.ts";
 
@@ -147,15 +147,10 @@ async function settle(admin: any) {
   if (done) await startNext(admin);
 }
 
-async function createTrial(admin: any, seat: Seat, current: string, candidate: string, source: "manual" | "quarterly"): Promise<{ ok: true } | { ok: false; error: string }> {
-  const [{ data: cases, error: cErr }, { data: recent, error: rErr }] = await Promise.all([
-    admin.from("kayla_benchmark_cases").select("id").eq("is_active", true).neq("category", "clinical").limit(400),
-    admin.from("kayla_benchmark_results").select("case_id, model_used").order("created_at", { ascending: false }).limit(1000),
-  ]);
-  if (cErr || rErr) return { ok: false, error: "The test questions could not be read. Please try again." };
-  const caseIds = pickTrialCases((cases ?? []).map((c: any) => c.id), recent ?? [], current);
+async function createTrial(admin: any, seat: Seat, current: string, candidate: string, source: "manual" | "quarterly"): Promise<{ ok: true } | { ok: false; error: string; code?: string }> {
+  const caseIds = (await readTrialCases(admin, [current]))[current];
   if (caseIds.length < MIN_PAIRED) {
-    return { ok: false, error: "There are not enough recent test answers from the model in use to compare against. Run the full test on the Kayla scoreboard once, then try again." };
+    return { ok: false, code: "baseline_required", error: "Run the full test on the Kayla scoreboard once, then return here to compare models. Nothing was changed." };
   }
   const { error } = await admin.from("kayla_model_trials").insert({ seat, current_model: current, candidate_model: candidate, source, case_ids: caseIds });
   if (error) return { ok: false, error: error.code === "23505" ? "That model has already been tested against the model in use." : "The test could not be saved." };
@@ -165,11 +160,14 @@ async function createTrial(admin: any, seat: Seat, current: string, candidate: s
 async function overview(admin: any) {
   await settle(admin);
   const [setting, list] = await Promise.all([readSetting(admin), catalog()]);
+  let coverage: Record<string, string[]> | null = null;
+  try { coverage = await readTrialCases(admin, [setting.quick, setting.deep]); } catch { /* unknown, not zero */ }
   const seats: Record<string, unknown> = {};
   for (const seat of SEATS) {
     const model = setting[seat];
     seats[seat] = {
       label: SEAT_LABEL[seat], model, previous: setting.previous[seat] ?? null,
+      baselineReady: coverage ? coverage[model].length >= MIN_PAIRED : null,
       standing: list ? modelStanding(list, model) : null,
       candidates: list ? pickCandidates(list, model, await triedFor(admin, seat, model)).slice(0, CANDIDATES_SHOWN) : [],
     };
@@ -236,7 +234,9 @@ Deno.serve(async (req) => {
       if (capErr) return json({ error: "Today's limit could not be checked. Please try again." }, 503);
       if ((count ?? 0) >= TRIALS_PER_DAY) return json({ error: `The limit is ${TRIALS_PER_DAY} model tests a day. Please try again tomorrow.` }, 429);
       const made = await createTrial(admin, body.seat, current, body.candidate, "manual");
-      if (!made.ok) return json({ error: made.error }, 409);
+      if (!made.ok) return made.code === "baseline_required"
+        ? json({ ok: false, code: made.code, message: made.error })
+        : json({ error: made.error }, 409);
       await startNext(admin);
       return json({ ok: true });
     }

@@ -212,3 +212,28 @@ export function pickTrialCases(
   }
   return [...latest.entries()].filter(([, model]) => model === currentModel).map(([id]) => id).sort().slice(0, max);
 }
+
+/** Trials must not overwrite the routing evidence from ordinary scoreboard runs. */
+export async function readTrialCases(admin: any, currentModels: string[]): Promise<Record<string, string[]>> {
+  const { data: cases, error } = await admin.from("kayla_benchmark_cases").select("id")
+    .eq("is_active", true).neq("category", "clinical").limit(400);
+  if (error) throw new Error("The test questions could not be read. Please try again.");
+  const ids = (cases ?? []).map((c: any) => c.id as string);
+  const latest = new Map<string, { case_id: string; model_used: string | null }>();
+  if (ids.length) {
+    // Page through duplicates rather than letting one frequently tested question crowd out others.
+    let complete = false;
+    for (let page = 0; page < 20; page++) {
+      const { data, error: resultsError } = await admin.from("kayla_benchmark_results")
+        .select("case_id, model_used, kayla_benchmark_runs!inner(kind)")
+        .in("case_id", ids).neq("kayla_benchmark_runs.kind", "model_trial")
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
+        .range(page * 1000, (page + 1) * 1000 - 1);
+      if (resultsError) throw new Error("The test answers could not be read. Please try again.");
+      for (const r of data ?? []) if (!latest.has(r.case_id)) latest.set(r.case_id, r);
+      if ((data ?? []).length < 1000 || latest.size === ids.length) { complete = true; break; }
+    }
+    if (!complete) throw new Error("The test history could not be fully checked. Please try again.");
+  }
+  return Object.fromEntries(currentModels.map((model) => [model, pickTrialCases(ids, [...latest.values()], model)]));
+}

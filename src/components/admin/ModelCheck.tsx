@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +11,7 @@ import { AlertTriangle, FlaskConical, Loader2, RotateCcw } from 'lucide-react';
 type Seat = 'quick' | 'deep';
 interface Candidate { id: string; name: string; releasedOn: string | null; costRatio: number | null; namedReplacement: boolean }
 interface Standing { known: boolean; name: string; retiring: boolean; retiresOn: string | null; replacedBy: string | null }
-interface SeatInfo { label: string; model: string; previous: string | null; standing: Standing | null; candidates: Candidate[] }
+interface SeatInfo { label: string; model: string; previous: string | null; standing: Standing | null; candidates: Candidate[]; baselineReady: boolean | null }
 interface Summary {
   compared: number; currentAverage: number | null; candidateAverage: number | null;
   currentPassed: number; candidatePassed: number; unanswered: number; reason: string;
@@ -59,6 +60,7 @@ const costText = (ratio: number | null) => {
 const ModelCheck: React.FC = () => {
   const queryClient = useQueryClient();
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [baselineMessage, setBaselineMessage] = React.useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['kayla-model-check'],
@@ -73,6 +75,7 @@ const ModelCheck: React.FC = () => {
 
   const call = async (key: string, body: Action, done: string) => {
     setBusy(key);
+    setBaselineMessage(null);
     try {
       const { data, error } = await supabase.functions.invoke('kayla-model-check', { body });
       if (error) {
@@ -81,7 +84,13 @@ const ModelCheck: React.FC = () => {
         toast.error(message);
         return;
       }
+      if (data?.code === 'baseline_required') {
+        setBaselineMessage(data.message);
+        await queryClient.invalidateQueries({ queryKey: ['kayla-model-check'] });
+        return;
+      }
       if (data?.error) { toast.error(typeof data.error === 'string' ? data.error : 'That did not go through.'); return; }
+      if (data?.ok !== true) { toast.error('The action could not be confirmed. Nothing was changed.'); return; }
       toast.success(done);
       await queryClient.invalidateQueries({ queryKey: ['kayla-model-check'] });
     } catch {
@@ -106,6 +115,12 @@ const ModelCheck: React.FC = () => {
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
       {error && <p className="text-sm text-destructive">This page could not be loaded. Please refresh.</p>}
+      {baselineMessage && (
+        <div role="status" className="rounded-md border border-border p-3 text-sm text-foreground">
+          <p>{baselineMessage}</p>
+          <Link className="underline" to="/admin/kayla-scoreboard">Open Kayla scoreboard</Link>
+        </div>
+      )}
 
       {data && (
         <>
@@ -150,6 +165,14 @@ const ModelCheck: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
+                      {s.baselineReady !== true && (
+                        <div className="rounded-md border border-border p-3 text-sm text-foreground">
+                          <p>{s.baselineReady === false
+                            ? 'Run the full test on the Kayla scoreboard with the model in use before comparing newer models.'
+                            : 'Test readiness could not be checked. Refresh before starting a comparison.'}</p>
+                          <Link className="underline" to="/admin/kayla-scoreboard">Open Kayla scoreboard</Link>
+                        </div>
+                      )}
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">Newer models you can test</p>
                       {s.candidates.length === 0 && (
                         <p className="text-sm text-muted-foreground">{data.catalogRead ? 'Nothing newer to test right now.' : 'Not available right now.'}</p>
@@ -162,7 +185,7 @@ const ModelCheck: React.FC = () => {
                             </p>
                             <p className="text-xs text-muted-foreground">{c.releasedOn ? `Released ${day(c.releasedOn)} · ` : ''}{costText(c.costRatio)}</p>
                           </div>
-                          <Button size="sm" variant="outline" disabled={busy === `start-${seat}-${c.id}`}
+                          <Button size="sm" variant="outline" disabled={busy !== null || s.baselineReady !== true}
                             onClick={() => call(`start-${seat}-${c.id}`, { action: 'start', seat, candidate: c.id }, 'Test started. It takes about 10 to 20 minutes; you can leave this page.')}>
                             Test it
                           </Button>

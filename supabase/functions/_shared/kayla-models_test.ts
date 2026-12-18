@@ -1,6 +1,6 @@
 import { assertEquals, assert } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
-  DEFAULT_MODELS, judgeTrial, modelStanding, modelsFromSetting, pickCandidates, pickTrialCases, switchOffered,
+  DEFAULT_MODELS, judgeTrial, modelStanding, modelsFromSetting, pickCandidates, pickTrialCases, readTrialCases, switchOffered,
   type CatalogModel, type TrialRow,
 } from "./kayla-models.ts";
 
@@ -97,4 +97,33 @@ Deno.test("comparison questions are those the model in use answered the last tim
   ];
   assertEquals(pickTrialCases(["a", "b", "c"], recent, CUR), ["a", "c"]);
   assert(pickTrialCases(["a", "b", "c"], recent, CUR, 1).length === 1);
+});
+
+Deno.test("ordinary scoreboard evidence excludes model trials and pages past repeated questions", async () => {
+  const ids = Array.from({ length: 8 }, (_, i) => `q${i}`);
+  const pages = [Array.from({ length: 1000 }, () => ({ case_id: "q0", model_used: CUR })),
+    ids.slice(1).map((case_id) => ({ case_id, model_used: CUR }))];
+  const ranges: number[] = [];
+  const filters: unknown[] = [];
+  const admin = { from(table: string) {
+    const query: any = {
+      select: () => query, eq: () => query,
+      neq: (column: string, value: string) => { filters.push([table, column, value]); return query; },
+      in: (_column: string, values: string[]) => { assertEquals(values, ids); return query; },
+      order: () => query,
+      limit: async () => ({ data: ids.map((id) => ({ id })), error: null }),
+      range: async (start: number) => { ranges.push(start); return { data: pages[start / 1000], error: null }; },
+    }; return query;
+  } };
+  assertEquals((await readTrialCases(admin, [CUR]))[CUR], ids);
+  assertEquals(ranges, [0, 1000]);
+  assert(filters.some((f) => JSON.stringify(f) === JSON.stringify(["kayla_benchmark_results", "kayla_benchmark_runs.kind", "model_trial"])));
+});
+
+Deno.test("unreadable scoreboard evidence is unknown rather than permission to compare", async () => {
+  const query: any = { select: () => query, eq: () => query, neq: () => query,
+    limit: async () => ({ data: null, error: { message: "unreadable" } }) };
+  let failed = false;
+  try { await readTrialCases({ from: () => query }, [CUR]); } catch { failed = true; }
+  assertEquals(failed, true);
 });
