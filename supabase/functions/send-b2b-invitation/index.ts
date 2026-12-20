@@ -130,7 +130,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
     const { data: lead } = await guardClient
       .from("b2b_external_leads")
-      .select("owner_email, contact_info, invitation_count, is_converted, discovered_by_user_id")
+      .select("business_name, category, owner_email, contact_info, invitation_count, is_converted, discovered_by_user_id")
       .eq("id", leadId)
       .maybeSingle();
     const storedEmail = String(lead?.owner_email || (lead?.contact_info as any)?.email || "").trim();
@@ -155,7 +155,9 @@ const handler = async (req: Request): Promise<Response> => {
     const recipientEmail = storedEmail;
 
     // Sanitize inputs to prevent XSS in emails
-    const sanitizedBusinessName = businessName.replace(/[<>]/g, '').slice(0, 120);
+    // The business name and category shown in the email come from the saved lead, never from the request.
+    const sanitizedBusinessName = String((lead as any).business_name || '').replace(/[<>]/g, '').slice(0, 120) || 'there';
+    const leadCategory = String((lead as any).category || '').replace(/[<>]/g, '').slice(0, 80);
     const sanitizedInviterName = String((inviterProfile as any)?.full_name || '').replace(/[<>]/g, '').slice(0, 80) || 'A 1325.AI member';
     const sanitizedInviterBusinessName = ownedBiz?.business_name?.replace(/[<>]/g, '').slice(0, 120);
     // Only admins may add a personal note; other senders get the standard platform message.
@@ -168,7 +170,7 @@ const handler = async (req: Request): Promise<Response> => {
       utm_source: 'b2b_invitation',
       utm_medium: 'email',
       utm_campaign: 'lead_discovery',
-      utm_content: category || 'general',
+      utm_content: leadCategory || 'general',
       ...(leadId && { lead_id: leadId }),
       ...(invitationToken && { token: invitationToken })
     });
@@ -214,12 +216,12 @@ const handler = async (req: Request): Promise<Response> => {
                   <tr>
                     <td style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 16px; padding: 40px; border: 1px solid rgba(255,255,255,0.1);">
                       <h2 style="color: #ffffff; font-size: 24px; margin: 0 0 20px 0;">
-                        Hello ${sanitizedBusinessName}! 👋
+                        Hello ${esc(sanitizedBusinessName)}! 👋
                       </h2>
                       
                       <p style="color: #cbd5e1; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
                         <strong style="color: #f59e0b;">${sanitizedInviterName}</strong>${sanitizedInviterBusinessName ? ` from <strong style="color: #f59e0b;">${sanitizedInviterBusinessName}</strong>` : ''} 
-                        discovered your business while searching for <strong style="color: #3b82f6;">${esc(category || 'business services')}</strong> suppliers 
+                        discovered your business while searching for <strong style="color: #3b82f6;">${esc(leadCategory || 'business services')}</strong> suppliers 
                         and thinks you'd be a great fit for our community!
                       </p>
                       

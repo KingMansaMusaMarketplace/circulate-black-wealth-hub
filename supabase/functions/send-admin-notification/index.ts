@@ -316,7 +316,7 @@ const handler = async (req: Request): Promise<Response> => {
         throw new Error(`Unknown notification type: ${type}`);
     }
 
-    console.log(`Sending admin notification to ${recipients.join(', ')}`);
+    console.log(`Sending admin notification to ${recipients.length} recipient(s)`);
     
     const emailResponse = await resend.emails.send({
       from: "1325.AI Admin <admin@1325.ai>",

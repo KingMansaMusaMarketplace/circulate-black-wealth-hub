@@ -345,6 +345,28 @@ serve(async (req) => {
           );
         }
 
+        // Only the organizer may move the circle on, and only after this round's payout has been released.
+        if (circle.created_by !== callerId) {
+          return new Response(
+            JSON.stringify({ success: false, error: 'Only the circle organizer can advance the round' }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
+          );
+        }
+        const { data: roundFunds, error: roundError } = await supabase
+          .from('susu_escrow')
+          .select('status')
+          .eq('circle_id', circle_id)
+          .eq('round_number', circle.current_round);
+        if (roundError) throw roundError;
+        const released = (roundFunds || []).filter((f: any) => f.status === 'released').length;
+        const stillHeld = (roundFunds || []).some((f: any) => f.status === 'held');
+        if (released === 0 || stillHeld) {
+          return new Response(
+            JSON.stringify({ success: false, error: 'Release this round\'s payout before advancing' }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 409 }
+          );
+        }
+
         const nextRound = circle.current_round + 1;
         const isComplete = nextRound > (circle.susu_memberships?.length || 0);
 

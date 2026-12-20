@@ -195,7 +195,8 @@ Deno.serve(async (req) => {
 
     // ===== PREMIUM BRAIN + SELF-CHECK for strategy, money, legal, forecasts =====
     if (wantsPremium(category, lastUserMsg)) {
-      const premium = await premiumChatAnswer({ systemPrompt, messages, lovableApiKey: LOVABLE_API_KEY, label: "ai-chat-premium" });
+      // Caller-supplied earlier replies are folded into a labelled transcript, never passed as real assistant turns.
+      const premium = await premiumChatAnswer({ systemPrompt, messages: foldHistory(messages, undefined, { maxTurns: 12 }), lovableApiKey: LOVABLE_API_KEY, label: "ai-chat-premium" });
       if (premium) {
         console.log(`[ai-chat] premium answer (reviewed=${premium.reviewed})`);
         const encoder = new TextEncoder();

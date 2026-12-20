@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { FlagshipHeader, FlagshipFooter } from '@/components/homepage/FlagshipChrome';
-import { OS_STATIONS, OS_TOOL_COUNT } from './os-stations';
+import { OS_OUTLINE, OS_TOOL_COUNT } from './os-stations';
 import '@/components/homepage/flagship.css';
 
 const empty = { name: '', company: '', role: '', email: '', phone: '' };
@@ -40,7 +40,7 @@ export default function OsTourPage() {
           <h1 className="text-4xl md:text-5xl font-semibold leading-tight mb-6">See the full 1325 Operating System.</h1>
           <p className="text-muted-foreground text-lg mb-8">{OS_TOOL_COUNT} tools across six stations, run by Kayla. Request access and our team will review your request.</p>
           <ul className="grid sm:grid-cols-2 gap-3">
-            {OS_STATIONS.map((s, i) => <li key={s.id} className="border border-border rounded-lg p-4"><span className="text-primary text-xs">STATION {i + 1}</span><p className="font-medium mt-1">{s.title}</p><p className="text-muted-foreground text-sm mt-1">{s.tools.length} tools</p></li>)}
+            {OS_OUTLINE.map((s, i) => <li key={s.id} className="border border-border rounded-lg p-4"><span className="text-primary text-xs">STATION {i + 1}</span><p className="font-medium mt-1">{s.title}</p><p className="text-muted-foreground text-sm mt-1">{s.toolCount} tools</p></li>)}
           </ul>
         </section>
         <section className="border border-border rounded-xl p-6 md:p-8 bg-card self-start">

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useServerAdminVerification } from '@/hooks/useServerAdminVerification';
 import { FlagshipHeader, FlagshipFooter } from '@/components/homepage/FlagshipChrome';
-import { OS_STATIONS, OS_TOOL_COUNT, SAMPLE_BUSINESS } from './os-stations';
+import { OS_TOOL_COUNT, type OsContent } from './os-stations';
 import { DispatchBoard, MarketingSandbox } from './OsPilotStations';
 import { CommercePilot, CommunityPilot, FinancePilot, OperationsPilot } from './OsPilotStations2';
 import '@/components/homepage/flagship.css';
@@ -19,8 +19,10 @@ const TOKEN_KEY = 'os_walkthrough_access';
 export default function OsDashboardPage() {
   const { user } = useAuth();
   const { isAdmin, isVerifying } = useServerAdminVerification();
-  const [active, setActive] = useState(OS_STATIONS[0].id);
-  const station = OS_STATIONS.find(s => s.id === active) ?? OS_STATIONS[0];
+  const [content, setContent] = useState<OsContent | null>(null);
+  const [active, setActive] = useState('command');
+  const stations = content?.stations ?? [];
+  const station = stations.find(s => s.id === active) ?? stations[0];
   const [params, setParams] = useSearchParams();
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const [checking, setChecking] = useState(false);
@@ -36,7 +38,7 @@ export default function OsDashboardPage() {
     supabase.functions.invoke('os-access', { body: { action: 'open', token } }).then(({ data }) => {
       if (data?.ok) {
         const remaining = Date.parse(data.viewing_expires_at) - Date.parse(data.server_now);
-        if (remaining > 0 && remaining <= 60 * 60_000) { setViewer({ name: data.name, email: data.email, expiresAt: Date.now() + remaining }); return; }
+        if (remaining > 0 && remaining <= 60 * 60_000 && Array.isArray(data.content?.stations)) { setContent(data.content); setViewer({ name: data.name, email: data.email, expiresAt: Date.now() + remaining }); return; }
       }
       sessionStorage.removeItem(TOKEN_KEY);
       setDenied('Your viewing hour has ended or this link is not valid. You can request a new walkthrough.');
@@ -44,11 +46,21 @@ export default function OsDashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Administrators receive the materials only after the server confirms their role.
+  useEffect(() => {
+    if (!isAdmin || content) return;
+    let live = true;
+    supabase.functions.invoke('os-access', { body: { action: 'content' } }).then(({ data }) => {
+      if (live && Array.isArray(data?.content?.stations)) setContent(data.content);
+    });
+    return () => { live = false; };
+  }, [isAdmin, content]);
+
   useEffect(() => {
     if (!viewer) return;
     const t = setInterval(() => {
       setNow(Date.now());
-      if (Date.now() >= viewer.expiresAt) { sessionStorage.removeItem(TOKEN_KEY); setViewer(null); setDenied('Your viewing hour has ended. Thank you for touring the 1325 Operating System.'); }
+      if (Date.now() >= viewer.expiresAt) { sessionStorage.removeItem(TOKEN_KEY); setViewer(null); if (!isAdmin) setContent(null); setDenied('Your viewing hour has ended. Thank you for touring the 1325 Operating System.'); }
     }, 1000);
     return () => clearInterval(t);
   }, [viewer]);
@@ -66,18 +78,19 @@ export default function OsDashboardPage() {
       <Button asChild className="flagship-action"><Link to="/os-tour">Request access</Link></Button>
     </div>
   );
+  else if (!content || !station) body = <p className="py-24 text-center text-muted-foreground">Opening the walkthrough…</p>;
   else body = (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
           <p className="text-primary text-sm font-medium">1325 OPERATING SYSTEM · SAMPLE DATA ONLY</p>
-          <h1 className="text-3xl md:text-4xl font-semibold mt-2">{SAMPLE_BUSINESS}</h1>
+          <h1 className="text-3xl md:text-4xl font-semibold mt-2">{content.business}</h1>
         </div>
         <p className="text-muted-foreground text-sm">{OS_TOOL_COUNT} tools · 6 stations · viewing as {viewer ? `${viewer.name} · ${minutesLeft} min left` : user?.email}</p>
       </div>
       <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
         <nav aria-label="Stations" className="flex lg:flex-col gap-2 overflow-x-auto">
-          {OS_STATIONS.map((s, i) => (
+          {stations.map((s, i) => (
             <Button key={s.id} variant={s.id === active ? 'default' : 'ghost'} className="justify-start shrink-0 h-auto py-3 text-left whitespace-normal" onClick={() => setActive(s.id)} aria-pressed={s.id === active}>
               <span><span className="block text-xs opacity-70">Station {i + 1}</span>{s.title}</span>
             </Button>

@@ -10,6 +10,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-csrf-token",
 };
 
+const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 interface WelcomeEmailRequest {
   userId: string;
   email: string;
@@ -193,7 +195,7 @@ function generateWelcomeEmailHTML(props: {
         </div>
         <div class="content">
           <h1 class="title">${content.title}</h1>
-          <p class="text">Hello ${props.fullName},</p>
+          <p class="text">Hello ${esc(String(props.fullName).slice(0, 100))},</p>
           <p class="text">${content.intro}</p>
           
           <div class="features">

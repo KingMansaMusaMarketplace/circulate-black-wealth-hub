@@ -68,14 +68,16 @@ Deno.serve(async (req) => {
 
     // Only notify about a message that was actually just saved for this business.
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
-    const { data: savedRequest } = await supabase
+    // Each saved message can notify the owner once only, so the email cannot be re-sent on demand.
+    const { data: claimed } = await supabase
       .from('business_contact_requests')
-      .select('id')
+      .update({ owner_notified_at: new Date().toISOString() })
       .eq('business_id', businessId)
       .eq('subject', safeSubject)
       .gte('created_at', since)
-      .limit(1)
-      .maybeSingle()
+      .is('owner_notified_at', null)
+      .select('id, sender_name, subject')
+    const savedRequest = claimed?.[0]
     if (!savedRequest) {
       return new Response(
         JSON.stringify({ error: 'No recent message found for this business' }),
@@ -125,8 +127,8 @@ Deno.serve(async (req) => {
         idempotencyKey: `biz-contact-${businessId}-${Date.now()}`,
         templateData: {
           businessName: business.business_name,
-          senderName,
-          subject,
+          senderName: String(savedRequest.sender_name || safeSenderName).slice(0, 100),
+          subject: String(savedRequest.subject || safeSubject).slice(0, 200),
         },
       },
     })

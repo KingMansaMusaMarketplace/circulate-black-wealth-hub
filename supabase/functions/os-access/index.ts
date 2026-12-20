@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Resend } from 'https://esm.sh/resend@2.0.0';
 import { decisionLinks, decisionButtonsHtml } from '../_shared/email-decision-token.ts';
+import { SAMPLE_BUSINESS, OS_STATIONS } from './stations.ts';
 import { decideOsRequest, hashToken, esc, OS_FROM, OS_OWNER_EMAIL, OS_VIEW_MINUTES } from '../_shared/os-access.ts';
 
 const cors = {
@@ -36,9 +37,10 @@ Deno.serve(async (req) => {
     if (!full_name || !company || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Please fill in your name, business and a valid email.' }, 400);
     const since = new Date(Date.now() - 3600_000).toISOString();
     const { count } = await db.from('os_access_requests').select('id', { count: 'exact', head: true }).eq('email', email).gte('created_at', since);
-    if ((count ?? 0) >= 2) return json({ ok: true, saved: true });
     const { data: row, error } = await db.from('os_access_requests').insert({ full_name, company, role: role || null, email, phone: phone || null }).select('id').single();
     if (error || !row) return json({ error: 'Your request could not be saved.' }, 500);
+    // Every request is kept, so nobody can block someone else's address; only the first two per hour email the owner.
+    if ((count ?? 0) >= 2) return json({ ok: true, saved: true });
     const links = await decisionLinks(KEY, 'os', row.id);
     const lines = [`Name: ${full_name}`, `Business: ${company}`, `Role: ${role || '—'}`, `Email: ${email}`, `Phone: ${phone || '—'}`];
     try {
@@ -65,7 +67,13 @@ Deno.serve(async (req) => {
     }
     const serverNow = new Date().toISOString();
     if (!expires || Date.parse(expires) <= Date.now()) return json({ error: 'Your viewing hour has ended. Request a new walkthrough to see it again.', expired: true }, 403);
-    return json({ ok: true, name: r.full_name, email: r.email, viewing_expires_at: expires, server_now: serverNow });
+    return json({ ok: true, name: r.full_name, email: r.email, viewing_expires_at: expires, server_now: serverNow, content: { business: SAMPLE_BUSINESS, stations: OS_STATIONS } });
+  }
+
+  if (b.action === 'content') {
+    // The walkthrough materials are only sent to a server-verified administrator or an approved, in-window link.
+    if (!await isAdmin(req)) return json({ error: 'Admins only.' }, 403);
+    return json({ ok: true, content: { business: SAMPLE_BUSINESS, stations: OS_STATIONS } });
   }
 
   if (b.action === 'admin_decide') {

@@ -122,11 +122,12 @@ Deno.serve(async (req) => {
       <td style="padding:12px 16px;border-bottom:1px solid #eee;font-size:20px;font-weight:700;color:#003366;text-align:right;">${val}</td>
     </tr>`;
 
+  const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const nuclearRows = recentNuclear.length
     ? recentNuclear.map((n) => `
       <tr>
         <td style="padding:8px 12px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#555;">
-          <code style="background:#fff3cd;padding:2px 6px;border-radius:3px;color:#856404;">${n.activity_type}</code>
+          <code style="background:#fff3cd;padding:2px 6px;border-radius:3px;color:#856404;">${esc(String(n.activity_type).slice(0, 80))}</code>
         </td>
         <td style="padding:8px 12px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#888;">
           ${new Date(n.created_at).toLocaleString("en-US", { timeZone: "America/Chicago" })}

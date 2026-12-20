@@ -39,6 +39,10 @@ Deno.serve(async (req) => {
 
     // Sanitize identifier (lowercase email, trim)
     const sanitizedId = identifier.toLowerCase().trim().slice(0, 255);
+    // Count attempts per email AND per network address, so a stranger repeating
+    // someone's email only locks out their own connection, never the real owner.
+    const callerIp = (req.headers.get('cf-connecting-ip') || '').trim().slice(0, 64) || 'unknown';
+    const limitKey = `${sanitizedId}|${callerIp}`;
     
     // Validate attempt_type
     const validTypes = ['login', 'signup', 'password_reset'];
@@ -59,7 +63,7 @@ Deno.serve(async (req) => {
       const callerEmail = authData?.user?.email?.toLowerCase().trim();
       if (callerEmail && callerEmail === sanitizedId) {
         await supabaseAdmin.rpc('reset_auth_rate_limit', {
-          p_identifier: sanitizedId,
+          p_identifier: limitKey,
           p_attempt_type: safeType,
         });
       }
@@ -71,7 +75,7 @@ Deno.serve(async (req) => {
 
     // Check rate limit
     const { data, error } = await supabaseAdmin.rpc('check_auth_rate_limit_v2', {
-      p_identifier: sanitizedId,
+      p_identifier: limitKey,
       p_attempt_type: safeType,
       p_max_attempts: safeType === 'signup' ? 3 : 5,
       p_window_minutes: 15,
