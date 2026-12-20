@@ -257,7 +257,8 @@ INSTRUCTIONS:
     // self-check as the main chat.
     const lastText = String(lastUser || "");
     const needsLive = NEEDS_LIVE_FACTS.test(lastText);
-    if (needsLive || wantsPremium("complex", lastText)) {
+    // Deeper paid answers and live web lookups are for signed-in members; guests get the everyday answer.
+    if (userId && (needsLive || wantsPremium("complex", lastText))) {
       try {
         const grounding = await gatherLiveGrounding({
           supabase, question: lastText, lovableApiKey: LOVABLE_API_KEY, userId: userId || null, forceWeb: needsLive,

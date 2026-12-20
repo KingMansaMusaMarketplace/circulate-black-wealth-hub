@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { videoPermission } from '../../supabase/functions/health-training-video/rules';
+import { makePlayTicket, readPlayTicket, videoPermission } from '../../supabase/functions/health-training-video/rules';
 
 describe('approval-only training video', () => {
   it('refuses a doctor without active approval', () => {
@@ -19,5 +19,17 @@ describe('approval-only training video', () => {
   });
   it('caps playback links at ten minutes even for a longer approval', () => {
     expect(videoPermission('watch', false, { ok: true, remaining_ms: 2400000 }).ttl).toBe(600);
+  });
+  const id = '11111111-2222-3333-4444-555555555555';
+  it('accepts an untouched playback ticket before it expires', async () => {
+    const t = await makePlayTicket('secret', { kind: 'guest', subject: id, exp: 2_000_000_000_000 });
+    expect(await readPlayTicket('secret', t, 1_900_000_000_000)).toEqual({ kind: 'guest', subject: id, exp: 2_000_000_000_000 });
+  });
+  it('refuses an expired, altered or foreign playback ticket', async () => {
+    const t = await makePlayTicket('secret', { kind: 'guest', subject: id, exp: 2_000_000_000_000 });
+    expect(await readPlayTicket('secret', t, 2_000_000_000_001)).toBeNull();
+    expect(await readPlayTicket('secret', t.replace(/^g/, 'a'), 1_900_000_000_000)).toBeNull();
+    expect(await readPlayTicket('other', t, 1_900_000_000_000)).toBeNull();
+    expect(await readPlayTicket('secret', 'nonsense', 1_900_000_000_000)).toBeNull();
   });
 });
