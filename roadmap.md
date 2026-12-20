@@ -124,3 +124,7 @@
 ## Fox Rothschild engagement — December 16, 2026
 - [x] Reply drafted in Files (fox-rothschild-reply.md) with company name, address, Owner(s) = Thomas D. Bowling 100% owner, email, phone, preferred contact = email; corporate documents deferred to a follow-up.
 - [ ] Thomas: send the reply to David DiGiacomo (cc Clarence Smith), then gather and send articles of incorporation, bylaws, EIN confirmation, and shareholder/operating records.
+
+## Team page — Nikki McCreary, December 20, 2026
+- [x] Nikki McCreary added to the leadership grid as VP of Public Relations, photo re-composited onto the team's navy backdrop.
+- [ ] Thomas: review the drafted experience summary on her card and send the real background when ready.
