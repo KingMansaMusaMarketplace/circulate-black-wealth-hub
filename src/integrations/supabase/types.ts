@@ -4517,6 +4517,7 @@ export type Database = {
           created_at: string
           id: string
           message: string
+          owner_notified_at: string | null
           read_at: string | null
           replied_at: string | null
           sender_email: string
@@ -4531,6 +4532,7 @@ export type Database = {
           created_at?: string
           id?: string
           message: string
+          owner_notified_at?: string | null
           read_at?: string | null
           replied_at?: string | null
           sender_email: string
@@ -4544,6 +4546,7 @@ export type Database = {
           created_at?: string
           id?: string
           message?: string
+          owner_notified_at?: string | null
           read_at?: string | null
           replied_at?: string | null
           sender_email?: string
