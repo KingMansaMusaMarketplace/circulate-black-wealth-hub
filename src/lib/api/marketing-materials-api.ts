@@ -173,10 +173,12 @@ export const materialStoragePath = (material: Pick<MarketingMaterial, 'file_path
   return /^https?:/i.test(path) || path.includes('..') ? null : path;
 };
 
-/** A one-minute download link for a signed-in user. Null when the file is missing. */
-export const getMaterialDownloadUrl = async (material: Pick<MarketingMaterial, 'file_path' | 'file_url'>): Promise<string | null> => {
-  const path = materialStoragePath(material);
-  if (!path) return null;
-  const { data, error } = await supabase.storage.from(MATERIALS_BUCKET).createSignedUrl(path, 60);
-  return error || !data?.signedUrl ? null : data.signedUrl;
+/**
+ * A one-minute download link. The storage itself is closed to everyone but administrators, so the
+ * server checks the material is switched on before it hands the link out. Null when unavailable.
+ */
+export const getMaterialDownloadUrl = async (material: Pick<MarketingMaterial, 'id' | 'file_path' | 'file_url'>): Promise<string | null> => {
+  if (!material.id || !materialStoragePath(material)) return null;
+  const { data, error } = await supabase.functions.invoke('marketing-material-link', { body: { id: material.id } });
+  return error || typeof data?.url !== 'string' ? null : data.url;
 };
