@@ -69,6 +69,34 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
+    const refuse = (status: number, error: string) => new Response(
+      JSON.stringify({ error }),
+      { status, headers: { "Content-Type": "application/json", ...corsHeaders } },
+    );
+    const recipient = String(invitation.invitee_email ?? "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || recipient.length > 254) {
+      return refuse(400, "That email address is not valid");
+    }
+    // Only members with a confirmed email of their own can invite others.
+    const { data: inviter } = await supabase.auth.admin.getUserById(invitation.inviter_user_id);
+    if (!inviter?.user?.email_confirmed_at) return refuse(403, "Confirm your own email before inviting others");
+    // Never email someone who asked not to hear from us, or whose address bounced.
+    const [{ data: optedOut }, { data: suppressed }] = await Promise.all([
+      supabase.from("claim_email_optouts").select("id").ilike("email", recipient).limit(1),
+      supabase.from("suppressed_emails").select("id").ilike("email", recipient).limit(1),
+    ]);
+    if (optedOut?.length || suppressed?.length) return refuse(409, "This address cannot receive invitations");
+    // One invitation per address, and at most ten invitation emails a day per member.
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [{ count: sentToday }, { count: alreadyInvited }] = await Promise.all([
+      supabase.from("business_invitations").select("id", { count: "exact", head: true })
+        .eq("inviter_user_id", invitation.inviter_user_id).gte("email_sent_at", dayAgo),
+      supabase.from("business_invitations").select("id", { count: "exact", head: true })
+        .ilike("invitee_email", recipient).not("email_sent_at", "is", null),
+    ]);
+    if ((alreadyInvited ?? 0) > 0) return refuse(409, "This business has already been invited");
+    if ((sentToday ?? 0) >= 10) return refuse(429, "You have reached today's limit of 10 invitations");
+
     // Each invitation is emailed once only, so it cannot be used to message someone repeatedly.
     const { data: claimedRows } = await supabase
       .from("business_invitations")
@@ -84,7 +112,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Recipient and content come from the stored invitation, never from the request body.
-    const email = invitation.invitee_email as string;
+    const email = recipient;
     const businessName = invitation.invitee_business_name
       ? escapeHtml(invitation.invitee_business_name)
       : undefined;
