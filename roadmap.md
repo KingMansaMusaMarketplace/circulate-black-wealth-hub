@@ -133,3 +133,8 @@
 - [x] Confirm workspace model access and owner approval for live deployment.
 - [x] Upgrade shared premium calls; three Deno regression tests and a real GPT-6.3 Astra arithmetic request passed.
 - [ ] Main project required: deploy the ten functions importing kayla-deep, then run the Kayla scoreboard. Draft deployment was refused despite owner approval; live model remains unchanged.
+
+## Voice Front Desk rehearsal — December 22, 2026
+- [x] Add a guided practice call with Dr. John Atwater, illustrative slots, review-before-confirmation, change and reset.
+- [x] Add opt-in device speech with stop/exit cleanup, no microphone or real patient intake.
+- [x] Show the shared rehearsal on the private demo Dashboard and workspace Schedule; 12 focused/regression tests pass and isolated desktop/mobile browser interactions pass. Real signed-in browser access and audible device voice were not checked.

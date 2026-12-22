@@ -41,6 +41,7 @@ import NationalHealthExchange from './workspace/national-exchange/NationalHealth
 import PatientCommunication from './workspace/PatientCommunication';
 import BillingPreparation from './workspace/BillingPreparation';
 import ClinicalOperationsTiles from './workspace/ClinicalOperationsTiles';
+import VoiceFrontDesk from './workspace/VoiceFrontDesk';
 import EnterpriseReliability from './workspace/EnterpriseReliability';
 import DoctorEvaluation from './workspace/DoctorEvaluation';
 import ExecutiveQuality from './workspace/ExecutiveQuality';
@@ -111,6 +112,7 @@ const Dashboard = () => {
       <Stat label="Claims needing action" value="2" icon={Receipt} />
     </div>
     <ClinicalOperationsTiles />
+    <VoiceFrontDesk />
     <div className="grid gap-6 lg:grid-cols-2">
       <Card><CardHeader><CardTitle className="text-base">Today's schedule</CardTitle></CardHeader>
         <CardContent className="space-y-3">{appointments.map((a) => (

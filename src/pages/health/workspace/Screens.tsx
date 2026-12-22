@@ -17,6 +17,7 @@ import { scheduleDay } from './schedule-date';
 import { registrationSource } from './registration-source';
 import SamplePatientChart from './SamplePatientChart';
 import ClinicalOperationsTiles from './ClinicalOperationsTiles';
+import VoiceFrontDesk from './VoiceFrontDesk';
 import { TEAM_ROLES, roleLabel } from '@/lib/clinical/pilot-roles';
 import TeamInvites from './TeamInvites';
 import { photoInitials } from '@/lib/clinical/pilot-photos';
@@ -143,6 +144,8 @@ export function Schedule({ clinicId, patients }: P) {
     return g;
   }, [appts.rows]);
   return (
+    <div className="space-y-6">
+    <VoiceFrontDesk />
     <div className="grid gap-6 lg:grid-cols-3">
       <Card className="lg:col-span-2"><CardHeader><CardTitle className="text-base">Appointments</CardTitle></CardHeader>
         <CardContent className="space-y-5"><DataLoadErrors sources={[appts]} />
@@ -158,6 +161,7 @@ export function Schedule({ clinicId, patients }: P) {
           ))}
         </CardContent></Card>
       <section className="space-y-3 border-l pl-5"><h3 className="font-semibold">Scheduling · Read-only sample</h3><p className="text-sm text-muted-foreground">Patient entry, booking and encounter status changes remain unavailable.</p><Button variant="outline" onClick={() => jump('schedule')}>Book in the live pilot schedule →</Button></section>
+    </div>
     </div>
   );
 }
