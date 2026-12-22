@@ -102,9 +102,11 @@ import {
 import OAuthConsentPage from './pages/OAuthConsentPage';
 const LazyConnectPage = lazy(() => import('./pages/ConnectPage'));
 const LazyMcpDocsPage = lazy(() => import('./pages/McpDocsPage'));
+import { privateClinicalPage } from './pages/health/private-fixtures';
 const LazyHealthAccessGate = lazy(() => import('./pages/health/HealthAccessGate'));
-const LazyHealthDemoPage = lazy(() => import('./pages/health/HealthDemoPage'));
-const LazyHealthWorkspacePage = lazy(() => import('./pages/health/HealthWorkspacePage'));
+// Private clinical screens load only after the server has sent the approved sample material.
+const LazyHealthDemoPage = lazy(privateClinicalPage(() => import('./pages/health/HealthDemoPage')));
+const LazyHealthWorkspacePage = lazy(privateClinicalPage(() => import('./pages/health/HealthWorkspacePage')));
 const LazyHealthBaaPage = lazy(() => import('./pages/health/HealthBaaPage'));
 const LazyHealthIntakePage = lazy(() => import('./pages/health/HealthIntakePage'));
 const LazyClinicalTrainingPage = lazy(() => import('./pages/health/ClinicalTrainingPage'));

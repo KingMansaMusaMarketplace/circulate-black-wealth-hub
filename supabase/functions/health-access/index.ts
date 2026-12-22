@@ -18,6 +18,7 @@ import { ALERT_FRESH_MINUTES, ALERT_MAX_RECIPIENTS, alertDue, teamAlertEmail } f
 import { authorizeClinicalPreview } from '../_shared/clinical-preview-auth.ts';
 import { CODE_MINUTES, MAX_ATTEMPTS, MAX_SENDS_PER_HOUR, hashSigninCode, isSigninCode, newSigninCode, sameHash, sendAllowed, signinCodeEmail } from './signin-code.ts';
 import { DEMO_APPOINTMENTS, DEMO_PATIENTS, DEMO_CASES } from './demo-data.ts';
+import { SAMPLE_VISITS } from '../_shared/clinical-sample-visits.ts';
 
 const cors = {
   ...corsHeaders,
@@ -220,7 +221,7 @@ Deno.serve(async (req) => {
       if (u?.user) {
         const { data: isAdmin } = await db.rpc('has_role', { _user_id: u.user.id, _role: 'admin' });
         if (isAdmin) {
-          const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS, cases: DEMO_CASES });
+          const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS, cases: DEMO_CASES, visits: SAMPLE_VISITS });
           response.headers.set('Cache-Control', 'no-store');
           return response;
         }
@@ -231,7 +232,7 @@ Deno.serve(async (req) => {
     const { data: grant, error } = await db.rpc('hc_verify_preview_access', { p_token: demo.data.token, p_device: demo.data.device, p_end: false });
     if (error || !grant) return json({ ok: false, reason: 'unavailable' }, 503);
     if (!grant.ok) return json(grant, 403);
-    const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS, cases: DEMO_CASES });
+    const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS, cases: DEMO_CASES, visits: SAMPLE_VISITS });
     response.headers.set('Cache-Control', 'no-store');
     return response;
   }

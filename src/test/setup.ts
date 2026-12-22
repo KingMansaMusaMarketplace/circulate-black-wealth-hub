@@ -6,6 +6,11 @@
 import { expect, afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
+import { SAMPLE_VISITS as SERVER_SAMPLE_VISITS } from '../../supabase/functions/health-kayla-notes/sample-visits';
+import { primeSampleVisits } from '@/pages/health/workspace/sample-visits';
+
+// The app carries no sample visit wording; tests receive it the way an approved viewer does.
+primeSampleVisits(SERVER_SAMPLE_VISITS);
 
 // Cleanup after each test
 afterEach(() => {

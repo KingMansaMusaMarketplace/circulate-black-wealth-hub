@@ -5,7 +5,8 @@ import logo from '@/assets/1325-ai-logo.png';
 import { narrationCatalog, visitorAnnouncement } from './clinical-narration';
 
 const assets = import.meta.glob<{ url: string }>('/src/assets/clinical-voice/*.asset.json', { eager: true, import: 'default' });
-const catalog = narrationCatalog();
+// Read at use time: the transcripts arrive only after approval.
+const catalog = { find: (test: (item: ReturnType<typeof narrationCatalog>[number]) => boolean) => narrationCatalog().find(test), filter: (test: (item: ReturnType<typeof narrationCatalog>[number]) => boolean) => narrationCatalog().filter(test) };
 type Voice = { enabled: boolean; toggle: () => void; play: (id: string, enableSound?: boolean) => void; stop: () => void; pause: () => void; resume: () => void; current: string | null; paused: boolean; playing: boolean; error: string };
 const Context = createContext<Voice | null>(null);
 export const useClinicalVoice = () => useContext(Context);

@@ -1,6 +1,8 @@
 // Fixed fictional billing rehearsal. Nothing here is sent, saved or approved.
 // Codes are illustrative examples for demonstration and always require certified coder review.
 
+import { visitPatient } from './sample-visits';
+
 export type SimCode = { system: 'ICD-10-CM' | 'ICD-11' | 'CPT'; code: string | null; label: string; sourceLine: number; fee?: number };
 
 export type BillingSimulation = {
@@ -17,7 +19,7 @@ export const SIM_WATERMARK = 'Fictional simulation · Sample data only · Not su
 
 export const BILLING_SIMULATIONS: Record<string, BillingSimulation> = {
   'visit-back-pain-v1': {
-    visitId: 'visit-back-pain-v1', patient: 'Avery Example', payer: 'Sample Health Plan (fictional)', memberId: 'SIM-000-1001',
+    visitId: 'visit-back-pain-v1', patient: visitPatient('visit-back-pain-v1'), payer: 'Sample Health Plan (fictional)', memberId: 'SIM-000-1001',
     eligibility: { status: 'Active (simulated)', copay: 25, deductibleRemaining: 350 },
     codes: [
       { system: 'ICD-10-CM', code: 'M54.50', label: 'Low back pain, unspecified', sourceLine: 7 },
@@ -27,7 +29,7 @@ export const BILLING_SIMULATIONS: Record<string, BillingSimulation> = {
     mips: { measure: 'Quality tracking example', result: 'Not applicable', note: 'No sample quality measure applies to this visit.' },
   },
   'visit-blood-pressure-v1': {
-    visitId: 'visit-blood-pressure-v1', patient: 'Sam Placeholder', payer: 'Sample Medicare Plan (fictional)', memberId: 'SIM-000-1002',
+    visitId: 'visit-blood-pressure-v1', patient: visitPatient('visit-blood-pressure-v1'), payer: 'Sample Medicare Plan (fictional)', memberId: 'SIM-000-1002',
     eligibility: { status: 'Active (simulated)', copay: 25, deductibleRemaining: 350 },
     codes: [
       { system: 'ICD-10-CM', code: 'I10', label: 'Essential (primary) hypertension', sourceLine: 6 },
@@ -37,7 +39,7 @@ export const BILLING_SIMULATIONS: Record<string, BillingSimulation> = {
     mips: { measure: 'Quality #236 · Controlling high blood pressure', result: 'Not met', note: 'Sample reading 142/90 is not below 140/90, so the measure is not met for this visit.' },
   },
   'visit-knee-v1': {
-    visitId: 'visit-knee-v1', patient: 'Riley Demo', payer: 'Sample Health Plan (fictional)', memberId: 'SIM-000-1003',
+    visitId: 'visit-knee-v1', patient: visitPatient('visit-knee-v1'), payer: 'Sample Health Plan (fictional)', memberId: 'SIM-000-1003',
     eligibility: { status: 'Active (simulated)', copay: 25, deductibleRemaining: 350 },
     codes: [
       { system: 'ICD-10-CM', code: 'M25.561', label: 'Pain in right knee', sourceLine: 4 },

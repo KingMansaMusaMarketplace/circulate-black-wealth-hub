@@ -1,13 +1,13 @@
-import { findVisit } from './sample-visits';
+import { findVisit, lineSum } from './sample-visits';
 
 export const AUTHORIZATION_VISIT_ID = 'visit-knee-v1';
 const evidence = [
-  { label: 'Requested service', line: 8, quote: 'Doctor: We will order an MRI of the right knee.' },
-  { label: 'Reported injury', line: 2, quote: 'Patient: I twisted my right knee playing basketball three days ago.' },
-  { label: 'Reported symptoms', line: 3, quote: 'Patient: It swelled up the same night and it is hard to fully straighten it.' },
-  { label: 'Recorded examination', line: 4, quote: 'Doctor: There is moderate swelling of the right knee and tenderness along the inside joint line.' },
-  { label: 'Examination limitation', line: 5, quote: 'Doctor: Ligament testing is limited today because of pain.' },
-  { label: 'Unconfirmed clinical concern', line: 6, quote: 'Doctor: I am concerned about a possible meniscus injury, but I cannot confirm that today.' },
+  { label: 'Requested service', line: 8, sum: '25032d8c' },
+  { label: 'Reported injury', line: 2, sum: '5953e9ff' },
+  { label: 'Reported symptoms', line: 3, sum: '621d97f5' },
+  { label: 'Recorded examination', line: 4, sum: '694ceecd' },
+  { label: 'Examination limitation', line: 5, sum: 'e7b9a625' },
+  { label: 'Unconfirmed clinical concern', line: 6, sum: 'd33242d6' },
 ] as const;
 
 export function validateAuthorizationEvidence(items: ReadonlyArray<{ line: number; quote: string }>, visitId: string) {
@@ -22,10 +22,17 @@ export function validateAuthorizationEvidence(items: ReadonlyArray<{ line: numbe
 
 /** Fixed sample assembly only; no clinical text input, payer decision, or submission. */
 export function prepareAuthorizationPacket(visitId: string) {
-  validateAuthorizationEvidence(evidence, visitId);
+  const visit = findVisit(visitId);
+  if (visitId !== AUTHORIZATION_VISIT_ID || !visit) throw new Error('Unknown authorization sample');
+  const cited = evidence.map(({ label, line, sum }) => {
+    const quote = visit.lines[line - 1];
+    if (typeof quote !== 'string' || lineSum(quote) !== sum) throw new Error('Authorization source mismatch');
+    return { label, line, quote };
+  });
+  validateAuthorizationEvidence(cited, visitId);
   return {
     visitId,
-    evidence: evidence.map((item) => ({ ...item })),
+    evidence: cited,
     gaps: [
       { id: 'identity', label: 'Patient identifiers, insurer and member ID are absent from this transcript.' },
       { id: 'order', label: 'A signed imaging order, ordering clinician and service date are not supplied.' },
