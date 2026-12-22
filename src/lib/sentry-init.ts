@@ -5,6 +5,7 @@
  * Must be imported and called BEFORE ReactDOM.createRoot in main.tsx.
  */
 import * as Sentry from '@sentry/react';
+import { onPrivateClinicalScreen, privateClinicalTouched, whenPrivateClinicalScreenOpens } from '@/lib/clinical/private-screen';
 
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
 
@@ -16,6 +17,9 @@ export function initSentry(): void {
     return;
   }
 
+  // A page that opens straight onto a private clinical screen never starts Sentry at all.
+  if (onPrivateClinicalScreen()) return;
+
   Sentry.init({
     dsn: SENTRY_DSN,
     integrations: [
@@ -23,6 +27,8 @@ export function initSentry(): void {
       Sentry.replayIntegration({
         maskAllText: false,
         blockAllMedia: false,
+        // Nothing is recorded once a private clinical screen has shown.
+        beforeAddRecordingEvent: (event) => (privateClinicalTouched() ? null : event),
       }),
     ],
     // Performance monitoring
@@ -47,7 +53,11 @@ export function initSentry(): void {
       'AbortError',
     ],
     // Don't report on localhost in production builds
+    // Private clinical screens report nothing to Sentry: no errors, timings or activity trail.
+    beforeBreadcrumb: (crumb) => (onPrivateClinicalScreen() ? null : crumb),
+    beforeSendTransaction: (event) => (onPrivateClinicalScreen() ? null : event),
     beforeSend(event) {
+      if (onPrivateClinicalScreen()) return null;
       // The iPhone/iPad/Android app also runs on "localhost", so only skip real local testing.
       const isApp = window.location.protocol === 'capacitor:' || !!(window as any).Capacitor?.isNativePlatform?.();
       if (import.meta.env.PROD && window.location.hostname === 'localhost' && !isApp) {
@@ -55,6 +65,13 @@ export function initSentry(): void {
       }
       return event;
     },
+  });
+
+  // Once a private clinical screen opens, Sentry stays fully off until the page is reloaded.
+  whenPrivateClinicalScreenOpens(() => {
+    const options = Sentry.getClient()?.getOptions();
+    if (options) options.enabled = false;
+    void Sentry.getReplay()?.stop();
   });
 
   reportMediaFailures();
@@ -69,7 +86,7 @@ const reportedMedia = new Set<string>();
 /** Records a video/audio that fails to load or start (once per file), so app-only playback problems show up in Sentry. */
 export function reportMediaProblem(kind: 'load' | 'play', src: string, detail: string): void {
   const key = `${kind}:${src}`;
-  if (!src || reportedMedia.has(key)) return;
+  if (!src || reportedMedia.has(key) || onPrivateClinicalScreen()) return;
   reportedMedia.add(key);
   Sentry.captureMessage(`Video ${kind === 'load' ? 'failed to load' : 'failed to start'}`, {
     level: 'warning',

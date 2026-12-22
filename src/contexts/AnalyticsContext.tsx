@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect } from 'react';
 import posthog from 'posthog-js';
+import { onPrivateClinicalScreen, whenPrivateClinicalScreenOpens } from '@/lib/clinical/private-screen';
 
 interface AnalyticsContextType {
   trackEvent: (eventName: string, properties?: Record<string, any>) => void;
@@ -18,7 +19,8 @@ export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
     const posthogHost = import.meta.env.VITE_POSTHOG_HOST || 'https://app.posthog.com';
     
-    if (posthogKey) {
+    // A page that opens straight onto a private clinical screen never starts PostHog at all.
+    if (posthogKey && !onPrivateClinicalScreen()) {
       posthog.init(posthogKey, {
         api_host: posthogHost,
         loaded: (posthog) => {
@@ -29,7 +31,10 @@ export const AnalyticsProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         autocapture: true,
         capture_pageview: true,
         capture_pageleave: true,
+        // Private clinical screens send nothing to PostHog: no clicks, page views or recordings.
+        before_send: (event) => (onPrivateClinicalScreen() ? null : event),
       });
+      whenPrivateClinicalScreenOpens(() => posthog.stopSessionRecording());
     }
   }, []);
 

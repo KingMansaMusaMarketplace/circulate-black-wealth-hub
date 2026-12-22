@@ -12,6 +12,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { db } from './hc';
+import { isLovablePreviewHost } from '@/lib/clinical/private-screen';
 import { STATUS_LABELS } from '@/lib/clinical/vendor-baa';
 import {
   buildGoLiveStatus, CONSENT_DRAFT_LABEL, CONSENT_DRAFT_SECTIONS, REAL_PATIENT_FIELDS, validateRealPatient, validateUnlock,
@@ -255,6 +256,7 @@ function RealPatientForm({ clinicId, allowed, onSaved }: { clinicId: string; all
     if (pending.current) return;
     const problem = validateRealPatient(f, allowed);
     if (problem) { setErr(problem); return; }
+    if (isLovablePreviewHost(window.location.hostname)) { setErr('Real patients cannot be added in the Lovable preview. Open this clinic at health.1325.ai instead.'); return; }
     pending.current = true; setSaving(true); setErr('');
     try {
       const { data, error } = await db.from('hc_pilot_patients').insert({

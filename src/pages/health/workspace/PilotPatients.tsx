@@ -28,6 +28,7 @@ import {
   ALLERGY_SEVERITIES, ALLERGY_SEVERITY_LABELS, LAB_FLAGS, LAB_FLAG_LABELS, REAL_PATIENT_IDLE_LOCK_MINUTES,
   chartWritable, isFlaggedLab, latestLabs, validateStopMedicine, type AllergySeverity, type LabFlag,
 } from '@/lib/clinical/real-patient-chart';
+import { PREVIEW_REAL_PATIENT_MESSAGE, isLovablePreviewHost, previewRealPatientDecision } from '@/lib/clinical/private-screen';
 import { PilotPrivacyShell, usePilotPrivacy, useRealPatientTimer } from './PilotPrivacy';
 import PilotDashboard from './PilotDashboard';
 import PilotPatientPhoto from './PilotPatientPhoto';
@@ -79,7 +80,34 @@ const num = (v: string) => (v.trim() === '' ? null : Number(v));
 const todayIso = () => format(new Date(), 'yyyy-MM-dd');
 
 export default function PilotPatients(props: Props) {
-  return <PilotPrivacyShell><PilotPatientsInner {...props} /></PilotPrivacyShell>;
+  return <PreviewRealPatientGuard clinicId={props.clinicId}><PilotPrivacyShell><PilotPatientsInner {...props} /></PilotPrivacyShell></PreviewRealPatientGuard>;
+}
+
+/** In a Lovable preview, nothing about a clinic's patients loads if it holds a real patient; only a count is asked for first. */
+function PreviewRealPatientGuard({ clinicId, children }: { clinicId: string; children: React.ReactNode }) {
+  const preview = isLovablePreviewHost(window.location.hostname);
+  const [real, setReal] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!preview) return;
+    let current = true;
+    setReal(null); setFailed(false);
+    void (async () => {
+      const { count, error } = await db.from('hc_pilot_patients').select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId).eq('is_real', true);
+      if (!current) return;
+      if (error || typeof count !== 'number') setFailed(true); else setReal(count);
+    })();
+    return () => { current = false; };
+  }, [preview, clinicId]);
+  const decision = previewRealPatientDecision(window.location.hostname, real);
+  if (decision === 'open') return <>{children}</>;
+  return (
+    <div role="note" className="flex gap-3 rounded-lg border border-mansagold/50 bg-mansagold/10 p-4 text-sm">
+      <Lock className="mt-0.5 h-5 w-5 shrink-0 text-mansagold" />
+      <div><b className="text-foreground">{decision === 'blocked' ? 'Not available in the Lovable preview.' : failed ? 'This clinic could not be checked.' : 'Checking this clinic…'}</b>{' '}
+        <span className="text-muted-foreground">{decision === 'blocked' ? PREVIEW_REAL_PATIENT_MESSAGE : failed ? 'Patient screens stay closed in the Lovable preview until the check succeeds. Refresh to try again.' : 'Patient screens open after a quick check.'}</span></div>
+    </div>
+  );
 }
 
 function PilotPatientsInner({ clinicId, isOwner, userId = null, role = null, clinicName, initialView }: Props) {

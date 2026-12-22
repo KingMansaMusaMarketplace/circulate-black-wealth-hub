@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Lock, ShieldCheck, FileSearch, Mic, Stethoscope } from 'lucide-react';
 import { z } from 'zod';
@@ -15,6 +15,7 @@ import { ClinicalHelpConversationProvider } from './ClinicalHelpConversation';
 import { ApprovedViewerContext } from './ApprovedViewer';
 import { clinicalAccessToken, clinicalInternalHref, clinicalRoute, consumeGatedDestination, rememberGatedDestination, sanitizedClinicalHref } from './gate-return';
 import { PREVIEW_TOKEN_KEY, previewDeviceId } from './preview-credentials';
+import { markPrivateClinicalScreen } from '@/lib/clinical/private-screen';
 
 const KEY = PREVIEW_TOKEN_KEY;
 const SESSION_KEY = 'hc_preview_session_end';
@@ -50,6 +51,8 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
   const serverDeadline = useRef(0);
   const terminating = useRef(false);
   const busy = useRef(false);
+  // Outside screen-watching tools stay off for as long as the gate is on screen.
+  useLayoutEffect(() => markPrivateClinicalScreen(), []);
 
   const endSession = useCallback(() => {
     if (terminating.current) return;
