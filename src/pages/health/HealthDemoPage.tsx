@@ -49,18 +49,12 @@ import FacilitySelector from './FacilitySelector';
 import { DEFAULT_FACILITY_CONTEXT, resolveFacilityContext, type FacilityContext } from './workspace/facility-context';
 
 /* Fixed fictional patient and appointment fixtures are returned only by health-access after approval. */
-import { DemoDataContext, useDemoData, type DemoData, type DemoPatient } from './demo-data';
+import { DemoDataContext, useDemoData, isDemoCases, type DemoData, type DemoPatient } from './demo-data';
 import { supabase } from '@/integrations/supabase/client';
 import { readPreviewPass } from './preview-credentials';
 
 type Patient = DemoPatient;
 
-const CLAIMS = [
-  { id: 'CLM-5001', patient: 'Jordan Sample', amount: 2850, status: 'Denied', reason: 'Missing prior authorization' },
-  { id: 'CLM-5002', patient: 'Avery Example', amount: 420, status: 'Paid', reason: '' },
-  { id: 'CLM-5003', patient: 'Morgan Placeholder', amount: 190, status: 'Submitted', reason: '' },
-  { id: 'CLM-5004', patient: 'Avery Example', amount: 1310, status: 'Appeal drafted', reason: 'Medical necessity' },
-];
 
 const MODULES = [
   { key: 'ask-kayla', label: 'Ask Kayla', icon: MessageSquare },
@@ -107,7 +101,7 @@ const Stat = ({ label, value, icon: Icon }: { label: string; value: string; icon
 );
 
 const Dashboard = () => {
-  const { appointments } = useDemoData();
+  const { appointments, cases } = useDemoData();
   return (
   <div className="space-y-6">
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -127,10 +121,7 @@ const Dashboard = () => {
         </CardContent></Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><BrainCircuit className="h-4 w-4 text-mansagold" />Kayla's morning brief</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <p>• <b>Jordan Sample</b>: CME exam at 8:30. Record summary and fault timeline are ready.</p>
-          <p>• <b>Avery Example</b>: weight is down 6 lb over 60 days. Heart-failure plan is working.</p>
-          <p>• <b>Claim CLM-5001</b> was denied for a missing prior authorization. Kayla has drafted the request.</p>
-          <p>• 1 medicine flagged for review: Gabapentin for Jordan Sample.</p>
+          {cases.morningBrief.map((line) => <p key={line.text}>• {line.lead && <b>{line.lead}</b>}{line.text}</p>)}
         </CardContent></Card>
     </div>
   </div>
@@ -183,12 +174,13 @@ const Patients = () => {
 };
 
 const CME = () => {
+  const { cme } = useDemoData().cases;
   const [run, setRun] = useState(false);
   return (
     <div className="space-y-6">
       <Card><CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-        <div><h3 className="text-lg font-semibold">Case: Jordan Sample v. Sample Insurance Co.</h3>
-          <p className="text-sm text-muted-foreground">Compulsory Medical Examination · 4,000 pages · 38 providers · 14 imaging studies (sample)</p></div>
+        <div><h3 className="text-lg font-semibold">{cme.title}</h3>
+          <p className="text-sm text-muted-foreground">{cme.summary}</p></div>
         <Button onClick={() => setRun(true)} className="bg-mansagold text-foreground hover:bg-mansagold-dark"><BrainCircuit className="mr-2 h-4 w-4" />Have Kayla review</Button>
       </CardContent></Card>
       {run && (<>
@@ -197,16 +189,11 @@ const CME = () => {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card><CardHeader><CardTitle className="text-base">Key findings</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <p>• Back pain first recorded at the ER on 2025-11-03, the same day as the collision <span className="text-muted-foreground">(p. 112)</span>.</p>
-              <p>• Earlier record from 2023 shows <b>mild back stiffness</b>, so a pre-existing condition question exists <span className="text-muted-foreground">(p. 1,904)</span>.</p>
-              <p>• MRI on 2025-12-10 shows a new L4-L5 protrusion not seen on the 2023 X-ray <span className="text-muted-foreground">(p. 640)</span>.</p>
-              <p>• Physical therapy stopped at 12 of 16 sessions <span className="text-muted-foreground">(p. 3,277)</span>.</p>
+              {cme.findings.map((f) => <p key={f.page}>• {f.text} <span className="text-muted-foreground">({f.page})</span>.</p>)}
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><AlertTriangle className="h-4 w-4 text-mansagold" />Conflicts for the doctor</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <p>• Two providers list different injury dates (p. 88 vs p. 2,415).</p>
-              <p>• Pain score reported as 3/10 and 8/10 on the same day (p. 1,120, p. 1,122).</p>
-              <p>• 214 pages are duplicates and were set aside.</p>
+              {cme.conflicts.map((c) => <p key={c}>• {c}</p>)}
               <p className="pt-2 text-muted-foreground">Kayla organizes the records. The examining doctor makes every medical and fault decision.</p>
             </CardContent></Card>
         </div>
@@ -255,17 +242,10 @@ const Compliance = () => (
   </div>
 );
 
-const INBOX = [
-  { kind: 'Lab result', pri: 'Urgent', patient: 'Avery Example', text: 'Potassium 5.6 mmol/L (high). Kayla: flagged for the doctor; current medications listed in the chart. Doctor decides next steps.', due: 'Today' },
-  { kind: 'Refill request', pri: 'Normal', patient: 'Jordan Sample', text: 'Gabapentin 300 mg — flagged: 3rd early refill in 90 days. Review before signing.', due: 'Today' },
-  { kind: 'Note to sign', pri: 'Normal', patient: 'Morgan Placeholder', text: 'Shoulder follow-up note drafted by Kayla from the visit. Ready for signature.', due: 'Today' },
-  { kind: 'Patient message', pri: 'Normal', patient: 'Avery Example', text: '"My ankles are a little swollen this week." Kayla matched it to a 3 lb weight gain from home scale.', due: 'Today' },
-  { kind: 'Lab result', pri: 'Routine', patient: 'Jordan Sample', text: 'A1c 6.9% (down from 7.4%). Result ready for the doctor’s review, with the prior value shown.', due: 'This week' },
-  { kind: 'Prior auth update', pri: 'Routine', patient: 'Morgan Placeholder', text: 'Shoulder PT, 8 sessions — approved by Sample Commercial HMO.', due: 'This week' },
-];
 const priVariant = (p: string) => (p === 'Urgent' ? 'destructive' : p === 'Normal' ? 'secondary' : 'outline');
 
 const InboxView = () => {
+  const { inbox: INBOX } = useDemoData().cases;
   const [done, setDone] = useState<number[]>([]);
   const open = INBOX.filter((_, i) => !done.includes(i)).length;
   return (
@@ -291,16 +271,10 @@ const InboxView = () => {
   );
 };
 
-const CARE_PLANS = [
-  { patient: 'Avery Example', program: 'CCM + RPM', conditions: 'Heart failure, Type 2 diabetes', minutes: 41, goal: 20, code: 'CPT 99490 + 99439',
-    goals: [['Daily weight logged', 90], ['Sodium under 2 g/day', 70], ['A1c under 7.5%', 100]], next: 'Call Friday to review swelling and weight trend.' },
-  { patient: 'Jordan Sample', program: 'CCM', conditions: 'Hypertension, Type 2 diabetes, chronic back pain', minutes: 24, goal: 20, code: 'CPT 99490',
-    goals: [['Blood pressure under 130/80', 55], ['Walk 20 min, 5 days/week', 40], ['Reduce gabapentin use', 30]], next: 'Pain-management referral pending after CME exam.' },
-  { patient: 'Morgan Placeholder', program: 'Not enrolled', conditions: 'Hypothyroidism', minutes: 0, goal: 20, code: '—',
-    goals: [['TSH in normal range', 80]], next: 'Kayla: qualifies only with 2+ chronic conditions — not eligible yet.' },
-];
 
-const CarePlans = () => (
+const CarePlans = () => {
+  const { carePlans: CARE_PLANS } = useDemoData().cases;
+  return (
   <div className="space-y-6">
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Stat label="Enrolled patients" value="2" icon={Users} />
@@ -326,7 +300,8 @@ const CarePlans = () => (
     </div>
     <p className="text-xs text-muted-foreground">Sample figures for demonstration. Real reimbursement depends on payer, location and current-year fee schedules.</p>
   </div>
-);
+  );
+};
 
 const REVENUE_MONTHS = [['May', 48], ['Jun', 52], ['Jul', 55], ['Aug', 51], ['Sep', 58], ['Oct', 62]] as const;
 
@@ -363,17 +338,10 @@ const Revenue = () => (
   </div>
 );
 
-type LabRow = { test: string; value: string; range: string; flag: 'H' | 'L' | '' };
-const LAB_PANELS: { patient: string; panel: string; date: string; status: string; rows: LabRow[]; kayla: string }[] = [
-  { patient: 'Avery Example', panel: 'Basic Metabolic Panel (BMP)', date: 'Oct 14', status: 'Resulted', kayla: 'Potassium is above the reference range and kidney function is lower than the prior result. Flagged for the doctor’s review, with current medications shown from the chart.',
-    rows: [{ test: 'Potassium', value: '5.6 mmol/L', range: '3.5–5.1', flag: 'H' }, { test: 'Sodium', value: '138 mmol/L', range: '135–145', flag: '' }, { test: 'Creatinine', value: '1.4 mg/dL', range: '0.6–1.2', flag: 'H' }, { test: 'Glucose', value: '128 mg/dL', range: '70–99', flag: 'H' }] },
-  { patient: 'Jordan Sample', panel: 'Hemoglobin A1c', date: 'Oct 10', status: 'Resulted', kayla: 'A1c improved from 7.4% to 6.9% over 3 months. At goal — continue current plan.',
-    rows: [{ test: 'Hemoglobin A1c', value: '6.9 %', range: '< 7.0 goal', flag: '' }] },
-  { patient: 'Morgan Placeholder', panel: 'Thyroid Panel (TSH, Free T4)', date: 'Oct 15', status: 'Pending', kayla: 'Sample collected this morning. Results expected within 24 hours.', rows: [] },
-];
 const LAB_TESTS = ['Complete Blood Count (CBC)', 'Basic Metabolic Panel (BMP)', 'Lipid Panel', 'Hemoglobin A1c', 'Thyroid Panel (TSH)', 'Urinalysis'];
 
 const Labs = () => {
+  const { labPanels: LAB_PANELS } = useDemoData().cases;
   const { patients } = useDemoData();
   const [orders, setOrders] = useState<{ test: string; patient: string }[]>([]);
   const [test, setTest] = useState(LAB_TESTS[0]);
@@ -416,21 +384,9 @@ const Labs = () => {
   );
 };
 
-const RX = [
-  { patient: 'Avery Example', drug: 'Lisinopril', dose: '20 mg, once daily', refills: 2, pharmacy: 'Sample Pharmacy #12', status: 'Active' },
-  { patient: 'Avery Example', drug: 'Spironolactone', dose: '25 mg, once daily', refills: 1, pharmacy: 'Sample Pharmacy #12', status: 'Active' },
-  { patient: 'Avery Example', drug: 'Metformin', dose: '1000 mg, twice daily', refills: 3, pharmacy: 'Sample Pharmacy #12', status: 'Active' },
-  { patient: 'Jordan Sample', drug: 'Gabapentin', dose: '300 mg, three times daily', refills: 0, pharmacy: 'Sample Mail Order', status: 'Refill requested' },
-  { patient: 'Jordan Sample', drug: 'Amlodipine', dose: '10 mg, once daily', refills: 4, pharmacy: 'Sample Mail Order', status: 'Active' },
-  { patient: 'Morgan Placeholder', drug: 'Levothyroxine', dose: '75 mcg, once daily', refills: 5, pharmacy: 'Sample Pharmacy #3', status: 'Active' },
-];
-const INTERACTIONS = [
-  { level: 'Major', patient: 'Avery Example', text: 'Lisinopril + Spironolactone can raise potassium. Today\'s potassium is 5.6 (high). Review before the next refill.' },
-  { level: 'Caution', patient: 'Jordan Sample', text: 'Gabapentin: 3rd early refill request in 90 days. Check the state prescription-monitoring report before approving.' },
-  { level: 'Caution', patient: 'Avery Example', text: 'Metformin: creatinine is 1.4. Confirm kidney function (eGFR) supports the current dose.' },
-];
 
 const Prescriptions = () => {
+  const { prescriptions: RX, interactions: INTERACTIONS } = useDemoData().cases;
   const [sent, setSent] = useState<number[]>([]);
   return (
     <div className="space-y-6">
@@ -463,17 +419,9 @@ const Prescriptions = () => {
   );
 };
 
-const AUDIT = [
-  { time: '8:14 AM', user: 'Dr. Sample (Physician)', action: 'Viewed chart', patient: 'Jordan Sample', detail: 'Opened CME record summary', flag: '' },
-  { time: '8:21 AM', user: 'Kayla (Agentic AI Co-Pilot)', action: 'Generated summary', patient: 'Jordan Sample', detail: 'Built treatment timeline from 412 sample pages', flag: '' },
-  { time: '8:40 AM', user: 'R. Example (Nurse)', action: 'Edited vitals', patient: 'Avery Example', detail: 'Weight 182 lb → 185 lb', flag: '' },
-  { time: '9:02 AM', user: 'Dr. Sample (Physician)', action: 'Signed note', patient: 'Morgan Placeholder', detail: 'Shoulder follow-up note signed', flag: '' },
-  { time: '9:15 AM', user: 'T. Placeholder (Billing)', action: 'Exported claim', patient: 'Avery Example', detail: 'Claim CLM-5004 appeal packet (PDF)', flag: '' },
-  { time: '9:48 AM', user: 'J. Demo (Front desk)', action: 'Viewed chart', patient: 'Jordan Sample', detail: 'Opened full chart — not on today\'s assigned list', flag: 'Unusual access' },
-  { time: '10:05 AM', user: 'Unknown device', action: 'Failed sign-in', patient: '—', detail: '3 failed attempts for account r.example — account locked', flag: 'Security' },
-];
 
 const AuditLog = () => {
+  const { audit: AUDIT } = useDemoData().cases;
   const [q, setQ] = useState('');
   const rows = AUDIT.filter((a) => `${a.user} ${a.action} ${a.patient} ${a.detail}`.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -506,11 +454,7 @@ const Interop = ConnectionPreparation;
 const VideoVisits = () => {
   const [inCall, setInCall] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
-  const visits = [
-    { time: '1:00 PM', patient: 'Avery Example', reason: 'Swelling + weight check (RPM follow-up)', status: 'Waiting room' },
-    { time: '1:30 PM', patient: 'Morgan Placeholder', reason: 'Thyroid lab review', status: 'Checked in' },
-    { time: '2:15 PM', patient: 'Jordan Sample', reason: 'Medication review', status: 'Scheduled' },
-  ];
+  const { videoVisits: visits } = useDemoData().cases;
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -560,14 +504,10 @@ const VideoVisits = () => {
 const PatientPortal = PatientCommunication;
 
 const REFERRAL_STEPS = ['Sent', 'Received', 'Scheduled', 'Seen', 'Report back'];
-const INITIAL_REFERRALS = [
-  { patient: 'Jordan Sample', to: 'Pain Management · Dr. Example', reason: 'Chronic low back pain after accident', step: 2, packet: 'MRI, CME summary, med list' },
-  { patient: 'Avery Example', to: 'Cardiology · Sample Heart Center', reason: 'Heart failure follow-up', step: 4, packet: 'Echo, BMP, weight trend' },
-  { patient: 'Morgan Placeholder', to: 'Physical Therapy · Sample PT', reason: 'Shoulder strain', step: 3, packet: 'Visit note, prior auth approval' },
-];
 const SPECIALTIES = ['Cardiology', 'Endocrinology', 'Orthopedics', 'Pain Management', 'Neurology', 'Physical Therapy'];
 
 const Referrals = () => {
+  const { referrals: INITIAL_REFERRALS } = useDemoData().cases;
   const { patients } = useDemoData();
   const [list, setList] = useState(INITIAL_REFERRALS);
   const [patient, setPatient] = useState(patients[0].name);
@@ -607,23 +547,12 @@ const CAMPAIGNS = [
   { name: 'Appointment confirmations', who: 'Everyone booked in the next 48 hours', calls: 69, done: 88 },
 ];
 
-const CALL_SCRIPT: { who: 'Kayla' | 'Patient' | 'Flag'; text: string }[] = [
-  { who: 'Kayla', text: "Hi, this is Kayla calling from your doctor's office. Am I speaking with Avery?" },
-  { who: 'Patient', text: 'Yes, this is Avery.' },
-  { who: 'Kayla', text: 'For your privacy, can you please confirm your date of birth?' },
-  { who: 'Patient', text: "Sure. It's March 4th, 1960. (sample)" },
-  { who: 'Kayla', text: "Thank you. You came home from the hospital last week. How are you feeling — better, the same, or worse?" },
-  { who: 'Patient', text: 'A little better, but my ankles are more swollen than yesterday.' },
-  { who: 'Kayla', text: 'Thank you for telling me. Did you weigh yourself this morning?' },
-  { who: 'Patient', text: 'Yes — 170 pounds. It was 166 two days ago.' },
-  { who: 'Flag', text: 'Safety rule triggered: weight up 4 lb in 2 days + new swelling. Escalating to the nurse.' },
-  { who: 'Kayla', text: "That change matters, so I'm connecting you with Nurse Taylor right now. Please stay on the line." },
-];
 
 const KAYLA_AUDIO = [kaylaCall0, kaylaCall1, kaylaCall2, kaylaCall3, kaylaCall4];
 const PATIENT_AUDIO = [patientCall0, patientCall1, patientCall2, patientCall3];
 
 const VoiceOutreach = () => {
+  const { callScript: CALL_SCRIPT, callTitle } = useDemoData().cases;
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -689,7 +618,7 @@ const VoiceOutreach = () => {
           </CardContent></Card>
       </div>
       <Card><CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-          <CardTitle className="text-base">Sample call: Avery Example — after-hospital check-in</CardTitle>
+          <CardTitle className="text-base">{callTitle}</CardTitle>
           <Button size="sm" onClick={start} disabled={running}>{running ? 'Call in progress…' : finished ? 'Replay sample call' : 'Simulate patient call'}</Button>
         </CardHeader>
         <CardContent className="grid gap-6 lg:grid-cols-3">
@@ -733,11 +662,11 @@ export default function HealthDemoPage() {
       body: { action: 'demo', token: pass?.token, device: pass?.device },
     }).then(({ data, error }) => {
       if (!active) return;
-      if (error || !data?.ok || !Array.isArray(data.patients) || !Array.isArray(data.appointments) || data.patients.length === 0) {
+      if (error || !data?.ok || !Array.isArray(data.patients) || !Array.isArray(data.appointments) || data.patients.length === 0 || !isDemoCases(data.cases)) {
         setDemoError(true);
         return;
       }
-      setDemoData({ patients: data.patients, appointments: data.appointments });
+      setDemoData({ patients: data.patients, appointments: data.appointments, cases: data.cases });
     }).catch(() => { if (active) setDemoError(true); });
     return () => { active = false; };
   }, [demoAttempt]);
