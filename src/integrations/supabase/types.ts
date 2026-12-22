@@ -4972,6 +4972,7 @@ export type Database = {
         Row: {
           converted_business_id: string | null
           created_at: string | null
+          email_sent_at: string | null
           expires_at: string | null
           id: string
           invitation_token: string
@@ -4989,6 +4990,7 @@ export type Database = {
         Insert: {
           converted_business_id?: string | null
           created_at?: string | null
+          email_sent_at?: string | null
           expires_at?: string | null
           id?: string
           invitation_token?: string
@@ -5005,6 +5007,7 @@ export type Database = {
         Update: {
           converted_business_id?: string | null
           created_at?: string | null
+          email_sent_at?: string | null
           expires_at?: string | null
           id?: string
           invitation_token?: string

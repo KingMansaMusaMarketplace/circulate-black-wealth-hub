@@ -15,20 +15,9 @@ serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   );
 
-  const jobToken = req.headers.get('x-job-token');
-  let authorized = false;
-  if (jobToken) {
-    const { data } = await supabase
-      .from('internal_job_tokens')
-      .select('token')
-      .eq('name', 'image_audit')
-      .maybeSingle();
-    authorized = !!data?.token && data.token === jobToken;
-  }
-  if (!authorized) {
-    const authResult = await requireAdmin(req, corsHeaders);
-    if (!authResult.authenticated) return authErrorResponse(authResult, corsHeaders);
-  }
+  // Admins only: a shared job key can no longer change listings' banners.
+  const authResult = await requireAdmin(req, corsHeaders);
+  if (!authResult.authenticated) return authErrorResponse(authResult, corsHeaders);
 
   let updates: Array<{ id: string; banner_url: string }> = [];
   try {
@@ -50,7 +39,7 @@ serve(async (req) => {
   let applied = 0;
   const failures: string[] = [];
   for (const u of updates) {
-    if (!u?.id || typeof u.banner_url !== 'string' || !u.banner_url.startsWith('http')) continue;
+    if (typeof u?.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(u.id) || typeof u.banner_url !== 'string' || !u.banner_url.startsWith('https://') || u.banner_url.length > 2000) continue;
     const { error } = await supabase
       .from('businesses')
       .update({ banner_url: u.banner_url })

@@ -8,6 +8,7 @@ const corsHeaders = {
 
 interface NotifyRequest {
   businessId: string
+  requestId: string
   senderName: string
   subject: string
 }
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey) as any
 
-    const { businessId, senderName, subject }: NotifyRequest = await req.json()
+    const { businessId, requestId, senderName, subject }: NotifyRequest = await req.json()
 
     // Sanitize and bound input length
     const safeSenderName = String(senderName || '').slice(0, 100).trim()
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    if (!businessId || !senderName || !subject) {
+    if (!businessId || !senderName || !subject || typeof requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) {
       return new Response(
         JSON.stringify({ error: 'Missing required fields' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -72,8 +73,9 @@ Deno.serve(async (req) => {
     const { data: claimed } = await supabase
       .from('business_contact_requests')
       .update({ owner_notified_at: new Date().toISOString() })
+      // The private message number is known only to the person who just sent it.
+      .eq('id', requestId)
       .eq('business_id', businessId)
-      .eq('subject', safeSubject)
       .gte('created_at', since)
       .is('owner_notified_at', null)
       .select('id, sender_name, subject')

@@ -1,5 +1,6 @@
 // dispatch-webhook — admin sends event payload to all matching active webhooks with HMAC-SHA256 signature.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { assertPublicUrl } from "../_shared/public-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -86,7 +87,11 @@ Deno.serve(async (req) => {
       let respText = "";
       let errMsg: string | null = null;
       try {
-        const resp = await fetch(h.url, {
+        // Only public https addresses, and never follow a redirect to somewhere else.
+        const target = assertPublicUrl(h.url);
+        if (!target.startsWith("https://")) throw new Error("Webhook address must use https");
+        const resp = await fetch(target, {
+          redirect: "manual",
           method: "POST",
           headers: {
             "Content-Type": "application/json",

@@ -69,13 +69,30 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
+    // Each invitation is emailed once only, so it cannot be used to message someone repeatedly.
+    const { data: claimedRows } = await supabase
+      .from("business_invitations")
+      .update({ email_sent_at: new Date().toISOString() })
+      .eq("id", invitationId)
+      .is("email_sent_at", null)
+      .select("id");
+    if (!claimedRows?.length) {
+      return new Response(
+        JSON.stringify({ error: "This invitation has already been sent" }),
+        { status: 409, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     // Recipient and content come from the stored invitation, never from the request body.
     const email = invitation.invitee_email as string;
     const businessName = invitation.invitee_business_name
       ? escapeHtml(invitation.invitee_business_name)
       : undefined;
-    const message = invitation.message ? escapeHtml(invitation.message) : undefined;
-    console.log("Sending business invitation", { invitationId: invitation.id });
+    // The personal note is plain text only: links are removed and the length is capped.
+    const noteText = String(invitation.message ?? "")
+      .replace(/(?:https?:\/\/|www\.)\S+/gi, "").replace(/[\u0000-\u0008\u000B-\u001F]/g, "").trim().slice(0, 500);
+    const message = noteText ? escapeHtml(noteText) : undefined;
+    console.log("Sending business invitation", { invitationId });
 
     const signupUrl = `${Deno.env.get("SITE_URL") || "https://1325.ai"}/business-signup?invite=${invitation.invitation_token}`;
 
@@ -146,7 +163,7 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log("Invitation email sent successfully:", emailResponse);
+    console.log("Invitation email accepted", { invitationId });
 
     return new Response(JSON.stringify({ success: true, emailResponse }), {
       status: 200,

@@ -158,7 +158,8 @@ serve(async (req) => {
     }
 
     const payload: SlackNotificationPayload = await req.json();
-    const channel = payload.channel || SLACK_CHANNEL_ID;
+    // Alerts always go to the one configured channel; a caller cannot pick another.
+    const channel = SLACK_CHANNEL_ID;
 
     let message: Record<string, any>;
 

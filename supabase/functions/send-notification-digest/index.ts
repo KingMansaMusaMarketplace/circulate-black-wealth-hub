@@ -144,9 +144,9 @@ const handler = async (req: Request): Promise<Response> => {
             subject: `${digestType === 'daily' ? 'Daily' : 'Weekly'} Notification Digest - ${now.toLocaleDateString()}`,
             html: emailHtml,
           });
-          console.log(`Digest sent to ${recipient}`);
+          console.log("Digest sent to one recipient");
         } catch (error) {
-          console.error(`Failed to send digest to ${recipient}:`, error);
+          console.error("Failed to send digest to one recipient:", error instanceof Error ? error.message : "unknown error");
         }
       }
     });

@@ -45,6 +45,12 @@ export const useQRCodeGeneration = ({ setLoading, setQrCode }: UseQRCodeGenerati
 
       const limit = tierLimits[tier] || 0;
 
+      if (tier === 'free') {
+        toast.error('QR codes are part of the paid business plans. Upgrade your plan to create one.');
+        setLoading(false);
+        return null;
+      }
+
       // Check current count if limit exists
       if (limit !== -1 && limit > 0) {
         const { count, error: countError } = await supabase

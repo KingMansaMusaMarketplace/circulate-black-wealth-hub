@@ -54,9 +54,11 @@ export const BusinessContactForm: React.FC<BusinessContactFormProps> = ({
   const onSubmit = async (data: ContactFormValues) => {
     setIsSubmitting(true);
     try {
+      const requestId = crypto.randomUUID();
       const { error } = await supabase
         .from('business_contact_requests')
         .insert({
+          id: requestId,
           business_id: businessId,
           sender_name: data.sender_name.trim(),
           sender_email: data.sender_email.trim().toLowerCase(),
@@ -72,6 +74,7 @@ export const BusinessContactForm: React.FC<BusinessContactFormProps> = ({
         await supabase.functions.invoke('notify-business-contact', {
           body: {
             businessId,
+            requestId,
             senderName: data.sender_name,
             subject: data.subject,
           },

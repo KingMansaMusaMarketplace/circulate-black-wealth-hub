@@ -45,6 +45,24 @@ serve(async (req) => {
     }
     const { businessId, qrCodeId, qrScanId, reportedAmount, discountPercentage, cashierPin, notes } = parsed.data;
 
+    const bad = (error: string) => new Response(
+      JSON.stringify({ success: false, error }),
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+    // The visit must name a real business, a QR code that belongs to it, and the caller's own scan.
+    const { data: biz } = await supabase.from("businesses").select("id").eq("id", businessId).maybeSingle();
+    if (!biz) return bad("business_not_found");
+    if (qrCodeId) {
+      const { data: code } = await supabase.from("qr_codes").select("id")
+        .eq("id", qrCodeId).eq("business_id", businessId).maybeSingle();
+      if (!code) return bad("qr_code_mismatch");
+    }
+    if (qrScanId) {
+      const { data: scan } = await supabase.from("qr_scans").select("id")
+        .eq("id", qrScanId).eq("business_id", businessId).eq("customer_id", user.id).maybeSingle();
+      if (!scan) return bad("qr_scan_mismatch");
+    }
+
     let confirmed = false;
     if (cashierPin) {
       const { data: ok, error: pinErr } = await supabase.rpc("verify_cashier_pin", {

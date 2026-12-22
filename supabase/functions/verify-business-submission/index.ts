@@ -98,16 +98,31 @@ async function assertPublicUrl(rawUrl: string): Promise<void> {
 }
 
 
+// Fetch a public page, re-checking every redirect hop so a site cannot bounce us to an internal address.
+async function fetchPublic(url: string, signal: AbortSignal): Promise<Response> {
+  let current = url;
+  for (let hop = 0; hop < 4; hop++) {
+    await assertPublicUrl(current);
+    const res = await fetch(current, {
+      method: "GET",
+      redirect: "manual",
+      signal,
+      headers: { "User-Agent": "MansaMusaBot/1.0 (+https://1325.ai)" },
+    });
+    if (res.status < 300 || res.status >= 400) return res;
+    const next = res.headers.get("location");
+    await res.body?.cancel();
+    if (!next) return res;
+    current = new URL(next, current).toString();
+  }
+  throw new Error("Too many redirects");
+}
+
 async function checkWebsiteLive(url: string): Promise<KaylaCheck> {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetch(url, {
-      method: "GET",
-      redirect: "follow",
-      signal: ctrl.signal,
-      headers: { "User-Agent": "MansaMusaBot/1.0 (+https://1325.ai)" },
-    });
+    const res = await fetchPublic(url, ctrl.signal);
     clearTimeout(t);
     if (res.ok) {
       return {
@@ -134,11 +149,7 @@ async function fetchSiteText(url: string): Promise<string> {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetch(url, {
-      redirect: "follow",
-      signal: ctrl.signal,
-      headers: { "User-Agent": "MansaMusaBot/1.0 (+https://1325.ai)" },
-    });
+    const res = await fetchPublic(url, ctrl.signal);
     clearTimeout(t);
     if (!res.ok) return "";
     const html = await res.text();
