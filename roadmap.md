@@ -132,7 +132,8 @@
 ## GPT-6.3 Astra upgrade — December 22, 2026
 - [x] Confirm workspace model access and owner approval for live deployment.
 - [x] Upgrade shared premium calls; three Deno regression tests and a real GPT-6.3 Astra arithmetic request passed.
-- [ ] Main project required: deploy the ten functions importing kayla-deep, then run the Kayla scoreboard. Draft deployment was refused despite owner approval; live model remains unchanged.
+- [x] The ten functions importing kayla-deep were deployed from the main project (Dec 22, evening); three regression tests re-run and passed.
+- [ ] Thomas: run the full test on the Kayla scoreboard (/admin/kayla-scoreboard) and compare with Dec 18 (98.7 average, 94 of 95 passed; premium answers averaged 95.0). It cannot be started by the build tool.
 
 ## Voice Front Desk rehearsal — December 22, 2026
 - [x] Add a guided practice call with Dr. John Atwater, illustrative slots, review-before-confirmation, change and reset.
