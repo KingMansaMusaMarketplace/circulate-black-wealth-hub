@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { allowedOrigin, contactByEmailPath, contactSummary } from "./hubspot-paths.ts";
+import { allowedOrigin, contactByEmailPath, contactSummary, returnOrigin } from "./hubspot-paths.ts";
 
 Deno.test("a contact is looked up by plain email address only, asking for three fields", () => {
   assertEquals(contactByEmailPath(" Dr.Lee@Clinic.org "),
@@ -23,4 +23,13 @@ Deno.test("only the company's own sites may start a HubSpot sign-in", () => {
   assertEquals(allowedOrigin("https://evil.com/?x=1325.ai"), null);
   assertEquals(allowedOrigin("http://1325.ai"), null);
   assertEquals(allowedOrigin(null), null);
+});
+
+Deno.test("HubSpot sign-in returns only to this app's own addresses", () => {
+  assertEquals(returnOrigin("https://1325.ai"), "https://1325.ai");
+  assertEquals(returnOrigin("https://circulate-black-wealth-hub.lovable.app"), "https://circulate-black-wealth-hub.lovable.app");
+  assertEquals(returnOrigin("https://someone-else.lovable.app"), null);
+  assertEquals(returnOrigin("https://other.lovableproject.com"), null);
+  assertEquals(returnOrigin("http://localhost"), null);
+  assertEquals(returnOrigin("https://1325.ai/path"), null);
 });

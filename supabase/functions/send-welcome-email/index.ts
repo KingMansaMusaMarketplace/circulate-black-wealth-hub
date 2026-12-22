@@ -54,7 +54,11 @@ const handler = async (req: Request): Promise<Response> => {
       .eq('id', userId)
       .single();
 
-    if (!profile || (profile.email && profile.email.toLowerCase() !== String(email).toLowerCase())) {
+    // The address must be the account's own sign-in address; a missing profile email never widens this.
+    const { data: account } = await supabase.auth.admin.getUserById(userId);
+    const accountEmail = String(account?.user?.email ?? '').trim().toLowerCase();
+    const wanted = String(email ?? '').trim().toLowerCase();
+    if (!profile || !accountEmail || wanted !== accountEmail || (profile.email && profile.email.toLowerCase() !== accountEmail)) {
       return new Response(JSON.stringify({ error: 'Recipient does not match profile' }), {
         status: 403,
         headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -209,7 +213,7 @@ function generateWelcomeEmailHTML(props: {
           
           <p class="text">
             <strong>Your Account Details:</strong><br>
-            Email: ${props.email}<br>
+            Email: ${esc(props.email)}<br>
             Account Type: ${props.userType.charAt(0).toUpperCase() + props.userType.slice(1)}<br>
             Plan: ${props.subscriptionTier.charAt(0).toUpperCase() + props.subscriptionTier.slice(1)}
           </p>

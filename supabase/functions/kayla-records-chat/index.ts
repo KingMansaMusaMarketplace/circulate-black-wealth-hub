@@ -26,6 +26,14 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey) as any;
 
+    // The document vault is part of Kayla Starter and higher; checked here, not only on the page.
+    const { data: vaultOk } = await supabase.rpc("can_use_document_vault", { _user: authResult.userId });
+    if (vaultOk !== true) {
+      return new Response(JSON.stringify({ error: "The document vault needs a Kayla Starter plan or higher." }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 

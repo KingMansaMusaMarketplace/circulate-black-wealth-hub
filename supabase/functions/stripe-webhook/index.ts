@@ -153,7 +153,7 @@ serve(async (req) => {
         const session = event.data.object as Stripe.Checkout.Session;
         const metadata = session.metadata;
         
-        console.log(`Checkout completed: ${session.id}`, metadata);
+        console.log(`Checkout completed: ${session.id}`);
 
         // 🧾 QR bill: mark the business-created bill as paid so it shows on the Bills tab and can't be paid again.
         if (metadata?.transactionType === 'qr_scan' && session.payment_status === 'paid') {

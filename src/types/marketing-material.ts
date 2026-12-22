@@ -5,6 +5,8 @@ export interface MarketingMaterial {
   title: string;
   description: string | null;
   type: MaterialType;
+  /** Location of the file inside the private marketing-materials storage. */
+  file_path?: string | null;
   file_url: string | null;
   thumbnail_url: string | null;
   dimensions: string | null;

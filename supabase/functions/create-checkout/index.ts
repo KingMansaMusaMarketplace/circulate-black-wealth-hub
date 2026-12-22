@@ -142,7 +142,7 @@ serve(async (req) => {
     }
     
     const { userType, email, name, businessName, tier, message, seatCount } = parseResult.data;
-    logStep("Request received", { userType, email, tier, seatCount });
+    logStep("Request received", { userType, tier, seatCount });
 
     // Create Supabase client with anon key for authentication
     const supabaseClient = createClient(

@@ -41,6 +41,14 @@ serve(async (req) => {
       }
       const user = { id: ownerCheck.userId! };
 
+      // The document vault is part of Kayla Starter and higher; checked here, not only on the page.
+      const { data: vaultOk } = await supabase.rpc("can_use_document_vault", { _user: user.id });
+      if (vaultOk !== true) {
+        return new Response(JSON.stringify({ error: "The document vault needs a Kayla Starter plan or higher." }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       // The file must live in the checked business's own folder, so an edited
       // record can't point processing at another business's file.
       const filePath = String(doc.file_path || "");

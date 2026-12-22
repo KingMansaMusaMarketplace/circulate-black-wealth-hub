@@ -18,6 +18,7 @@ import { ALERT_FRESH_MINUTES, ALERT_MAX_RECIPIENTS, alertDue, teamAlertEmail } f
 import { authorizeClinicalPreview } from '../_shared/clinical-preview-auth.ts';
 import { CODE_MINUTES, MAX_ATTEMPTS, MAX_SENDS_PER_HOUR, hashSigninCode, isSigninCode, newSigninCode, sameHash, sendAllowed, signinCodeEmail } from './signin-code.ts';
 import { DEMO_APPOINTMENTS, DEMO_PATIENTS, DEMO_CASES } from './demo-data.ts';
+import { CALL_AUDIO } from './call-audio.ts';
 import { SAMPLE_VISITS } from '../_shared/clinical-sample-visits.ts';
 import { CLINICAL_PREVIEW_FIXTURES } from '../_shared/clinical-preview-fixtures.ts';
 
@@ -55,7 +56,7 @@ const Request = z.object({
   test_only: z.literal(true).optional(),
 }).refine(d => d.source !== "pilot" || (d.test_only === true && !!d.specialty && !!d.practice_location), { message: "pilot" });
 const Verify = z.object({ action: z.enum(["verify", "end"]), token: z.string().regex(/^[a-f0-9]{48}$/), device: z.string().regex(/^[a-f0-9]{32}$/), path: z.string().max(200).optional(), nda: z.literal(true).optional() });
-const Demo = z.object({ action: z.literal('demo'), token: z.string().regex(/^[a-f0-9]{48}$/), device: z.string().regex(/^[a-f0-9]{32}$/) }).strict();
+const Demo = z.object({ action: z.enum(['demo', 'demo_audio']), token: z.string().regex(/^[a-f0-9]{48}$/), device: z.string().regex(/^[a-f0-9]{32}$/) }).strict();
 const SigninCode = z.object({ action: z.enum(["code_send", "code_verify"]), token: z.string().regex(/^[a-f0-9]{48}$/), device: z.string().regex(/^[a-f0-9]{32}$/), code: z.string().max(12).optional() }).strict();
 const WINDOW_DAYS = 7;
 const StaffInvite = z.object({ action: z.literal('staff_invite'), clinic_id: z.string().uuid(), email: z.string().trim().email().max(255), full_name: z.string().trim().min(2).max(120), role: z.enum(INVITE_ROLES) }).strict();
@@ -215,14 +216,18 @@ Deno.serve(async (req) => {
   }
 
   // Fictional investor-demo fixtures are not shipped in the public browser bundle.
-  if ((body as { action?: string } | null)?.action === 'demo') {
+  const demoAction = (body as { action?: string } | null)?.action;
+  if (demoAction === 'demo' || demoAction === 'demo_audio') {
+    const demoPayload = () => demoAction === 'demo_audio'
+      ? { ok: true, audio: CALL_AUDIO }
+      : { ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS, cases: DEMO_CASES, visits: SAMPLE_VISITS, fixtures: CLINICAL_PREVIEW_FIXTURES };
     const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
     if (jwt) {
       const { data: u } = await db.auth.getUser(jwt);
       if (u?.user) {
         const { data: isAdmin } = await db.rpc('has_role', { _user_id: u.user.id, _role: 'admin' });
         if (isAdmin) {
-          const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS, cases: DEMO_CASES, visits: SAMPLE_VISITS, fixtures: CLINICAL_PREVIEW_FIXTURES });
+          const response = json(demoPayload());
           response.headers.set('Cache-Control', 'no-store');
           return response;
         }
@@ -233,7 +238,7 @@ Deno.serve(async (req) => {
     const { data: grant, error } = await db.rpc('hc_verify_preview_access', { p_token: demo.data.token, p_device: demo.data.device, p_end: false });
     if (error || !grant) return json({ ok: false, reason: 'unavailable' }, 503);
     if (!grant.ok) return json(grant, 403);
-    const response = json({ ok: true, patients: DEMO_PATIENTS, appointments: DEMO_APPOINTMENTS, cases: DEMO_CASES, visits: SAMPLE_VISITS, fixtures: CLINICAL_PREVIEW_FIXTURES });
+    const response = json(demoPayload());
     response.headers.set('Cache-Control', 'no-store');
     return response;
   }

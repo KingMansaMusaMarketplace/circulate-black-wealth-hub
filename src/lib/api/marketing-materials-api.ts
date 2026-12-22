@@ -57,11 +57,8 @@ export const createMarketingMaterial = async (
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('marketing-materials')
-        .getPublicUrl(fileName);
-
-      fileUrl = publicUrl;
+      // The storage is private: keep the file's location, never a public link.
+      fileUrl = fileName;
     }
 
     const insertData: any = {
@@ -69,8 +66,7 @@ export const createMarketingMaterial = async (
       description: formData.description,
       type: formData.type,
       dimensions: formData.dimensions,
-      file_path: fileUrl,
-      file_url: fileUrl
+      file_path: fileUrl
     };
 
     const { data, error } = await supabase
@@ -107,17 +103,13 @@ export const updateMarketingMaterial = async (
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('marketing-materials')
-        .getPublicUrl(fileName);
-
-      fileUrl = publicUrl;
+      // The storage is private: keep the file's location, never a public link.
+      fileUrl = fileName;
     }
 
     const updateData: any = { ...formData };
     if (fileUrl) {
       updateData.file_path = fileUrl;
-      updateData.file_url = fileUrl;
     }
 
     const { data, error } = await supabase
@@ -167,4 +159,24 @@ export const toggleMaterialStatus = async (id: string, isActive: boolean): Promi
     console.error('Error toggling material status:', error);
     throw error;
   }
+};
+
+const MATERIALS_BUCKET = 'marketing-materials';
+
+/** Where a material's file sits in private storage, also for links saved before the storage became private. */
+export const materialStoragePath = (material: Pick<MarketingMaterial, 'file_path' | 'file_url'>): string | null => {
+  const saved = (material.file_path || material.file_url || '').trim();
+  if (!saved) return null;
+  const marker = `/${MATERIALS_BUCKET}/`;
+  const at = saved.indexOf(marker);
+  const path = at >= 0 ? decodeURIComponent(saved.slice(at + marker.length).split('?')[0]) : saved;
+  return /^https?:/i.test(path) || path.includes('..') ? null : path;
+};
+
+/** A one-minute download link for a signed-in user. Null when the file is missing. */
+export const getMaterialDownloadUrl = async (material: Pick<MarketingMaterial, 'file_path' | 'file_url'>): Promise<string | null> => {
+  const path = materialStoragePath(material);
+  if (!path) return null;
+  const { data, error } = await supabase.storage.from(MATERIALS_BUCKET).createSignedUrl(path, 60);
+  return error || !data?.signedUrl ? null : data.signedUrl;
 };

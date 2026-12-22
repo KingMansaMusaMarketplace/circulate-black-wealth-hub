@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Resend } from 'https://esm.sh/resend@2.0.0';
 import { decisionLinks, decisionButtonsHtml } from '../_shared/email-decision-token.ts';
-import { SAMPLE_BUSINESS, OS_STATIONS } from './stations.ts';
+import { SAMPLE_BUSINESS, OS_STATIONS, OS_PILOT } from './stations.ts';
 import { decideOsRequest, hashToken, esc, OS_FROM, OS_OWNER_EMAIL, OS_VIEW_MINUTES } from '../_shared/os-access.ts';
 
 const cors = {
@@ -67,13 +67,13 @@ Deno.serve(async (req) => {
     }
     const serverNow = new Date().toISOString();
     if (!expires || Date.parse(expires) <= Date.now()) return json({ error: 'Your viewing hour has ended. Request a new walkthrough to see it again.', expired: true }, 403);
-    return json({ ok: true, name: r.full_name, email: r.email, viewing_expires_at: expires, server_now: serverNow, content: { business: SAMPLE_BUSINESS, stations: OS_STATIONS } });
+    return json({ ok: true, name: r.full_name, email: r.email, viewing_expires_at: expires, server_now: serverNow, content: { business: SAMPLE_BUSINESS, stations: OS_STATIONS, pilot: OS_PILOT } });
   }
 
   if (b.action === 'content') {
     // The walkthrough materials are only sent to a server-verified administrator or an approved, in-window link.
     if (!await isAdmin(req)) return json({ error: 'Admins only.' }, 403);
-    return json({ ok: true, content: { business: SAMPLE_BUSINESS, stations: OS_STATIONS } });
+    return json({ ok: true, content: { business: SAMPLE_BUSINESS, stations: OS_STATIONS, pilot: OS_PILOT } });
   }
 
   if (b.action === 'admin_decide') {

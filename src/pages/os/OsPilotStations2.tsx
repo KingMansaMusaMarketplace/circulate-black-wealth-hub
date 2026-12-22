@@ -1,29 +1,26 @@
-// Stations 3–6 pilot rehearsals. Fixed sample figures only: nothing is charged, filed, saved or sent.
+// Stations 3–6 pilot rehearsals. Fixed sample figures only, sent by the server after access is confirmed: nothing is charged, filed, saved or sent.
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import type { OsPilot } from './os-stations';
+import { useOsPilot } from './os-pilot-context';
 
 const box = 'border border-primary/40 rounded-lg p-5 bg-card';
 const note = 'text-xs text-primary mt-2';
 const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export const MENU = [
-  { name: 'Fall Roast latte', price: 5.5 },
-  { name: 'Drip coffee', price: 3 },
-  { name: 'Sweet potato scone', price: 4.25 },
-  { name: 'Bag of beans (12 oz)', price: 16 },
-];
-export const TAX_RATE = 0.1025; // sample Chicago-area rate
-export const POINTS_PER_DOLLAR = 10;
-export function orderTotals(qty: number[]) {
-  const subtotal = qty.reduce((s, q, i) => s + q * MENU[i].price, 0);
-  const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
-  return { subtotal, tax, total: subtotal + tax, points: Math.floor(subtotal) * POINTS_PER_DOLLAR };
+type OrderRules = Pick<OsPilot, 'menu' | 'taxRate' | 'pointsPerDollar'>;
+export function orderTotals(qty: number[], rules: OrderRules) {
+  const subtotal = qty.reduce((s, q, i) => s + q * (rules.menu[i]?.price ?? 0), 0);
+  const tax = Math.round(subtotal * rules.taxRate * 100) / 100;
+  return { subtotal, tax, total: subtotal + tax, points: Math.floor(subtotal) * rules.pointsPerDollar };
 }
 
 export function CommercePilot() {
+  const pilot = useOsPilot();
+  const MENU = pilot.menu;
   const [qty, setQty] = useState(MENU.map(() => 0));
   const [paid, setPaid] = useState(false);
-  const t = orderTotals(qty);
+  const t = orderTotals(qty, pilot);
   const bump = (i: number, d: number) => { setPaid(false); setQty(q => q.map((v, j) => (j === i ? Math.max(0, v + d) : v))); };
   return (
     <div className={`${box} mb-8`}>
@@ -42,18 +39,19 @@ export function CommercePilot() {
   );
 }
 
-export const STARTING_CASH = 18400;
-export const MONTHLY_COSTS = 31200;
-export function cashForecast(monthlySales: number, months = 6) {
+type CashRules = Pick<OsPilot, 'startingCash' | 'monthlyCosts'>;
+export function cashForecast(monthlySales: number, rules: CashRules, months = 6) {
   const out: number[] = [];
-  let cash = STARTING_CASH;
-  for (let m = 0; m < months; m++) { cash += monthlySales - MONTHLY_COSTS; out.push(cash); }
+  let cash = rules.startingCash;
+  for (let m = 0; m < months; m++) { cash += monthlySales - rules.monthlyCosts; out.push(cash); }
   return out;
 }
 
 export function FinancePilot() {
+  const pilot = useOsPilot();
+  const { startingCash: STARTING_CASH, monthlyCosts: MONTHLY_COSTS } = pilot;
   const [sales, setSales] = useState(34000);
-  const f = cashForecast(sales);
+  const f = cashForecast(sales, pilot);
   const low = Math.min(...f);
   const max = Math.max(...f.map(Math.abs), 1);
   return (
@@ -74,13 +72,8 @@ export function FinancePilot() {
   );
 }
 
-const DOCS = [
-  { name: 'City health permit', days: 30 },
-  { name: 'Business liability insurance', days: 12 },
-  { name: 'Bean supplier contract', days: 75 },
-  { name: 'Illinois sales tax registration', days: 210 },
-];
 export function OperationsPilot() {
+  const DOCS = useOsPilot().docs;
   const [done, setDone] = useState<Record<string, boolean>>({});
   return (
     <div className={`${box} mb-8`}>
@@ -97,14 +90,14 @@ export function OperationsPilot() {
   );
 }
 
-export const LOCAL_SHARE = 0.68; // sample share of spending that stays with local suppliers and staff
-export function impactFor(monthlySales: number) {
-  const local = Math.round(monthlySales * LOCAL_SHARE);
+export function impactFor(monthlySales: number, localShare: number) {
+  const local = Math.round(monthlySales * localShare);
   return { local, yearly: local * 12 };
 }
 export function CommunityPilot() {
+  const LOCAL_SHARE = useOsPilot().localShare;
   const [sales, setSales] = useState(34000);
-  const i = impactFor(sales);
+  const i = impactFor(sales, LOCAL_SHARE);
   const [shared, setShared] = useState(false);
   return (
     <div className={`${box} mb-8`}>

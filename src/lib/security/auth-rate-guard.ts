@@ -8,9 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export interface RateLimitResult {
   allowed: boolean;
-  remaining_attempts: number;
   retry_after_seconds: number;
-  blocked_until?: string | null;
 }
 
 /**
@@ -29,13 +27,13 @@ export async function checkAuthRateLimit(
     if (error) {
       console.error('[AuthRateGuard] Check failed:', error);
       // Fail open
-      return { allowed: true, remaining_attempts: 5, retry_after_seconds: 0 };
+      return { allowed: true, retry_after_seconds: 0 };
     }
 
     return data as RateLimitResult;
   } catch (err) {
     console.error('[AuthRateGuard] Network error:', err);
-    return { allowed: true, remaining_attempts: 5, retry_after_seconds: 0 };
+    return { allowed: true, retry_after_seconds: 0 };
   }
 }
 

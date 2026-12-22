@@ -209,6 +209,18 @@ serve(async (req) => {
       }
 
       case "check_availability": {
+        // Hours are shared only for verified, live, public directory listings.
+        const { data: liveBusiness } = await supabase
+          .from("businesses")
+          .select("id")
+          .eq("id", args.business_id)
+          .eq("listing_status", "live")
+          .eq("is_verified", true)
+          .maybeSingle();
+        if (!liveBusiness) {
+          result = { available: false, hours: null, message: "Business not found." };
+          break;
+        }
         const { data: availability } = await supabase
           .from("business_availability")
           .select("day_of_week, start_time, end_time, is_available")

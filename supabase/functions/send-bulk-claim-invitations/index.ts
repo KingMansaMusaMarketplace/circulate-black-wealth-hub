@@ -12,6 +12,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-csrf-token",
 };
 
+// Lead details are typed by people, so they are escaped before going into the email.
+const esc = (v: unknown) => String(v ?? '').slice(0, 200).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const plain = (v: unknown) => String(v ?? '').replace(/[\r\n<>]+/g, ' ').trim().slice(0, 120);
+
 interface BulkInvitationRequest {
   campaign_id: string;
   batch_size?: number;
@@ -116,15 +120,15 @@ const handler = async (req: Request): Promise<Response> => {
 
         // Personalize the email
         const personalizedSubject = (template?.subject || "Claim Your Business on 1325.AI!")
-          .replace('{{business_name}}', lead.business_name)
-          .replace('{{owner_name}}', lead.owner_name || 'Business Owner');
+          .replace('{{business_name}}', () => plain(lead.business_name))
+          .replace('{{owner_name}}', () => plain(lead.owner_name) || 'Business Owner');
 
         const personalizedBody = (template?.body || getDefaultEmailBody())
-          .replace(/{{business_name}}/g, lead.business_name)
-          .replace(/{{owner_name}}/g, lead.owner_name || 'Business Owner')
-          .replace(/{{claim_url}}/g, claimUrl)
-          .replace(/{{city}}/g, lead.city || '')
-          .replace(/{{category}}/g, lead.category || '');
+          .replace(/{{business_name}}/g, () => esc(lead.business_name))
+          .replace(/{{owner_name}}/g, () => esc(lead.owner_name) || 'Business Owner')
+          .replace(/{{claim_url}}/g, () => claimUrl)
+          .replace(/{{city}}/g, () => esc(lead.city))
+          .replace(/{{category}}/g, () => esc(lead.category));
 
         // Send the email
         const { error: emailError } = await resend.emails.send({

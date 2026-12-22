@@ -15,7 +15,7 @@ const corsHeaders = {
  * POST /auth-rate-guard
  * Body: { identifier: string, attempt_type: 'login' | 'signup' | 'password_reset' }
  * 
- * Returns: { allowed: boolean, remaining_attempts: number, retry_after_seconds: number }
+ * Returns: { allowed: boolean, retry_after_seconds: number }
  */
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
         });
       }
       return new Response(
-        JSON.stringify({ allowed: true, remaining_attempts: 5, retry_after_seconds: 0 }),
+        JSON.stringify({ allowed: true, retry_after_seconds: 0 }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       console.error('Rate limit check error:', error);
       // Fail open — don't block users if the rate limit check itself fails
       return new Response(
-        JSON.stringify({ allowed: true, remaining_attempts: 5, retry_after_seconds: 0 }),
+        JSON.stringify({ allowed: true, retry_after_seconds: 0 }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -96,17 +96,19 @@ Deno.serve(async (req) => {
     const headers = {
       ...corsHeaders,
       'Content-Type': 'application/json',
-      ...(result.retry_after_seconds > 0 ? { 'Retry-After': String(result.retry_after_seconds) } : {}),
+      
     };
 
-    return new Response(JSON.stringify(result), {
+    // Only "may this connection try now, and if not, roughly when" leaves the server.
+    const waitSeconds = result.allowed ? 0 : Math.max(60, Math.ceil((result.retry_after_seconds || 0) / 60) * 60);
+    return new Response(JSON.stringify({ allowed: !!result.allowed, retry_after_seconds: waitSeconds }), {
       status: result.allowed ? 200 : 429,
       headers,
     });
   } catch (err) {
     console.error('Auth rate guard error:', err);
     return new Response(
-      JSON.stringify({ allowed: true, remaining_attempts: 5, retry_after_seconds: 0 }),
+      JSON.stringify({ allowed: true, retry_after_seconds: 0 }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

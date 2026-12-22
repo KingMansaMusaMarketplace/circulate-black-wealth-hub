@@ -46,3 +46,55 @@ export const OS_STATIONS: OsStation[] = [
     { name: 'Analytics Dashboard', items: ['Sales & revenue trends', 'Customer behavior analytics', 'Peak hours identification', 'AI-generated recommendations'], sample: 'Busiest hour: 8–9 AM' },
   ]},
 ];
+
+// Interactive rehearsal scenarios for the walkthrough. Fixed sample figures only.
+export interface OsPilot {
+  dispatch: { agent: string; dept: string; action: string; needsOk?: boolean }[];
+  reviews: { stars: number; text: string; reply: { warm: string; formal: string } }[];
+  posts: Record<string, string>;
+  menu: { name: string; price: number }[];
+  taxRate: number;
+  pointsPerDollar: number;
+  startingCash: number;
+  monthlyCosts: number;
+  docs: { name: string; days: number }[];
+  localShare: number;
+}
+export const OS_PILOT: OsPilot = {
+  dispatch: [
+  { agent: 'Kayla', dept: 'Command', action: 'Read overnight sales: 212 orders (sample) and prepared the 7:00 AM briefing.' },
+  { agent: 'Maya', dept: 'Customer Success', action: 'Drafted a reply to a 2-star review about slow Saturday service.', needsOk: true },
+  { agent: 'Aria', dept: 'Marketing', action: 'Drafted 4 weekend posts for the new Fall Roast.', needsOk: true },
+  { agent: 'Owen', dept: 'Finance', action: 'Flagged that oat-milk costs rose 9% this month (sample).' },
+  { agent: 'Theo', dept: 'Sales', action: 'Found 3 nearby offices that could order catering.', needsOk: true },
+  { agent: 'Hugo', dept: 'Legal', action: 'Reminded you the health permit renews in 30 days.' },
+  { agent: 'Tess', dept: 'Engineering', action: 'Checked the online menu: all 18 items load correctly.' },
+  { agent: 'Vera', dept: 'Operations', action: 'Suggested adding one barista 8–11 AM Saturdays.', needsOk: true },
+],
+  reviews: [
+  { stars: 2, text: 'Coffee was great but we waited 20 minutes on Saturday.', reply: { warm: 'Thank you for the kind words about our coffee, and we’re truly sorry about the Saturday wait. We’re adding a barista on weekend mornings — next cup is on us.', formal: 'Thank you for your feedback. We apologize for the delay on Saturday and have added weekend staffing to improve service times.' } },
+  { stars: 5, text: 'Best Fall Roast in Chicago. Friendly staff!', reply: { warm: 'This made our whole team smile! So glad you love the Fall Roast — see you soon in Bronzeville.', formal: 'Thank you for your review. We are pleased you enjoyed the Fall Roast and our service.' } },
+],
+  posts: {
+  Instagram: '☕ Fall Roast is here. Notes of cinnamon, dark cocoa and Bronzeville pride. #ChicagoCoffee #BuyBlack',
+  LinkedIn: 'Proud to launch our Fall Roast, sourced through Black-owned growers. Office catering available for South Side teams.',
+  Email: 'Subject: Your first sip of fall is waiting — Fall Roast is back this week with 10% off for members.',
+},
+  menu: [
+    { name: 'Fall Roast latte', price: 5.5 },
+    { name: 'Drip coffee', price: 3 },
+    { name: 'Sweet potato scone', price: 4.25 },
+    { name: 'Bag of beans (12 oz)', price: 16 },
+  ],
+  taxRate: 0.1025, // sample Chicago-area rate
+  pointsPerDollar: 10,
+  startingCash: 18400,
+  monthlyCosts: 31200,
+  docs: [
+    { name: 'City health permit', days: 30 },
+    { name: 'Business liability insurance', days: 12 },
+    { name: 'Bean supplier contract', days: 75 },
+    { name: 'Illinois sales tax registration', days: 210 },
+  ],
+  localShare: 0.68, // sample share of spending that stays with local suppliers and staff
+};

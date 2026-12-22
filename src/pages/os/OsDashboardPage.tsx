@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useServerAdminVerification } from '@/hooks/useServerAdminVerification';
 import { FlagshipHeader, FlagshipFooter } from '@/components/homepage/FlagshipChrome';
-import { OS_TOOL_COUNT, type OsContent } from './os-stations';
+import { OS_TOOL_COUNT, isOsPilot, type OsContent } from './os-stations';
+import { OsPilotContext } from './os-pilot-context';
 import { DispatchBoard, MarketingSandbox } from './OsPilotStations';
 import { CommercePilot, CommunityPilot, FinancePilot, OperationsPilot } from './OsPilotStations2';
 import '@/components/homepage/flagship.css';
@@ -38,7 +39,7 @@ export default function OsDashboardPage() {
     supabase.functions.invoke('os-access', { body: { action: 'open', token } }).then(({ data }) => {
       if (data?.ok) {
         const remaining = Date.parse(data.viewing_expires_at) - Date.parse(data.server_now);
-        if (remaining > 0 && remaining <= 60 * 60_000 && Array.isArray(data.content?.stations)) { setContent(data.content); setViewer({ name: data.name, email: data.email, expiresAt: Date.now() + remaining }); return; }
+        if (remaining > 0 && remaining <= 60 * 60_000 && Array.isArray(data.content?.stations) && isOsPilot(data.content?.pilot)) { setContent(data.content); setViewer({ name: data.name, email: data.email, expiresAt: Date.now() + remaining }); return; }
       }
       sessionStorage.removeItem(TOKEN_KEY);
       setDenied('Your viewing hour has ended or this link is not valid. You can request a new walkthrough.');
@@ -51,7 +52,7 @@ export default function OsDashboardPage() {
     if (!isAdmin || content) return;
     let live = true;
     supabase.functions.invoke('os-access', { body: { action: 'content' } }).then(({ data }) => {
-      if (live && Array.isArray(data?.content?.stations)) setContent(data.content);
+      if (live && Array.isArray(data?.content?.stations) && isOsPilot(data?.content?.pilot)) setContent(data.content);
     });
     return () => { live = false; };
   }, [isAdmin, content]);
@@ -80,7 +81,7 @@ export default function OsDashboardPage() {
   );
   else if (!content || !station) body = <p className="py-24 text-center text-muted-foreground">Opening the walkthrough…</p>;
   else body = (
-    <>
+    <OsPilotContext.Provider value={content.pilot}>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
           <p className="text-primary text-sm font-medium">1325 OPERATING SYSTEM · SAMPLE DATA ONLY</p>
@@ -118,7 +119,7 @@ export default function OsDashboardPage() {
       </div>
       {viewer && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 grid grid-cols-3 content-around opacity-[0.07] select-none overflow-hidden">{Array.from({ length: 18 }, (_, i) => <p key={i} className="text-center text-sm -rotate-12 text-foreground">1325 OS · CONFIDENTIAL<br />{viewer.name}<br />{viewer.email}</p>)}</div>}
       <p className="mt-10 text-xs text-destructive font-medium">PRIVATE & CONFIDENTIAL — DO NOT COPY, FORWARD, OR DISTRIBUTE. Sample business and figures are illustrative.</p>
-    </>
+    </OsPilotContext.Provider>
   );
 
   return (

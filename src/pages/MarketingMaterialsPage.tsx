@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate, Link } from 'react-router-dom';
 import { nativeShare, copyToClipboard } from '@/utils/social-share';
-import { getMarketingMaterials } from '@/lib/api/marketing-materials-api';
+import { getMarketingMaterials, getMaterialDownloadUrl, materialStoragePath } from '@/lib/api/marketing-materials-api';
 import { MarketingMaterial, MaterialType } from '@/types/marketing-material';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -91,7 +91,7 @@ const MarketingMaterialsPage: React.FC = () => {
   };
 
   const handleDownload = async (material: MarketingMaterial) => {
-    if (!material.file_url) {
+    if (!materialStoragePath(material)) {
       toast.error('No file available for download');
       return;
     }
@@ -104,8 +104,13 @@ const MarketingMaterialsPage: React.FC = () => {
         await trackMaterialDownload(material.id, user.id);
       }
       
-      // Trigger download
-      window.open(material.file_url, '_blank');
+      // Trigger download through a short-lived private link
+      const link = await getMaterialDownloadUrl(material);
+      if (!link) {
+        toast.error('This file is not available right now');
+        return;
+      }
+      window.open(link, '_blank');
       toast.success(`${material.title} is being downloaded...`);
       
       // Reload to update download count
@@ -129,7 +134,7 @@ const MarketingMaterialsPage: React.FC = () => {
     const shareData = {
       title: material.title,
       text: material.description || material.title,
-      url: material.file_url || window.location.origin
+      url: `${window.location.origin}/marketing-materials`
     };
 
     const shared = await nativeShare(shareData);
@@ -383,7 +388,7 @@ const MarketingMaterialsPage: React.FC = () => {
                             onClick={() => handleDownload(material)}
                             className="flex-1 bg-gradient-to-r from-mansablue to-primary hover:from-mansablue/90 hover:to-primary/90"
                             size="sm"
-                            disabled={!material.file_url}
+                            disabled={!materialStoragePath(material)}
                           >
                             <Download className="mr-2 h-4 w-4" />
                             Download

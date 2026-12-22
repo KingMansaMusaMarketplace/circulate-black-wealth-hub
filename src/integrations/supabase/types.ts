@@ -31161,6 +31161,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_use_document_vault: { Args: { _user: string }; Returns: boolean }
       can_view_business_contact: {
         Args: { business_id_param: string }
         Returns: boolean

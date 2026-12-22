@@ -1,14 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import logo1325 from '@/assets/1325-ai-logo.png';
-import kaylaCall0 from '@/assets/health-call/kayla-0.mp3';
-import kaylaCall1 from '@/assets/health-call/kayla-1.mp3';
-import kaylaCall2 from '@/assets/health-call/kayla-2.mp3';
-import kaylaCall3 from '@/assets/health-call/kayla-3.mp3';
-import kaylaCall4 from '@/assets/health-call/kayla-4.mp3';
-import patientCall0 from '@/assets/health-call/patient-0.mp3';
-import patientCall1 from '@/assets/health-call/patient-1.mp3';
-import patientCall2 from '@/assets/health-call/patient-2.mp3';
-import patientCall3 from '@/assets/health-call/patient-3.mp3';
 import { Helmet } from 'react-helmet-async';
 import ProprietaryNotice from './ProprietaryNotice';
 import AskKayla from './AskKayla';
@@ -22,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { EndPrivateSessionButton } from './PrivateSession';
+import { loadCallAudio } from './private-fixtures';
 import ExecutiveWalkthrough from './ExecutiveWalkthrough';
 import ExecutiveNotePreview from './ExecutiveNotePreview';
 import ChartPrep from './workspace/ChartPrep';
@@ -550,8 +542,6 @@ const CAMPAIGNS = [
 ];
 
 
-const KAYLA_AUDIO = [kaylaCall0, kaylaCall1, kaylaCall2, kaylaCall3, kaylaCall4];
-const PATIENT_AUDIO = [patientCall0, patientCall1, patientCall2, patientCall3];
 
 const VoiceOutreach = () => {
   const { callScript: CALL_SCRIPT, callTitle } = useDemoData().cases;
@@ -564,7 +554,8 @@ const VoiceOutreach = () => {
   const finished = step >= CALL_SCRIPT.length;
   React.useEffect(() => () => { runId.current += 1; audioRef.current?.pause(); }, []);
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  const playLine = (src: string) => new Promise<void>((resolve) => {
+  const playLine = (src: string | undefined) => new Promise<void>((resolve) => {
+    if (!src) { setTimeout(resolve, 1600); return; }
     const a = new Audio(src); audioRef.current = a;
     a.onended = () => resolve(); a.onerror = () => resolve();
     a.play().catch(() => resolve());
@@ -573,6 +564,9 @@ const VoiceOutreach = () => {
     const id = ++runId.current;
     audioRef.current?.pause();
     setStep(0); setRunning(true);
+    // Recordings come from the server after it re-checks this viewing; without them the lines still appear.
+    const audio = await loadCallAudio();
+    const KAYLA_AUDIO = audio?.kayla ?? []; const PATIENT_AUDIO = audio?.patient ?? [];
     let k = 0; let pk = 0;
     await wait(400);
     for (let i = 0; i < CALL_SCRIPT.length; i++) {

@@ -10,7 +10,7 @@ import { requireAdmin } from "../_shared/auth-guard.ts";
 import { appUserReconnectRequired, authorizeAppUserOAuth, callAsAppUser, disconnectAppUser, exchangeAppUserOAuthCode } from "../_shared/appUserConnector.ts";
 import { deleteConnectionForUser, getConnectionKeyForUser, saveConnectionKeyForUser } from "../_shared/appUserConnections.ts";
 import { HUBSPOT_SCOPES } from "../_shared/appUserScopes.ts";
-import { allowedOrigin, contactByEmailPath, contactSummary } from "../_shared/hubspot-paths.ts";
+import { allowedOrigin, contactByEmailPath, contactSummary, returnOrigin } from "../_shared/hubspot-paths.ts";
 
 const GATEWAY_BASE_URL = "https://connector-gateway.lovable.dev";
 const CONNECTOR = "hubspot";
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     if (!ready) return json({ error: "HubSpot setup is not finished yet, so it cannot be connected." }, 503);
 
     if (body.action === "start") {
-      const from = allowedOrigin(body.origin);
+      const from = returnOrigin(body.origin);
       if (!from) return json({ error: "HubSpot can only be connected from the 1325.AI site." }, 400);
       const { authorizationUrl } = await authorizeAppUserOAuth({
         gatewayBaseUrl: GATEWAY_BASE_URL, connectorId: CONNECTOR, appUserId: userId, clientAPIKey: clientAPIKey!,

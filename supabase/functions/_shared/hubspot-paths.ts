@@ -42,3 +42,21 @@ export function allowedOrigin(origin: string | null | undefined): string | null 
     return null;
   }
 }
+
+/** The app's own addresses. HubSpot sign-in may only return to one of these, never to another project. */
+const RETURN_HOSTS = new Set([
+  "1325.ai",
+  "www.1325.ai",
+  "circulate-black-wealth-hub.lovable.app",
+  "id-preview--e4235560-3b6b-4780-b91c-854366c7682f.lovable.app",
+  "e4235560-3b6b-4780-b91c-854366c7682f.lovableproject.com",
+]);
+export function returnOrigin(origin: string | null | undefined): string | null {
+  if (!origin) return null;
+  try {
+    const u = new URL(origin);
+    return u.origin === origin && u.protocol === "https:" && RETURN_HOSTS.has(u.hostname) ? origin : null;
+  } catch {
+    return null;
+  }
+}

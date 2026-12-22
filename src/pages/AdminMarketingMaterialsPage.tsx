@@ -16,7 +16,9 @@ import {
   createMarketingMaterial,
   updateMarketingMaterial,
   deleteMarketingMaterial,
-  toggleMaterialStatus
+  toggleMaterialStatus,
+  getMaterialDownloadUrl,
+  materialStoragePath,
 } from '@/lib/api/marketing-materials-api';
 import { MarketingMaterial, MarketingMaterialFormData, MaterialType } from '@/types/marketing-material';
 import BulkUploadDialog from '@/components/marketing/BulkUploadDialog';
@@ -290,9 +292,9 @@ const AdminMarketingMaterialsPage: React.FC = () => {
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
-                  {material.file_url && (
+                  {materialStoragePath(material) && (
                     <Button
-                      onClick={() => window.open(material.file_url!, '_blank')}
+                      onClick={async () => { const link = await getMaterialDownloadUrl(material); if (link) window.open(link, '_blank'); else toast.error('This file is not available right now'); }}
                       size="sm"
                       variant="outline"
                       className="bg-white/5 border-white/20 text-white hover:bg-white/10 hover:text-mansagold"
@@ -389,9 +391,9 @@ const AdminMarketingMaterialsPage: React.FC = () => {
                     accept="image/*,.pdf,.doc,.docx"
                     className="bg-white/5 border-white/20 text-white file:bg-mansagold/20 file:text-mansagold file:border-0 file:rounded file:mr-3"
                   />
-                  {editingMaterial?.file_url && !file && (
+                  {editingMaterial && materialStoragePath(editingMaterial) && !file && (
                     <p className="text-xs text-slate-500">
-                      Current file: {editingMaterial.file_url.split('/').pop()}
+                      Current file: {materialStoragePath(editingMaterial)?.split('/').pop()}
                     </p>
                   )}
                 </div>
