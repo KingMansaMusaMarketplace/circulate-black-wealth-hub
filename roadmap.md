@@ -128,3 +128,8 @@
 ## Team page — Nikki McCreary, December 20, 2026
 - [x] Nikki McCreary added to the leadership grid as VP of Public Relations, photo re-composited onto the team's navy backdrop.
 - [ ] Thomas: review the drafted experience summary on her card and send the real background when ready.
+
+## GPT-6.3 Astra upgrade — December 22, 2026
+- [x] Confirm workspace model access and owner approval for live deployment.
+- [x] Upgrade shared premium calls; three Deno regression tests and a real GPT-6.3 Astra arithmetic request passed.
+- [ ] Main project required: deploy the ten functions importing kayla-deep, then run the Kayla scoreboard. Draft deployment was refused despite owner approval; live model remains unchanged.

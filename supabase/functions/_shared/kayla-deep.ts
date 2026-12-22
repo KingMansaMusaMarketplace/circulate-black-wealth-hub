@@ -4,7 +4,7 @@
 // Two capabilities live here:
 //
 //  1. runDeepJsonReport()  — runs a structured report on the premium reasoning
-//     model (GPT-6 Astra, streamed per gateway rules) and falls back to the
+//     model (GPT-6.3 Astra, streamed per gateway rules) and falls back to the
 //     standard model automatically if anything comes back unusable. Used by the
 //     money reports: investment readiness, credit readiness, cash flow, tax.
 //
@@ -18,38 +18,27 @@
 // =============================================================================
 
 import { fetchAIWithRetry } from "./kayla-brain.ts";
+import { streamResponse, type ResponsesRequest } from "npm:@lovable.dev/ai-gateway@0.3.8";
+import type {} from "./ai-gateway/models.d.ts";
 
-const RESPONSES = "https://ai.gateway.lovable.dev/v1/responses";
 const CHAT = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
-export const PREMIUM_MODEL = "openai/gpt-6-astra";
+export const PREMIUM_MODEL = "openai/gpt-6.3-astra";
 export const STANDARD_DEEP_MODEL = "google/gemini-3.1-pro-preview";
 
-/** Read an SSE stream from /v1/responses and return the concatenated output text. */
-async function readResponsesStream(res: Response): Promise<string> {
-  if (!res.body) return "";
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let out = "";
-  let buffer = "";
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value;
-    const lines = buffer.split("\n");
-    buffer = lines.pop() || "";
-    for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      const payload = line.slice(5).trim();
-      if (!payload || payload === "[DONE]") continue;
-      try {
-        const evt = JSON.parse(payload);
-        if (evt.type === "response.output_text.delta" && typeof evt.delta === "string") {
-          out += evt.delta;
-        }
-      } catch { /* partial frame */ }
+type PremiumRequest = Extract<ResponsesRequest, { model: typeof PREMIUM_MODEL }>;
+
+/** Consume the typed stream once; SDK/terminal failures reach the existing fallback. */
+async function premiumText(payload: PremiumRequest): Promise<string> {
+  const stream = await streamResponse(payload);
+  let text = "";
+  for await (const event of stream) {
+    if (event.type === "response.output_text.delta") text += event.delta;
+    if (event.type === "response.incomplete") {
+      throw new Error(`Premium response ended with ${event.type}`);
     }
   }
-  return out;
+  return text;
 }
 
 export interface DeepReportOptions {
@@ -82,36 +71,18 @@ export async function runDeepJsonReport<T = any>(
 
   // ---- premium path -------------------------------------------------------
   try {
-    const res = await fetchAIWithRetry(
-      RESPONSES,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${lovableApiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: PREMIUM_MODEL,
-          input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
-          stream: true,
-          store: false,
-          reasoning: { effort },
-          text: {
-            format: { type: "json_schema", name: schemaName, strict: true, schema },
-          },
-        }),
-      },
-      { attempts: 2, label: `${label}-premium` },
-    );
-
-    if (res.ok) {
-      const raw = await readResponsesStream(res);
-      if (raw.trim()) {
-        try {
-          return { result: JSON.parse(raw) as T, modelUsed: "premium" };
-        } catch {
-          console.warn(`[${label}] premium returned unparseable JSON; falling back`);
-        }
+    const raw = await premiumText({
+      model: PREMIUM_MODEL,
+      input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
+      reasoning: { effort },
+      text: { format: { type: "json_schema", name: schemaName, strict: true, schema } },
+    });
+    if (raw.trim()) {
+      try {
+        return { result: JSON.parse(raw) as T, modelUsed: "premium" };
+      } catch {
+        console.warn(`[${label}] premium returned unparseable JSON; falling back`);
       }
-    } else {
-      console.warn(`[${label}] premium ${res.status}; falling back`);
     }
   } catch (e) {
     console.warn(`[${label}] premium threw; falling back`, e);
@@ -275,35 +246,12 @@ function msgText(content: unknown): string {
 }
 
 async function responsesText(
-  lovableApiKey: string,
-  input: any[],
+  _lovableApiKey: string,
+  input: PremiumRequest["input"],
   effort: "low" | "medium" | "high",
-  label: string,
+  _label: string,
 ): Promise<string> {
-  const res = await fetchAIWithRetry(
-    RESPONSES,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${lovableApiKey}`,
-        "Content-Type": "application/json",
-        "X-Lovable-AIG-SDK": "fetch",
-      },
-      body: JSON.stringify({
-        model: PREMIUM_MODEL,
-        input,
-        stream: true,
-        store: false,
-        reasoning: { effort },
-      }),
-    },
-    { attempts: 2, label },
-  );
-  if (!res.ok) {
-    console.warn(`[${label}] ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    return "";
-  }
-  return (await readResponsesStream(res)).trim();
+  return (await premiumText({ model: PREMIUM_MODEL, input, reasoning: { effort } })).trim();
 }
 
 export interface PremiumChatOptions {
@@ -324,7 +272,7 @@ export async function premiumChatAnswer(opts: PremiumChatOptions): Promise<Premi
     const convo = opts.messages
       .filter((m) => m.role === "user" || m.role === "assistant")
       .slice(-12)
-      .map((m) => ({ role: m.role, content: msgText(m.content).slice(0, 8000) }))
+      .map((m) => ({ role: m.role === "assistant" ? "assistant" as const : "user" as const, content: msgText(m.content).slice(0, 8000) }))
       .filter((m) => m.content);
     if (!convo.length) return null;
 
