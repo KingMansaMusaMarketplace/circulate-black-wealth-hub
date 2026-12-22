@@ -18,6 +18,18 @@ describe('AI note-taking safety', () => {
       for (const name of ['Avery Example', 'Sam Placeholder', 'Riley Demo']) expect(src).not.toContain(name);
     }
   });
+  it('keeps the other example cases out of the app itself', () => {
+    const files = ['delegation-desk.ts', 'specialty-examples.ts', 'chronology.ts', 'MedicalChronology.tsx', 'PriorAuthorization.tsx'];
+    for (const file of files) {
+      const src = readFileSync(`src/pages/health/workspace/${file}`, 'utf8');
+      for (const text of ['Avery Example', 'Casey Example', 'Jordan Sample', 'Riley Demo', 'Lisinopril', 'ondansetron', 'fluttering', 'denies prior back symptoms', 'health-kayla-review/sample-case']) expect(src).not.toContain(text);
+    }
+  });
+  it('sends the same record-review pages the review function checks against', async () => {
+    const { SAMPLE_PAGES } = await import('../../supabase/functions/health-kayla-review/sample-case');
+    const { CLINICAL_PREVIEW_FIXTURES } = await import('../../supabase/functions/_shared/clinical-preview-fixtures');
+    expect(CLINICAL_PREVIEW_FIXTURES.review.pages).toEqual(SAMPLE_PAGES);
+  });
   it('still detects a changed source line', () => {
     expect(display.lineSum('Doctor: I will see you again in six weeks.')).not.toBe(display.lineSum('Doctor: I will see you again in six months.'));
   });

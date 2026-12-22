@@ -8,9 +8,12 @@ import { cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { SAMPLE_VISITS as SERVER_SAMPLE_VISITS } from '../../supabase/functions/health-kayla-notes/sample-visits';
 import { primeSampleVisits } from '@/pages/health/workspace/sample-visits';
+import { CLINICAL_PREVIEW_FIXTURES } from '../../supabase/functions/_shared/clinical-preview-fixtures';
+import { primeClinicalPack } from '@/pages/health/workspace/private-store';
 
 // The app carries no sample visit wording; tests receive it the way an approved viewer does.
 primeSampleVisits(SERVER_SAMPLE_VISITS);
+primeClinicalPack(CLINICAL_PREVIEW_FIXTURES);
 
 // Cleanup after each test
 afterEach(() => {

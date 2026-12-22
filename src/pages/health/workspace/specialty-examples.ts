@@ -1,4 +1,5 @@
 import { findVisit } from './sample-visits';
+import { clinicalPack } from './private-store';
 
 export const SPECIALTIES = ['Primary Care', 'Orthopedics', 'Cardiology'] as const;
 export type Specialty = typeof SPECIALTIES[number];
@@ -9,19 +10,11 @@ export type SpecialtyExample = {
   fictional: true; reviewStatus: 'awaiting_doctor_review'; canSign: false; canExport: false; canSend: false;
 };
 
-const cardiologyTranscript = [
-  'Doctor: Casey Example, this is a fictional cardiology consultation for a reported fluttering heartbeat.',
-  'Patient: I noticed a fluttering feeling twice last week. I did not write down how long it lasted.',
-  'Patient: I have a copy of a heart tracing from another office, but I did not bring it today.',
-  'Doctor: The outside tracing is not available in this sample record.',
-  'Doctor: I cannot establish the cause from this conversation alone. No diagnosis is confirmed in this example.',
-  'Doctor: We will request the outside tracing for review before deciding on further evaluation.',
-] as const;
 
 export function getSpecialtyExample(specialty: Specialty): SpecialtyExample {
   const safety = { fictional: true, reviewStatus: 'awaiting_doctor_review', canSign: false, canExport: false, canSend: false } as const;
   if (specialty === 'Cardiology') return {
-    ...safety, specialty, id: 'specialty-cardiology-v1', title: 'Reported palpitations — Casey Example', transcript: cardiologyTranscript,
+    ...safety, specialty, id: 'specialty-cardiology-v1', title: clinicalPack().cardiology.title, transcript: clinicalPack().cardiology.transcript,
     sections: [{ title: 'Patient report', lines: [2, 3] }, { title: 'Record availability', lines: [4] }, { title: 'Doctor’s assessment', lines: [5] }, { title: 'Doctor’s plan', lines: [6] }],
     gaps: ['Episode duration is not recorded.', 'Outside heart tracing is unavailable; its findings cannot be inferred.', 'No examination findings or vital signs are supplied in this transcript.'],
   };

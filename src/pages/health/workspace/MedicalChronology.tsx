@@ -3,8 +3,8 @@ import { AlertTriangle, Calendar, FileText, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SAMPLE_CASE_ID } from '../../../../supabase/functions/health-kayla-review/sample-case';
-import { buildSampleChronology, EventKind, filterChronology } from './chronology';
+import { clinicalPack } from './private-store';
+import { buildSampleChronology, EventKind, filterChronology, SAMPLE_CASE_ID } from './chronology';
 
 const FILTERS: { key: EventKind | 'all'; label: string }[] = [
   { key: 'all', label: 'All records' }, { key: 'history', label: 'History' },
@@ -26,7 +26,7 @@ export default function MedicalChronology() {
   };
   return <div className="space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
-      <div><Badge variant="outline" className="mb-2 border-mansagold/40 text-mansagold">Fictional case · Jordan Sample</Badge>
+      <div><Badge variant="outline" className="mb-2 border-mansagold/40 text-mansagold">Fictional case · {clinicalPack().review.patient}</Badge>
         <h2 className="text-xl font-semibold">Medical chronology</h2>
         <p className="mt-1 text-sm text-muted-foreground">Draft for doctor review · Fixed record excerpts · Not an AI medical opinion</p>
       </div>

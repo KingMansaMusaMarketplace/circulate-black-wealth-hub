@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ClipboardCheck, FileSearch, Lock, RotateCcw, TriangleAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { findVisit } from './sample-visits';
+import { findVisit, visitPatient } from './sample-visits';
 import { AUTHORIZATION_VISIT_ID, AuthorizationPacket, prepareAuthorizationPacket } from './prior-authorization';
 
 export default function PriorAuthorization() {
@@ -26,7 +26,7 @@ export default function PriorAuthorization() {
     <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
       <div className="min-w-0"><Badge variant="outline" className="mb-2 border-mansagold/40 text-mansagold">Fictional records only</Badge>
         <h2 className="text-xl font-semibold">Prior authorization packet</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Riley Demo · right-knee imaging · source-linked preparation draft</p>
+        <p className="mt-1 text-sm text-muted-foreground">{visitPatient(AUTHORIZATION_VISIT_ID)} · imaging request · source-linked preparation draft</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled><Lock className="mr-2 h-4 w-4" />Export packet</Button>
