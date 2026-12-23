@@ -139,3 +139,7 @@
 - [x] Add a guided practice call with Dr. John Atwater, illustrative slots, review-before-confirmation, change and reset.
 - [x] Add opt-in device speech with stop/exit cleanup, no microphone or real patient intake.
 - [x] Show the shared rehearsal on the private demo Dashboard and workspace Schedule; 12 focused/regression tests pass and isolated desktop/mobile browser interactions pass. Real signed-in browser access and audible device voice were not checked.
+
+## Selected security fixes — December 23, 2026
+- [x] Booking/tester log redaction; map popup encoding; explicit insights permission; account-private supplier cache; current-admin digests/preferences; suspension self-management blocked; image-audit pass-code removed. Verified live lead/subscriber write restrictions already close the two stale findings.
+- [ ] Member invitation recipient/content restriction: awaits Thomas's choice before changing whom members can invite or removing their personal note. Current invitation controls preserved; members cannot reset a sent invitation.

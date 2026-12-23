@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -41,6 +42,7 @@ export const InviteBusinessModal: React.FC<InviteBusinessModalProps> = ({
   
   const [email, setEmail] = useState('');
   const [businessName, setBusinessName] = useState('');
+  const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
 
   // Prefill business name from lead if provided (email is not exposed in public view)
@@ -62,10 +64,12 @@ export const InviteBusinessModal: React.FC<InviteBusinessModalProps> = ({
     sendInvitation({
       email: email.trim(),
       businessName: businessName.trim() || undefined,
+      message: message.trim() || undefined,
     }, {
       onSuccess: () => {
         setEmail('');
         setBusinessName('');
+        setMessage('');
         onClose();
       }
     });
@@ -151,6 +155,18 @@ export const InviteBusinessModal: React.FC<InviteBusinessModalProps> = ({
                 className="pl-10 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="message" className="text-slate-300">Personal Message (optional)</Label>
+            <Textarea
+              id="message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Add a personal note to your invitation..."
+              className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 resize-none"
+              rows={3}
+            />
           </div>
 
           <div className="flex gap-2">

@@ -9,6 +9,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
  * Multi-AI architecture for discovering community B2B suppliers
  */
 
+import { privateCacheKey } from './cache-key.ts';
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-csrf-token',
@@ -187,7 +189,7 @@ serve(async (req) => {
     // Create Supabase client for caching
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!) as any;
     // Saved results are private to the person who searched: the key includes their account.
-    const queryHash = `${hashQuery(query, category, location)}-${hashQuery(userId)}`;
+    const queryHash = privateCacheKey(userId, hashQuery(query, category, location));
 
     // Check cache first
     const { data: cachedResult } = await supabase

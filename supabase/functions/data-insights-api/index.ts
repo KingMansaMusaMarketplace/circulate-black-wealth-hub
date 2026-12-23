@@ -11,6 +11,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { canReadInsights } from './rules.ts';
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-csrf-token",
@@ -61,7 +63,7 @@ serve(async (req) => {
     }
     clientId = keyRow.developer_id;
     // A key only reaches this data when it was issued with the "insights" permission.
-    if (!Array.isArray(keyRow.scopes) || !keyRow.scopes.includes("insights")) {
+    if (!canReadInsights(keyRow.scopes)) {
       status = 403;
       throw new Error("This API key is not allowed to use the insights API");
     }

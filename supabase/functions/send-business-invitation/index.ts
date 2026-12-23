@@ -34,7 +34,11 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { invitationId }: InvitationRequest = await req.json();
+    const { invitationId, inviterName: rawInviterName }: InvitationRequest = await req.json();
+    // Bound caller-supplied display name: plain text, no links/markup, max 60 chars.
+    const inviterName = typeof rawInviterName === "string"
+      ? rawInviterName.replace(/[\u0000-\u001F<>]/g, "").replace(/https?:\/\/\S+/gi, "").trim().slice(0, 60)
+      : "";
 
     // Create Supabase client to get invitation details
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -44,7 +48,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Get the invitation token
     const { data: invitation, error: invError } = await supabase
       .from("business_invitations")
-      .select("invitation_token, invitee_email, invitee_business_name, inviter_user_id")
+      .select("invitation_token, invitee_email, invitee_business_name, message, inviter_user_id")
       .eq("id", invitationId)
       .single();
 
@@ -109,18 +113,23 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Recipient and content come from the stored invitation, never from the request body.
     const email = recipient;
-    // The business name is plain text only: no links, no line breaks, capped length.
-    const cleanBusinessName = String(invitation.invitee_business_name ?? "")
-      .replace(/[\u0000-\u001F<>]/g, " ").replace(/(?:https?:\/\/|www\.)\S+/gi, "").trim().slice(0, 80);
-    const businessName = cleanBusinessName || undefined;
-    // The email carries only our standard wording: no personal note, and the sender's
-    // name comes from their saved profile, never from the request.
-    const { data: inviterProfile } = await supabase.from("profiles").select("full_name").eq("id", invitation.inviter_user_id).maybeSingle();
-    const inviterName = String(inviterProfile?.full_name ?? "")
-      .replace(/[\u0000-\u001F<>]/g, "").replace(/(?:https?:\/\/|www\.)\S+/gi, "").trim().slice(0, 60);
+    const businessName = invitation.invitee_business_name
+      ? escapeHtml(invitation.invitee_business_name)
+      : undefined;
+    // The personal note is plain text only: links are removed and the length is capped.
+    const noteText = String(invitation.message ?? "")
+      .replace(/(?:https?:\/\/|www\.)\S+/gi, "").replace(/[\u0000-\u0008\u000B-\u001F]/g, "").trim().slice(0, 500);
+    const message = noteText ? escapeHtml(noteText) : undefined;
     console.log("Sending business invitation", { invitationId });
 
     const signupUrl = `${Deno.env.get("SITE_URL") || "https://1325.ai"}/business-signup?invite=${invitation.invitation_token}`;
+
+    const personalMessage = message 
+      ? `<p style="background-color: #f8f9fa; padding: 16px; border-radius: 8px; border-left: 4px solid #d4a017; margin: 20px 0;">
+          <strong>Personal message from ${escapeHtml(inviterName || "a community member")}:</strong><br/>
+          ${message}
+        </p>`
+      : "";
 
     const emailResponse = await resend.emails.send({
       from: "Thomas at 1325.AI <Partner@1325.AI>",
@@ -148,6 +157,8 @@ const handler = async (req: Request): Promise<Response> => {
           <p>Hello${businessName ? ` from ${esc(businessName)}` : ""},</p>
 
           <p>${esc(inviterName || "A community member")} thinks your business would be a great addition to <strong>1325.AI</strong> - the growing platform connecting customers with community businesses across the country.</p>
+
+          ${personalMessage}
 
           <h3 style="color: #1a365d;">Why Join Our Platform?</h3>
           <ul style="padding-left: 20px;">
