@@ -1,53 +1,43 @@
-# Live conference demonstration for Dr. Atwater
+# 1325 Clinical EMR / EHR — International pilot program
 
-## Recommended direction
+## View the existing pilot
 
-Plan a live demonstration of 1325 Clinical EMR / EHR using entirely fictional patients. Do not import real records, including real records with names removed. Skipping the choice is not approval to open real-patient access or to implement this plan.
+Doctor application page: https://health.1325.ai/health/pilot
 
-## Board Check
+This is the shared Clinical pilot application, not a separate international website. It requests practice location, requires made-up test patients and confidentiality acceptance, and does not grant access automatically.
 
-This is an advisory assessment, not a recorded vote from Kayla or the 42 Agentic AI Employees.
+The administrator screen includes “Approve for 30 days (international pilot)” for eligible Pilot Doctor requests. The clinical rules specify owner approval, one-device binding, clinic privacy and revocation. These are confirmed from the project files; publication and a complete doctor sign-in were not verified in this review.
 
-- Kayla: show a complete clinic visit rather than isolated screens.
-- Clinical usability: choose a short, repeatable story that Dr. Atwater can present confidently.
-- Privacy: use invented identities and medical histories; keep sample-data notices visible.
-- Operations: prepare a rehearsal and a fallback before presenting to an audience.
+## Two separate tracks
 
-Verdict: proceed with planning a fictional-patient demonstration; implementation waits for Thomas’s approval. Real-record conference use remains outside this plan.
+### Track 1 — Approved international doctor evaluation
 
-## Steps in order
+- Request access through the existing pilot page.
+- Thomas chooses the 30-day approval for eligible doctors.
+- Evaluate available workflows with made-up patients only.
+- Preserve one-device access, clinic separation and revocation.
+- Do not treat this approval as permission for real patient care.
 
-1. Verify the available demonstration workflows and access rules.
-   Check scheduling, check-in, chart review, rehearsal scribe, draft orders and billing preparation. Identify which can be demonstrated end to end without adding features or making live-service claims.
+### Track 2 — Proposed Belize real-patient pilot
 
-2. Prepare a conference-only fictional scenario.
-   Propose one orthopaedic visit and a small supporting patient list, using invented names, histories and results. Keep this separate from participating clinics’ records. Do not put Dr. Atwater’s name into patient forms or agreements.
+Goal: demonstrate the system through supervised real patient care, not another fictional conference demonstration.
 
-3. Prepare a 10–15 minute presentation sequence.
-   Walk through appointment arrival, chart review, a fictional visit conversation, note review, draft orders and billing preparation. Explain which actions are practice-only and which integrations are not live. Omit unsupported steps rather than implying they work.
+Planning label: “Belize pilot clinic—unconfirmed.” Do not invent a clinic, doctor authorization or patient consent. General preparation can proceed without a clinic name; clinic-specific activation cannot.
 
-4. Preserve access and privacy controls.
-   Keep owner approval, one-device access, clinic separation and revocation. Keep real patients blocked. Use a dedicated approved presenter account or demonstration clinic only after verifying that the existing access model supports it safely. Do not create public chart links or bypass sign-in.
+## Preparation in order
 
-5. Prepare Dr. Atwater’s rehearsal guide.
-   Supply opening language, what to click, what to say, and a clear closing invitation for doctors to request sample-data pilot access. Include a visible “Sample patients only” notice throughout the demonstration.
-
-6. Test and prepare a fallback.
-   Exercise the entire sequence as the presenter, including leaving and returning, access expiry or revocation, and checking that another clinic cannot see the demonstration records. Verify conference-size readability. Propose a fictional-only recording or screenshots as a fallback; creating or sharing them requires approval.
-
-## Acceptance checks
-
-- Every displayed patient and medical detail is invented.
-- The presentation cannot open or import real records.
-- No real appointment, prescription, claim or external record-system write is triggered.
-- Only the approved presenter can access the demonstration clinic.
-- Sample-data labels remain visible and the sequence finishes within 15 minutes.
-- Claims about working features match checks performed during implementation.
+1. Verify Belize’s currently applicable healthcare, privacy and overseas data-transfer requirements using authoritative sources. Do not assume United States rules apply, or that being outside the United States removes privacy obligations.
+2. Review the live approval rules and patient-data destinations. Check storage, browser monitoring, logs, exports, emails and every AI service before proposing changes. The current client-side go-live checklist requires vendor clearance and documented legal approval; verify the corresponding live enforcement before relying on it.
+3. Prepare a narrow workflow proposal: registration, chart review and physician-reviewed notes first. Treat recording, AI processing, prescriptions, claims and external-system writes as separate approvals, not automatically included features.
+4. Prepare clinic authorization, patient-information and consent materials, an incident procedure and a stop-pilot procedure for review. Drafts are not signed agreements or legal clearance.
+5. Test with fictional records first: unauthorized access, clinic separation, revocation, preview restrictions, saving and retrieving notes, recovery and connection failures. Record failures rather than assuming readiness.
+6. Before any real patient entry, identify and authorize the actual clinic, confirm the applicable requirements, approve the specific workflows and verify that all required safeguards are satisfied. Do not remove the existing locks to make a demonstration possible.
+7. After separate explicit launch approval, begin a limited supervised pilot and track successful saves, physician corrections, reliability and incidents. Keep conference disclosure separate; do not display real records to an audience through pilot approval alone.
 
 ## Technical details
 
-Inspect the Clinical workspace, pilot access handling and clinic-scoped permissions before deciding whether existing screens and a separate test clinic are sufficient. Prefer reuse over a new page or new tables. Add targeted tests for any changed access or patient-data rule, and check the presenter flow in the running app.
+Prefer the existing clinic-scoped workspace and access controls. No new tables, roles or routes are proposed until the readiness review establishes a need. Any later access-rule change must include server enforcement, targeted tests and checks as affected users. Keep the sample-data evaluation track independent of real-patient authorization.
 
-## Held pending approval
+## Held pending approval and evidence
 
-No accounts, records, permissions or app files are changed by this plan. Implementation, any recorded fallback, contacting doctors and sharing presentation materials wait for Thomas’s go-ahead. Any proposal to use real records would require a separate privacy and authorization review, not approval of this fictional demonstration plan.
+This plan opens no patient access and changes no app settings. Implementation waits for Thomas’s approval. Clinic-specific launch waits for actual clinic authorization and verified readiness; spending, contacting others and sharing records are not authorized by viewing or approving this preparation plan.
