@@ -143,3 +143,10 @@
 ## Selected security fixes — December 23, 2026
 - [x] Booking/tester log redaction; map popup encoding; explicit insights permission; account-private supplier cache; current-admin digests/preferences; suspension self-management blocked; image-audit pass-code removed. Verified live lead/subscriber write restrictions already close the two stale findings.
 - [ ] Member invitation recipient/content restriction: awaits Thomas's choice before changing whom members can invite or removing their personal note. Current invitation controls preserved; members cannot reset a sent invitation.
+
+## International Clinical pilot preparation — December 23, 2026
+- [x] Review official Belize Act text, including section 23(2) cloud-storage exception and section 97 commencement; label current commencement and healthcare/facility requirements unverified.
+- [x] Review live real-patient locks, clinic policies and focused clinical data paths without reading real records or changing access; wider vendor/log/device verification remains a launch prerequisite.
+- [x] Prepare confidential clinic authorization, patient-information, consent-review, incident and stop-pilot drafts plus a blank results scorecard in Files.
+- [x] 96 tests across 10 files pass; browser-checked published application, empty-form refusal and private entry without Sentry/PostHog traffic. Signed-in and physical-device flows unavailable, explicitly documented.
+- [ ] Clinic-specific activation — held: actual clinic authorization, applicable requirements and separate live-launch approval are unconfirmed. No real-patient access changes authorized.
