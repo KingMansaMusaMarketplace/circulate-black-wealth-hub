@@ -34,6 +34,7 @@ export const useBusinessInvitations = () => {
         .from('business_invitations')
         .select('*')
         .eq('inviter_user_id', user.id)
+        .not('email_sent_at', 'is', null)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -51,9 +52,8 @@ export const useBusinessInvitations = () => {
     pointsEarned: invitations?.reduce((sum, i) => sum + (i.points_awarded || 0), 0) || 0,
   };
 
-  // Send invitation mutation
-  const sendInvitation = useMutation({
-    mutationFn: async ({ 
+  // Creating a row does not mean the email was accepted.
+  const sendOneInvitation = async ({
       email, 
       businessName, 
       message 
@@ -77,9 +77,7 @@ export const useBusinessInvitations = () => {
 
       if (error) throw error;
 
-      // Send email via edge function
-      try {
-        await supabase.functions.invoke('send-business-invitation', {
+      const { data: result, error: sendError } = await supabase.functions.invoke('send-business-invitation', {
           body: {
             invitationId: data.id,
             email,
@@ -87,14 +85,27 @@ export const useBusinessInvitations = () => {
             message,
             inviterName: user.user_metadata?.full_name || user.email,
           }
-        });
-      } catch (emailError) {
-        console.error('Failed to send invitation email:', emailError);
-        // Don't fail the whole operation if email fails
+      });
+      if (sendError) {
+        let reason = 'The email could not be sent. Please try again.';
+        // HTTP refusals are returned as an error, not thrown by invoke.
+        try {
+          const response = (sendError as { context?: Response }).context;
+          const body = await response?.clone().json();
+          if (typeof body?.error === 'string') reason = body.error;
+        } catch { /* Keep the safe fallback for network errors. */ }
+        throw new Error(reason);
+      }
+      if (result?.success !== true || !result?.emailResponse?.data?.id) {
+        throw new Error('The email service did not confirm sending this invitation.');
       }
 
       return data as BusinessInvitation;
-    },
+    };
+
+  // Send invitation mutation
+  const sendInvitation = useMutation({
+    mutationFn: sendOneInvitation,
     onSuccess: (data) => {
       toast.success('Invitation sent!', {
         description: `Invitation sent to ${data.invitee_email}`
@@ -102,8 +113,8 @@ export const useBusinessInvitations = () => {
       queryClient.invalidateQueries({ queryKey: ['business-invitations'] });
     },
     onError: (error) => {
-      console.error('Error sending invitation:', error);
-      toast.error('Failed to send invitation');
+      toast.error('Invitation not sent', { description: error.message });
+      queryClient.invalidateQueries({ queryKey: ['business-invitations'] });
     }
   });
 
@@ -112,27 +123,23 @@ export const useBusinessInvitations = () => {
     mutationFn: async (invitations: { email: string; businessName?: string }[]) => {
       if (!user) throw new Error('Must be logged in to send invitations');
 
-      const results = await Promise.allSettled(
-        invitations.map(inv => 
-          supabase
-            .from('business_invitations')
-            .insert({
-              inviter_user_id: user.id,
-              invitee_email: inv.email,
-              invitee_business_name: inv.businessName || null,
-            })
-            .select()
-            .single()
-        )
-      );
-
-      const successful = results.filter(r => r.status === 'fulfilled').length;
-      const failed = results.filter(r => r.status === 'rejected').length;
+      let successful = 0;
+      let failed = 0;
+      // Send sequentially so the server's daily limit sees previous sends.
+      for (const invitation of invitations) {
+        try {
+          await sendOneInvitation(invitation);
+          successful++;
+        } catch {
+          failed++;
+        }
+      }
 
       return { successful, failed, total: invitations.length };
     },
     onSuccess: (data) => {
-      toast.success(`Sent ${data.successful} invitations!`, {
+      const notify = data.successful > 0 ? toast.success : toast.error;
+      notify(data.successful > 0 ? `Sent ${data.successful} invitations!` : 'No invitations sent', {
         description: data.failed > 0 ? `${data.failed} failed to send` : undefined
       });
       queryClient.invalidateQueries({ queryKey: ['business-invitations'] });

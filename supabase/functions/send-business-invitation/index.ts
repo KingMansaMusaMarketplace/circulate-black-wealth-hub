@@ -98,9 +98,10 @@ const handler = async (req: Request): Promise<Response> => {
     if ((sentToday ?? 0) >= 10) return refuse(429, "You have reached today's limit of 10 invitations");
 
     // Each invitation is emailed once only, so it cannot be used to message someone repeatedly.
+    const claimedAt = new Date().toISOString();
     const { data: claimedRows } = await supabase
       .from("business_invitations")
-      .update({ email_sent_at: new Date().toISOString() })
+      .update({ email_sent_at: claimedAt })
       .eq("id", invitationId)
       .is("email_sent_at", null)
       .select("id");
@@ -190,6 +191,16 @@ const handler = async (req: Request): Promise<Response> => {
         </html>
       `,
     });
+
+    if (emailResponse.error || !emailResponse.data?.id) {
+      // An explicit provider refusal is not a sent invitation. Keep ambiguous
+      // transport failures claimed to avoid potentially sending twice.
+      await supabase.from("business_invitations")
+        .update({ email_sent_at: null })
+        .eq("id", invitationId)
+        .eq("email_sent_at", claimedAt);
+      return refuse(502, "The email service did not accept this invitation. Please try again.");
+    }
 
     console.log("Invitation email accepted", { invitationId });
 
