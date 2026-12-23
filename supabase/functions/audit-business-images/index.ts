@@ -37,21 +37,9 @@ serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   );
 
-  // Auth: internal job token OR admin JWT
-  const jobToken = req.headers.get('x-job-token');
-  let authorized = false;
-  if (jobToken) {
-    const { data } = await supabase
-      .from('internal_job_tokens')
-      .select('token')
-      .eq('name', 'image_audit')
-      .maybeSingle();
-    authorized = !!data?.token && data.token === jobToken;
-  }
-  if (!authorized) {
-    const authResult = await requireAdmin(req, corsHeaders);
-    if (!authResult.authenticated) return authErrorResponse(authResult, corsHeaders);
-  }
+  // Administrators only.
+  const authResult = await requireAdmin(req, corsHeaders);
+  if (!authResult.authenticated) return authErrorResponse(authResult, corsHeaders);
 
   let batchSize = 40;
   let dryRun = false;

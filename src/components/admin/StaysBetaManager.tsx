@@ -98,7 +98,7 @@ const StaysBetaManager: React.FC = () => {
       });
       return true;
     } catch (e) {
-      console.error('email failed', tester.email, e);
+      console.error('email failed', e);
       return false;
     }
   };

@@ -51,7 +51,7 @@ serve(async (req) => {
     const keyHash = await sha256Hex(apiKey);
     const { data: keyRow } = await supabase
       .from("api_keys")
-      .select("id, developer_id, revoked_at")
+      .select("id, developer_id, revoked_at, scopes")
       .eq("key_hash", keyHash)
       .maybeSingle();
 
@@ -60,6 +60,11 @@ serve(async (req) => {
       throw new Error("Invalid or revoked API key");
     }
     clientId = keyRow.developer_id;
+    // A key only reaches this data when it was issued with the "insights" permission.
+    if (!Array.isArray(keyRow.scopes) || !keyRow.scopes.includes("insights")) {
+      status = 403;
+      throw new Error("This API key is not allowed to use the insights API");
+    }
 
     // Quota check
     const { data: dev } = await supabase

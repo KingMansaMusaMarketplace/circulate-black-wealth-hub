@@ -186,13 +186,15 @@ serve(async (req) => {
 
     // Create Supabase client for caching
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!) as any;
-    const queryHash = hashQuery(query, category, location);
+    // Saved results are private to the person who searched: the key includes their account.
+    const queryHash = `${hashQuery(query, category, location)}-${hashQuery(userId)}`;
 
     // Check cache first
     const { data: cachedResult } = await supabase
       .from('b2b_web_search_cache')
       .select('*')
       .eq('query_hash', queryHash)
+      .eq('created_by', userId)
       .gt('expires_at', new Date().toISOString())
       .single();
 

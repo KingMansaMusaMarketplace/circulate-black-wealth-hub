@@ -106,14 +106,14 @@ const BetaTesterManager: React.FC = () => {
         const result = await response.json();
         
         if (!response.ok || result.error) {
-          console.error(`Failed to send to ${tester.email}:`, result);
+          console.error('Failed to send an invitation:', result);
           failed++;
         } else {
           sent++;
-          console.log(`Sent ${sent}/${invitedTesters.length} to ${tester.email}`);
+          console.log(`Sent ${sent}/${invitedTesters.length}`);
         }
       } catch (err) {
-        console.error(`Failed to send to ${tester.email}:`, err);
+        console.error('Failed to send an invitation:', err);
         failed++;
       }
       // 3s delay between sends to let the edge function fully complete

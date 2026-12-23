@@ -160,11 +160,13 @@ const BusinessLocationMap: React.FC<BusinessLocationMapProps> = ({
         'top-right'
       );
 
+      // Listing text is shown as plain text, never as page code.
+      const esc = (s: unknown) => String(s ?? '').replace(/[&<>"'`]/g, c => `&#${c.charCodeAt(0)};`);
       const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
         <div class="p-2">
-          <h3 class="font-semibold text-sm">${businessName}</h3>
-          <p class="text-xs text-gray-600">${address}</p>
-          <p class="text-xs text-gray-600">${city}, ${state}</p>
+          <h3 class="font-semibold text-sm">${esc(businessName)}</h3>
+          <p class="text-xs text-gray-600">${esc(address)}</p>
+          <p class="text-xs text-gray-600">${esc(city)}, ${esc(state)}</p>
         </div>
       `);
 

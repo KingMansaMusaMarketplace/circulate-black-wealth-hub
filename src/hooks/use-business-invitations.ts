@@ -82,10 +82,6 @@ export const useBusinessInvitations = () => {
         await supabase.functions.invoke('send-business-invitation', {
           body: {
             invitationId: data.id,
-            email,
-            businessName,
-            message,
-            inviterName: user.user_metadata?.full_name || user.email,
           }
         });
       } catch (emailError) {

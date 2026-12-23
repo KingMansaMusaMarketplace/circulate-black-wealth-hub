@@ -56,7 +56,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Get admin preferences for this digest type
-    const { data: preferences, error: prefError } = await supabase
+    const { data: allPreferences, error: prefError } = await supabase
       .from('admin_notification_preferences')
       .select('*')
       .eq(digestType === 'daily' ? 'send_daily_digest' : 'send_weekly_digest', true);
@@ -65,6 +65,12 @@ const handler = async (req: Request): Promise<Response> => {
       console.error('Error fetching preferences:', prefError);
       throw prefError;
     }
+
+    // Digests go only to people who are administrators right now.
+    const { data: adminRows, error: adminError } = await supabase.from('user_roles').select('user_id').eq('role', 'admin');
+    if (adminError) throw adminError;
+    const currentAdmins = new Set((adminRows ?? []).map((r: any) => r.user_id));
+    const preferences = (allPreferences ?? []).filter((p: any) => currentAdmins.has(p.admin_user_id));
 
     if (!preferences || preferences.length === 0) {
       console.log(`No admins configured for ${digestType} digest`);

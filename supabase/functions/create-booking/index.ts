@@ -55,7 +55,6 @@ serve(async (req) => {
       businessId,
       serviceId,
       bookingDate,
-      customerEmail,
     });
 
     // Get service details (skipped for open appointment requests)
