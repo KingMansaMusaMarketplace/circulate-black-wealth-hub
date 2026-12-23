@@ -32,4 +32,10 @@ describe('single forty-minute visitor viewing', () => {
     expect(readPreviewGrant({ ok: true, name: 'Test', email: 'test@example.invalid', expires_at: '2026-10-25' })).toBeNull();
     expect(readPreviewGrant({ ...grant('2026-10-18T17:05:00.000Z'), ok: false })).toBeNull();
   });
+  it('accepts the owner-approved 30-day pilot window and nothing longer', () => {
+    const thirty = readPreviewGrant({ ...grant('2026-11-17T17:00:00.000Z'), viewing_duration_minutes: 43200 });
+    expect(thirty?.remaining).toBe(30 * 86400000); expect(thirty?.longAccess).toBe(true);
+    expect(readPreviewGrant({ ...grant('2026-11-17T17:00:00.001Z'), viewing_duration_minutes: 43200 })).toBeNull();
+    expect(readPreviewGrant(grant('2026-11-17T17:00:00.000Z'))).toBeNull();
+  });
 });

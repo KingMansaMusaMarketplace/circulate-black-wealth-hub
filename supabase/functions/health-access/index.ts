@@ -62,7 +62,7 @@ const WINDOW_DAYS = 7;
 const StaffInvite = z.object({ action: z.literal('staff_invite'), clinic_id: z.string().uuid(), email: z.string().trim().email().max(255), full_name: z.string().trim().min(2).max(120), role: z.enum(INVITE_ROLES) }).strict();
 const StaffInviteResend = z.object({ action: z.literal('staff_invite_resend'), invite_id: z.string().uuid() }).strict();
 const TeamAlert = z.object({ action: z.literal('team_alert'), message_id: z.string().uuid() }).strict();
-const AdminDecision = z.object({ action: z.literal('admin_decision'), request_id: z.string().uuid(), decision: z.enum(['approve', 'deny', 'revoke', 'reopen', 'extend']), expected_status: z.enum(['pending', 'approved', 'expired']), confirmed: z.literal(true) }).strict();
+const AdminDecision = z.object({ action: z.literal('admin_decision'), request_id: z.string().uuid(), decision: z.enum(['approve', 'deny', 'revoke', 'reopen', 'extend']), expected_status: z.enum(['pending', 'approved', 'expired']), confirmed: z.literal(true), pilot_30_days: z.literal(true).optional() }).strict();
 const EmailDecision = z.object({ action: z.enum(['email_preview', 'email_decide']), id: z.string().regex(/^[0-9a-f-]{36}$/), t: z.string().regex(/^[a-f0-9]{48}$/), d: z.enum(['approve', 'deny', 'revoke']) }).strict();
 
 Deno.serve(async (req) => {
@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
           return !role.error && role.data === true;
         },
         read: async id => {
-          const { data, error } = await db.from('hc_access_requests').select('id,status,revoked_at,full_name,work_email,viewing_duration_minutes,first_entered_at,viewing_expires_at').eq('id', id).maybeSingle();
+          const { data, error } = await db.from('hc_access_requests').select('id,status,revoked_at,full_name,work_email,viewing_duration_minutes,request_source,first_entered_at,viewing_expires_at').eq('id', id).maybeSingle();
           if (error) throw error;
           return data;
         },

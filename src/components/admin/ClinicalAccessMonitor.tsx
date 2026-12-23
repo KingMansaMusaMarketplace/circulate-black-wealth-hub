@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { RefreshCw, Activity, Check, X, ShieldOff } from 'lucide-react';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from '@/components/ui/alert-dialog';
 import { allowedDecision, type Decision } from '../../../supabase/functions/health-access/admin-decision';
-import { viewingMinutes } from '../../../supabase/functions/health-access/viewing-duration';
+import { isPilotAccess, mayReceivePilotAccess, viewingLabel, viewingMinutes } from '../../../supabase/functions/health-access/viewing-duration';
 
 type Req = {
   id: string; full_name: string; organization: string; role: string; work_email: string; phone: string | null;
@@ -19,7 +19,8 @@ type Req = {
 type View = { id: string; request_id: string; path: string | null; user_agent: string | null; created_at: string };
 
 const fmt = (s: string | null) => s ? new Date(s).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short' }) + ' CT' : '—';
-const mins = (ms: number) => { const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000); return `${m}m ${s}s`; };
+const mins = (ms: number) => { if (ms >= 86400000) return `${Math.floor(ms / 86400000)}d ${Math.floor((ms % 86400000) / 3600000)}h`; const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000); return `${m}m ${s}s`; };
+const more = (r: Req) => isPilotAccess(r) ? '30 more days' : `${viewingMinutes(r)} more minutes`;
 const device = (ua: string | null) => {
   if (!ua) return 'Unknown';
   const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Other';
@@ -31,13 +32,14 @@ export function visitState(r: Req, now: number) {
   if (r.status === 'pending') return 'Waiting for you';
   if (r.status === 'denied') return 'Denied';
   if (r.revoked_at || r.status === 'revoked') return 'Revoked';
-  if (r.first_entered_at && r.viewing_expires_at && Date.parse(r.viewing_expires_at) > now && r.status === 'approved') return 'Viewing now';
+  if (r.first_entered_at && r.viewing_expires_at && Date.parse(r.viewing_expires_at) > now && r.status === 'approved') return isPilotAccess(r) ? 'Pilot access active' : 'Viewing now';
   if (r.first_entered_at) return 'Visit finished';
   if (r.status === 'approved' && r.expires_at && Date.parse(r.expires_at) > now) return 'Approved, not opened yet';
   return 'Link expired unused';
 }
 export function timeOnSite(r: Req, now: number) {
-  if (!r.first_entered_at) return null;
+  // A 30-day window is not continuous screen time, so it is not counted as time on site.
+  if (!r.first_entered_at || isPilotAccess(r)) return null;
   const end = r.viewing_expires_at ? Math.min(Date.parse(r.viewing_expires_at), now) : now;
   return Math.max(0, end - Date.parse(r.first_entered_at));
 }
@@ -50,7 +52,7 @@ const ClinicalAccessMonitor: React.FC = () => {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
-  const [decision, setDecision] = useState<{ request: Req; action: Decision } | null>(null);
+  const [decision, setDecision] = useState<{ request: Req; action: Decision; pilot?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ text: string; warning: boolean } | null>(null);
   const pending = useRef(false);
@@ -92,7 +94,7 @@ const ClinicalAccessMonitor: React.FC = () => {
     try {
       const { data, error } = await supabase.functions.invoke('health-access', { body: {
         action: 'admin_decision', request_id: decision.request.id, decision: decision.action,
-        expected_status: decision.request.status, confirmed: true,
+        expected_status: decision.request.status, confirmed: true, ...(decision.pilot ? { pilot_30_days: true } : {}),
       } });
       if (error) {
         let message = 'Decision not confirmed. Refresh and check the status before retrying.';
@@ -107,7 +109,8 @@ const ClinicalAccessMonitor: React.FC = () => {
       setNotice({ warning: failedEmail, text: failedEmail
         ? `Approval saved for ${decision.request.full_name}, but the invitation email was not confirmed sent. Do not approve again; check email sending before retrying delivery.`
         : decision.action === 'extend' ? `${decision.request.full_name} now has 20 minutes on their screen. A gold message tells them within about 15 seconds.`
-        : decision.action === 'reopen' ? `${viewingMinutes(decision.request)} more minutes approved for ${decision.request.full_name}. The email provider accepted a new link for ${decision.request.work_email}; the time starts on first entry.`
+        : decision.pilot ? `30 days of pilot access approved for ${decision.request.full_name}. The email provider accepted the link for ${decision.request.work_email}; the 30 days start on first entry.`
+        : decision.action === 'reopen' ? `${more(decision.request)} approved for ${decision.request.full_name}. The email provider accepted a new link for ${decision.request.work_email}; the time starts on first entry.`
         : decision.action === 'approve' ? `Approval saved for ${decision.request.full_name}. The email provider accepted the invitation to ${decision.request.work_email}; inbox delivery is not yet confirmed.`
         : decision.action === 'deny' ? `Request denied for ${decision.request.full_name}.`
         : `Access revoked for ${decision.request.full_name}. An open preview locks at its next check, normally within 15 seconds.` });
@@ -134,7 +137,7 @@ const ClinicalAccessMonitor: React.FC = () => {
       {!loading && !err && list.length === 0 && <p className="text-slate-400">No requests yet.</p>}
       {list.map(r => {
         const st = visitState(r, now), t = timeOnSite(r, now), pv = byReq[r.id] || [];
-        const left = st === 'Viewing now' && r.viewing_expires_at ? Date.parse(r.viewing_expires_at) - now : 0;
+        const left = (st === 'Viewing now' || st === 'Pilot access active') && r.viewing_expires_at ? Date.parse(r.viewing_expires_at) - now : 0;
         return (
           <Card key={r.id} className="bg-slate-900 border-white/10">
             <CardHeader className="pb-2">
@@ -142,20 +145,23 @@ const ClinicalAccessMonitor: React.FC = () => {
                 {r.full_name} <span className="text-slate-400 font-normal text-sm">{r.role} · {r.organization}</span>
                 {r.request_source === 'pilot' && <Badge className="bg-mansagold text-black">Pilot Doctor</Badge>}
                 {r.request_source === 'staff_invite' && <Badge variant="outline">Staff invite (from a clinic owner)</Badge>}
-                <Badge className={st === 'Waiting for you' ? 'bg-mansagold text-black' : st === 'Viewing now' ? 'bg-green-600' : st === 'Approved, not opened yet' ? 'bg-blue-100 text-blue-950 border border-blue-300 text-sm font-semibold px-3 py-1' : 'bg-slate-700'}>{st}{left > 0 ? ` · ${mins(left)} left` : ''}</Badge>
+                <Badge className={st === 'Waiting for you' ? 'bg-mansagold text-black' : st === 'Viewing now' || st === 'Pilot access active' ? 'bg-green-600' : st === 'Approved, not opened yet' ? 'bg-blue-100 text-blue-950 border border-blue-300 text-sm font-semibold px-3 py-1' : 'bg-slate-700'}>{st}{left > 0 ? ` · ${mins(left)} left` : ''}</Badge>
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-slate-300 grid md:grid-cols-3 gap-2">
               <div>Email: {r.work_email}<br />Phone: {r.phone || '—'}{r.request_source === 'pilot' && <><br />Specialty: {r.specialty || '—'}<br />Location: {r.practice_location || '—'}<br />NPI: {r.npi || 'Not provided'}</>}</div>
-              <div>Requested: {fmt(r.created_at)}<br />Agreement accepted: {r.nda_accepted_at ? fmt(r.nda_accepted_at) : 'Awaiting visitor acceptance'}<br />Viewing limit: {viewingMinutes(r)} minutes<br />Decided: {fmt(r.decided_at)}</div>
-              <div>First entered: {fmt(r.first_entered_at)}<br />Time on site: {t == null ? 'Never entered' : mins(t)}<br />Device: {device(r.user_agent)}{r.device_id ? ' (locked to one device)' : ''}</div>
+              <div>Requested: {fmt(r.created_at)}<br />Agreement accepted: {r.nda_accepted_at ? fmt(r.nda_accepted_at) : 'Awaiting visitor acceptance'}<br />Viewing limit: {viewingLabel(r)}<br />Decided: {fmt(r.decided_at)}</div>
+              <div>First entered: {fmt(r.first_entered_at)}<br />Time on site: {t != null ? mins(t) : r.first_entered_at ? 'Not timed (30-day access)' : 'Never entered'}<br />Device: {device(r.user_agent)}{r.device_id ? ' (locked to one device)' : ''}</div>
               <div className="md:col-span-3">
                 <div className="flex flex-wrap gap-2 mb-2">
                   {allowedDecision(r.status, 'approve') && <Button size="sm" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'approve' }); }}><Check className="h-4 w-4 mr-1" />Approve</Button>}
+                  {allowedDecision(r.status, 'approve') && mayReceivePilotAccess(r) && <Button size="sm" variant="secondary" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'approve', pilot: true }); }}><Check className="h-4 w-4 mr-1" />Approve for 30 days (international pilot)</Button>}
                   {allowedDecision(r.status, 'deny') && <Button size="sm" variant="outline" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'deny' }); }}><X className="h-4 w-4 mr-1" />Deny</Button>}
                   {allowedDecision(r.status, 'revoke') && !r.revoked_at && <Button size="sm" variant="destructive" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'revoke' }); }}><ShieldOff className="h-4 w-4 mr-1" />Revoke</Button>}
                   {st === 'Viewing now' && allowedDecision(r.status, 'extend') && !r.revoked_at && <Button size="sm" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'extend' }); }}><RefreshCw className="h-4 w-4 mr-1" />Add 20 minutes now</Button>}
-                  {allowedDecision(r.status, 'reopen') && (r.status === 'expired' || st === 'Visit finished') && !r.revoked_at && <Button size="sm" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'reopen' }); }}><RefreshCw className="h-4 w-4 mr-1" />Give {viewingMinutes(r)} more minutes</Button>}
+                  {allowedDecision(r.status, 'reopen') && (r.status === 'expired' || st === 'Visit finished') && !r.revoked_at && <Button size="sm" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'reopen' }); }}><RefreshCw className="h-4 w-4 mr-1" />Give {more(r)}</Button>}
+                  {st === 'Pilot access active' && !r.revoked_at && <Button size="sm" variant="secondary" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'reopen' }); }}><RefreshCw className="h-4 w-4 mr-1" />Send a new 30-day link (new device)</Button>}
+                  {allowedDecision(r.status, 'reopen') && (r.status === 'expired' || st === 'Visit finished') && !r.revoked_at && mayReceivePilotAccess(r) && !isPilotAccess(r) && <Button size="sm" variant="secondary" disabled={saving || !!err} onClick={() => { setNotice(null); setDecision({ request: r, action: 'reopen', pilot: true }); }}><RefreshCw className="h-4 w-4 mr-1" />Give 30 days (international pilot)</Button>}
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Hide' : 'Show'} screens viewed ({pv.length})</Button>
                 {open === r.id && (pv.length ? <ul className="mt-2 space-y-1">{pv.map(v => <li key={v.id}>{fmt(v.created_at)} — {v.path || 'unknown screen'} <span className="text-slate-500">({device(v.user_agent)})</span></li>)}</ul> : <p className="mt-2 text-slate-500">No screens recorded.</p>)}
@@ -167,16 +173,16 @@ const ClinicalAccessMonitor: React.FC = () => {
       <AlertDialog open={!!decision} onOpenChange={open => { if (!open && !pending.current) setDecision(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{decision?.action === 'extend' ? 'Add 20 minutes now?' : decision?.action === 'reopen' ? `Give ${viewingMinutes(decision.request)} more minutes?` : `Confirm ${decision?.action}`}</AlertDialogTitle>
+            <AlertDialogTitle>{decision?.pilot ? 'Give 30 days of pilot access?' : decision?.action === 'extend' ? 'Add 20 minutes now?' : decision?.action === 'reopen' ? `Give ${more(decision.request)}?` : `Confirm ${decision?.action}`}</AlertDialogTitle>
             <AlertDialogDescription>
               {decision?.request.full_name} · {decision?.request.work_email}<br />
-              {decision?.action === 'extend' ? 'Reset this visitor\'s timer to twenty minutes on the same device. A gold message appears on their screen; no new email is needed.' : decision?.action === 'reopen' || decision?.action === 'approve' ? `Send an invitation from Thomas@1325.ai for one ${viewingMinutes(decision.request)}-minute viewing on one device. The timer begins on first entry, after confidentiality acceptance.` : decision?.action === 'deny' ? 'Deny this request without sending an access link.' : 'Disable this approval and its access link. An open preview locks at its next access check.'}
+              {decision && (decision.pilot || ((decision.action === 'reopen') && isPilotAccess(decision.request))) ? 'Send an invitation from Thomas@1325.ai for 30 days of pilot access on one device, with made-up test patients only. The 30 days begin on first entry, after confidentiality acceptance. The doctor can come and go during that time, and you can revoke at any moment. Any earlier link stops working.' : decision?.action === 'extend' ? 'Reset this visitor\'s timer to twenty minutes on the same device. A gold message appears on their screen; no new email is needed.' : decision?.action === 'reopen' || decision?.action === 'approve' ? `Send an invitation from Thomas@1325.ai for one ${viewingMinutes(decision.request)}-minute viewing on one device. The timer begins on first entry, after confidentiality acceptance.` : decision?.action === 'deny' ? 'Deny this request without sending an access link.' : 'Disable this approval and its access link. An open preview locks at its next access check.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {notice?.warning && <p role="alert" className="text-destructive text-sm">{notice.text}</p>}
           <AlertDialogFooter>
             <Button variant="outline" disabled={saving} onClick={() => setDecision(null)}>Cancel</Button>
-            <Button variant={decision?.action === 'approve' || decision?.action === 'reopen' || decision?.action === 'extend' ? 'default' : 'destructive'} disabled={saving} onClick={confirmDecision}>{saving ? 'Saving…' : decision?.action === 'extend' ? 'Confirm add 20 minutes' : decision?.action === 'reopen' ? `Confirm ${viewingMinutes(decision.request)} more minutes` : `Confirm ${decision?.action ?? 'decision'}`}</Button>
+            <Button variant={decision?.action === 'approve' || decision?.action === 'reopen' || decision?.action === 'extend' ? 'default' : 'destructive'} disabled={saving} onClick={confirmDecision}>{saving ? 'Saving…' : decision?.action === 'extend' ? 'Confirm add 20 minutes' : decision?.pilot ? 'Confirm 30 days' : decision?.action === 'reopen' ? `Confirm ${more(decision.request)}` : `Confirm ${decision?.action ?? 'decision'}`}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

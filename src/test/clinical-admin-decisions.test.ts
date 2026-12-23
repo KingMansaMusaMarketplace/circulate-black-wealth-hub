@@ -68,3 +68,41 @@ describe('add 20 minutes during a visit', () => {
     expect((await administerDecision(input, deps({ ...base, viewing_expires_at: new Date(Date.now() - 1000).toISOString() }))).status).toBe(409);
   });
 });
+
+describe('30-day international pilot access', () => {
+  const row = { id: 'fictional', status: 'pending', revoked_at: null, full_name: 'Test', work_email: 'test@example.invalid' };
+  const make = (r: object) => { const d = deps(); d.read = vi.fn(async () => r as never); return d; };
+  const pilotInput: DecisionInput = { ...input, pilot_30_days: true };
+  it('gives 30 days only when the owner chooses it for a Pilot Doctor request', async () => {
+    const d = make({ ...row, request_source: 'pilot' });
+    expect((await administerDecision(pilotInput, d)).status).toBe(200);
+    expect(d.save).toHaveBeenCalledWith('fictional', 'pending', expect.objectContaining({ status: 'approved', viewing_duration_minutes: 30 * 24 * 60, device_id: null, first_entered_at: null }));
+    expect(d.sendApproval).toHaveBeenCalledWith(expect.objectContaining({ viewing_duration_minutes: 43200 }), expect.any(String), expect.any(Date));
+  });
+  it('refuses 30 days for ordinary visitors and staff invites', async () => {
+    for (const request_source of ['general', 'staff_invite', undefined]) {
+      const d = make({ ...row, request_source });
+      expect((await administerDecision(pilotInput, d)).status).toBe(409);
+      expect(d.save).not.toHaveBeenCalled();
+    }
+  });
+  it('keeps the ordinary approval at its existing length', async () => {
+    const d = make({ ...row, request_source: 'pilot' });
+    await administerDecision(input, d);
+    expect((d.save as ReturnType<typeof vi.fn>).mock.calls[0][2]).not.toHaveProperty('viewing_duration_minutes');
+  });
+  it('still revokes a 30-day doctor immediately and never shortens them with "add 20 minutes"', async () => {
+    const active = { ...row, status: 'approved', request_source: 'pilot', viewing_duration_minutes: 43200, first_entered_at: new Date().toISOString(), viewing_expires_at: new Date(Date.now() + 86400000).toISOString() };
+    const d = make(active);
+    expect((await administerDecision({ ...input, decision: 'extend', expected_status: 'approved' }, d)).status).toBe(409);
+    expect(d.save).not.toHaveBeenCalled();
+    await administerDecision({ ...input, decision: 'revoke', expected_status: 'approved' }, d);
+    expect(d.save).toHaveBeenCalledWith('fictional', 'approved', { status: 'revoked', access_token: null, revoked_at: expect.any(String) });
+  });
+  it('a fresh link for an active 30-day doctor unbinds the old device and link', async () => {
+    const active = { ...row, status: 'approved', request_source: 'pilot', viewing_duration_minutes: 43200, first_entered_at: new Date().toISOString(), viewing_expires_at: new Date(Date.now() + 86400000).toISOString() };
+    const d = make(active);
+    expect((await administerDecision({ ...input, decision: 'reopen', expected_status: 'approved' }, d)).status).toBe(200);
+    expect(d.save).toHaveBeenCalledWith('fictional', 'approved', expect.objectContaining({ device_id: null, access_token: expect.any(String) }));
+  });
+});

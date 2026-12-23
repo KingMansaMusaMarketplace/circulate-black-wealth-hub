@@ -29,5 +29,5 @@ export const PRODUCT_DEPTH: Record<string, HelpDepth> = {
   connections: { details: ['Lists what is required to connect to labs, pharmacies, other EMRs such as Epic through FHIR (the standard health data format), and national systems. Shows requirements, not live connections.'], related: ['national-exchange', 'reliability'] },
   team: { details: ['Shows the 42 Agentic AI Employees across 6 departments and which clerical jobs they prepare for the clinic.'], related: ['delegation'] },
   intake: { details: ['How a clinic applies to join; approval is personally reviewed by Thomas.'], related: ['pilot-program', 'account'] },
-  access: { details: ['Pilot doctors request access at health.1325.ai/pilot; special invitations may receive 60 minutes.'], related: ['pilot-program', 'exit'] },
+  access: { details: ['Pilot doctors request access at health.1325.ai/pilot; special invitations may receive 60 minutes, and approved international pilot doctors may receive 30 days of sample-data access on one device.'], related: ['pilot-program', 'exit'] },
 };

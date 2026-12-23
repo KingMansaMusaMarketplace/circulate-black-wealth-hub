@@ -20,3 +20,12 @@ Deno.test('admin mutation requires a well-formed custom request header', () => {
   assertEquals(validateCsrf(new Request('https://example.invalid', { method: 'POST', headers: { 'x-csrf-token': 'invalid' } })).valid, false);
   assertEquals(validateCsrf(new Request('https://example.invalid', { method: 'POST', headers: { 'x-csrf-token': 'a'.repeat(64) } })).valid, true);
 });
+Deno.test('30-day pilot invitations describe 30 days and test patients only', async () => {
+  await sendClinicalApproval(async message => {
+    assertStringIncludes(message.text, '30 days of pilot access');
+    assertStringIncludes(message.text, 'made-up test patients only');
+    assertEquals(message.text.includes('forty-minute'), false);
+    assertStringIncludes(message.html, '30-day pilot access');
+    return { data: { id: 'fictional-message' }, error: null };
+  }, { full_name: 'Test', work_email: 'visitor@example.invalid', viewing_duration_minutes: 43200 }, 'a'.repeat(48), new Date('2026-10-26T03:00:00Z'));
+});

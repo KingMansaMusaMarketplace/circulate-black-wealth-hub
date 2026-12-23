@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import logo1325 from '@/assets/1325-ai-logo.png';
 import { closePrivateSession, EndPrivateSessionButton, PRIVATE_SESSION_ENDED, PrivateSessionContext } from './PrivateSession';
 import ProprietaryNotice from './ProprietaryNotice';
-import { readPreviewGrant, type PreviewViewer } from './preview-access';
+import { readPreviewGrant, remainingLabel, type PreviewViewer } from './preview-access';
 import { ClinicalVoiceProvider } from './ClinicalVoice';
 import { ClinicalHelpConversationProvider } from './ClinicalHelpConversation';
 import { ApprovedViewerContext } from './ApprovedViewer';
@@ -19,6 +19,8 @@ import { markPrivateClinicalScreen } from '@/lib/clinical/private-screen';
 
 const KEY = PREVIEW_TOKEN_KEY;
 const SESSION_KEY = 'hc_preview_session_end';
+// Wording only: remembers that this device last held a 30-day pilot approval. Never grants access.
+const LONG_KEY = 'hc_preview_long_access';
 const schema = z.object({
   full_name: z.string().trim().min(2, 'Enter your full name').max(120),
   organization: z.string().trim().min(2, 'Enter your clinic or organization').max(160),
@@ -45,6 +47,7 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
   const [isAdmin, setIsAdmin] = useState(false);
   const [viewer, setViewer] = useState<PreviewViewer | null>(null);
   const [extended, setExtended] = useState(false);
+  const [longAccess, setLongAccess] = useState(false);
   const [adminUnavailable, setAdminUnavailable] = useState(false);
   const [adminRetry, setAdminRetry] = useState(0);
   const deadline = useRef(0);
@@ -88,6 +91,8 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
       if (grant) {
         const candidate = performance.now() + grant.remaining - (performance.now() - started);
         // Compare actual server deadlines, not network jitter, so even short extensions count.
+        setLongAccess(grant.longAccess);
+        if (grant.longAccess) localStorage.setItem(LONG_KEY, '1'); else localStorage.removeItem(LONG_KEY);
         if (serverDeadline.current && grant.expiresAt > serverDeadline.current) { deadline.current = candidate; setExtended(true); }
         else deadline.current = deadline.current ? Math.min(deadline.current, candidate) : candidate;
         serverDeadline.current = grant.expiresAt;
@@ -101,6 +106,7 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
         setReason(data?.reason === 'device' ? 'device' : data?.reason === 'expired' ? 'expired' : 'invalid');
         localStorage.removeItem(KEY);
         localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(LONG_KEY);
         setState('locked');
       }
     } catch { setState((s) => (s === 'open' ? s : 'locked')); }
@@ -217,7 +223,7 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
     const tick = () => {
       const left = Math.max(0, deadline.current - performance.now());
       setRemaining(left);
-      if (!left) endSession();
+      if (!left) { localStorage.removeItem(LONG_KEY); endSession(); }
     };
     const refresh = () => { tick(); if (!terminating.current) void verify(); };
     const visibility = () => { if (document.visibilityState === 'visible') refresh(); };
@@ -253,7 +259,6 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
     </section>
   </main>;
   if (state === 'open' && viewer) {
-    const seconds = Math.ceil(remaining / 1000);
     return <PrivateSessionContext.Provider value={endSession}>
       <ClinicalVoiceProvider remaining={remaining} extended={extended} isAdmin={isAdmin}>
       <ClinicalHelpConversationProvider>
@@ -271,7 +276,7 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
       </div>}
       <div className="theme-clinical dark fixed bottom-3 left-3 z-[9999] rounded-md border bg-card p-1 shadow-lg md:hidden"><EndPrivateSessionButton /></div>
       <div className="theme-clinical dark fixed top-3 right-3 z-[9999] rounded-md px-3 py-1.5 text-xs font-semibold shadow-lg border text-primary bg-card" aria-live="off">
-        {isAdmin ? <><ShieldCheck className="inline h-3 w-3 mr-1" />Admin access</> : <><Lock className="inline h-3 w-3 mr-1" />Private viewing · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</>}
+        {isAdmin ? <><ShieldCheck className="inline h-3 w-3 mr-1" />Admin access</> : <><Lock className="inline h-3 w-3 mr-1" />{longAccess ? 'Pilot access' : 'Private viewing'} · {remainingLabel(remaining)}</>}
       </div>
       </ClinicalVoiceProvider>
     </PrivateSessionContext.Provider>;
@@ -280,9 +285,14 @@ export default function HealthAccessGate({ children }: { children: React.ReactNo
     <section className="max-w-md text-center space-y-5">
       <img src={logo1325} alt="1325.AI" className="mx-auto h-16 w-16 object-contain" />
       <Lock className="mx-auto h-8 w-8 text-primary" />
-      <h1 className="text-2xl font-semibold">Your private viewing has ended</h1>
-      <p className="text-muted-foreground">Private screens are locked. Your approved viewing has ended. Please request Thomas’s approval again to return.</p>
-      <Button onClick={() => { localStorage.removeItem(PRIVATE_SESSION_ENDED); localStorage.removeItem(KEY); setState('locked'); }}>Request fresh approval</Button>
+      {localStorage.getItem(LONG_KEY) ? <>
+        <h1 className="text-2xl font-semibold">Your private session is closed</h1>
+        <p className="text-muted-foreground">Private screens are locked on this device. Your 30-day pilot access has not been used up. To return, open the link in your approval email on this same device.</p>
+      </> : <>
+        <h1 className="text-2xl font-semibold">Your private viewing has ended</h1>
+        <p className="text-muted-foreground">Private screens are locked. Your approved viewing has ended. Please request Thomas’s approval again to return.</p>
+        <Button onClick={() => { localStorage.removeItem(PRIVATE_SESSION_ENDED); localStorage.removeItem(KEY); setState('locked'); }}>Request fresh approval</Button>
+      </>}
     </section>
   </div>;
   if (state === 'checking') return <main className="theme-clinical dark min-h-screen grid place-items-center bg-background px-6 text-foreground">
