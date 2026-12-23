@@ -1,56 +1,53 @@
-# Close the gaps with iScribe in 1325 Clinical
+# Live conference demonstration for Dr. Atwater
+
+## Recommended direction
+
+Plan a live demonstration of 1325 Clinical EMR / EHR using entirely fictional patients. Do not import real records, including real records with names removed. Skipping the choice is not approval to open real-patient access or to implement this plan.
 
 ## Board Check
 
-- Kayla (chair): iScribe wins on three things a doctor feels every visit: personal shortcuts, orders captured while talking, and billing codes proposed from the note. Those are the gaps worth closing first.
-- Compliance: everything stays rehearsal only, with made-up test patients. No accuracy claims, no real recordings, nothing sent to an insurer.
-- Clinical usability: the doctor must accept, edit or reject every shortcut, order and code. Nothing is added or signed automatically.
-- Growth: these features matter most to the international pilot doctors, who have no other records system to lean on.
+This is an advisory assessment, not a recorded vote from Kayla or the 42 Agentic AI Employees.
 
-Verdict: Proceed, with one decision for Thomas (step 4).
+- Kayla: show a complete clinic visit rather than isolated screens.
+- Clinical usability: choose a short, repeatable story that Dr. Atwater can present confidently.
+- Privacy: use invented identities and medical histories; keep sample-data notices visible.
+- Operations: prepare a rehearsal and a fallback before presenting to an audience.
 
-## What exists today (checked in the code)
+Verdict: proceed with planning a fictional-patient demonstration; implementation waits for Thomas’s approval. Real-record conference use remains outside this plan.
 
-- The rehearsal visit scribe listens, drafts the four note sections and keeps only lines backed word for word by what was said. It has no personal shortcuts, no specialty styles and does not capture orders.
-- Practice billing asks the doctor or biller to type every diagnosis and procedure code. The screen says "1325 doesn't suggest codes", and the project rules repeat that.
-- iScribe advertises: notes in about 30 seconds, provider-specific shortcuts ("macros"), personal formatting, orders added during recording, diagnosis and visit-level code capture, an administrator activity view, and an iPhone/iPad app.
+## Steps in order
 
-## Steps, in build order
+1. Verify the available demonstration workflows and access rules.
+   Check scheduling, check-in, chart review, rehearsal scribe, draft orders and billing preparation. Identify which can be demonstrated end to end without adding features or making live-service claims.
 
-1. My shortcuts
-   Each doctor saves their own named phrases (for example "normal knee exam") with the full wording. Saying or typing the name while drafting a note drops in the full text, clearly marked as a shortcut so the doctor confirms it applies to this patient. Shortcuts are private to the doctor's clinic.
+2. Prepare a conference-only fictional scenario.
+   Propose one orthopaedic visit and a small supporting patient list, using invented names, histories and results. Keep this separate from participating clinics’ records. Do not put Dr. Atwater’s name into patient forms or agreements.
 
-2. Note style per doctor
-   A doctor picks a specialty layout (general, orthopaedic to start) and a few preferences: short or detailed wording, bullet lines or paragraphs. The scribe drafts in that style. The word-for-word backing rule stays unchanged.
+3. Prepare a 10–15 minute presentation sequence.
+   Walk through appointment arrival, chart review, a fictional visit conversation, note review, draft orders and billing preparation. Explain which actions are practice-only and which integrations are not live. Omit unsupported steps rather than implying they work.
 
-3. Orders heard during the visit
-   When the rehearsal conversation mentions a test, imaging, referral or prescription, the scribe lists them as "Orders mentioned". The doctor taps to turn each into a draft order on the existing Orders screen, or dismisses it. Nothing is ordered automatically.
+4. Preserve access and privacy controls.
+   Keep owner approval, one-device access, clinic separation and revocation. Keep real patients blocked. Use a dedicated approved presenter account or demonstration clinic only after verifying that the existing access model supports it safely. Do not create public chart links or bypass sign-in.
 
-4. Code suggestions on practice claims (needs your decision)
-   After a note is signed, Kayla proposes diagnosis codes and a visit level, each showing the note line it rests on. The doctor or biller accepts, changes or rejects each one; rejected and accepted counts are kept so pilot doctors can later score how often Kayla was right. Labelled "Suggestion, not billing advice", test patients only, no accuracy figure shown.
-   This reverses today's rule that 1325 never suggests codes. Approving this plan approves that change for practice claims only. If you would rather keep the rule, tell me and I will drop this step.
+5. Prepare Dr. Atwater’s rehearsal guide.
+   Supply opening language, what to click, what to say, and a clear closing invitation for doctors to request sample-data pilot access. Include a visible “Sample patients only” notice throughout the demonstration.
 
-5. Pilot activity view for you
-   In the Admin Dashboard, a simple table per pilot doctor: last visit, notes drafted, notes signed, shortcuts created, suggestions accepted. Counts only, no chart content.
+6. Test and prepare a fallback.
+   Exercise the entire sequence as the presenter, including leaving and returning, access expiry or revocation, and checking that another clinic cannot see the demonstration records. Verify conference-size readability. Propose a fictional-only recording or screenshots as a fallback; creating or sharing them requires approval.
 
-## Not included
+## Acceptance checks
 
-- Writing notes or codes into athenahealth, eClinicalWorks or Epic (our access there is read-only).
-- Recording real appointments or real patients.
-- Any stated accuracy percentage, until pilot doctors score staged visits.
-- A separate phone app for the scribe; it keeps working inside the existing app.
+- Every displayed patient and medical detail is invented.
+- The presentation cannot open or import real records.
+- No real appointment, prescription, claim or external record-system write is triggered.
+- Only the approved presenter can access the demonstration clinic.
+- Sample-data labels remain visible and the sequence finishes within 15 minutes.
+- Claims about working features match checks performed during implementation.
 
 ## Technical details
 
-- New tables with clinic-scoped row-level security and grants: `hc_pilot_scribe_shortcuts` (owner doctor, name, body), `hc_pilot_scribe_preferences` (one row per doctor), `hc_pilot_code_suggestions` (note id, code, kind, source line, decision). All refuse rows tied to `is_real = true` patients.
-- `health-pilot-scribe`: accept preferences and shortcut names in the request; expand shortcuts server-side as marked lines exempt from the quote check but flagged `from_shortcut`; add an `orders_mentioned` list, each item requiring a supported quote via the existing `quoteSupported` rule. Mirror limits in `src/lib/clinical/scribe.ts`.
-- New function `health-pilot-code-suggest`: signed test-patient notes only, OpenAI calls through the pinned organization headers with `store: false`, output validated against `ICD10_PATTERN` / `PROCEDURE_PATTERN` and dropped when the cited note line is absent.
-- UI: `VisitScribe.tsx` (shortcuts, style, orders mentioned), a small shortcuts manager, `PilotOrders.tsx` prefilled draft, `PilotBilling.tsx` suggestion panel replacing the "doesn't suggest codes" line for practice claims; `PRACTICE_BILLING` notice and both AGENTS.md rules updated to match.
-- Kayla's product-help catalogue gets entries for the new screens, then a scoreboard run.
-- Tests: shortcut expansion and marking, orders needing a supported quote, code suggestions rejected without a source line or for real patients, and admin counts.
-- Routes unchanged; both routers untouched.
+Inspect the Clinical workspace, pilot access handling and clinic-scoped permissions before deciding whether existing screens and a separate test clinic are sufficient. Prefer reuse over a new page or new tables. Add targeted tests for any changed access or patient-data rule, and check the presenter flow in the running app.
 
-## Optional ideas
+## Held pending approval
 
-- Urology layout after orthopaedic.
-- Shared clinic-wide shortcuts alongside personal ones.
+No accounts, records, permissions or app files are changed by this plan. Implementation, any recorded fallback, contacting doctors and sharing presentation materials wait for Thomas’s go-ahead. Any proposal to use real records would require a separate privacy and authorization review, not approval of this fictional demonstration plan.
