@@ -19,48 +19,9 @@ const OnboardingTour: React.FC<OnboardingTourProps> = ({ onComplete }) => {
   const [isVisible, setIsVisible] = useState(false);
 
   const steps: TourStep[] = [
-    {
-      target: '[role="tablist"]',
-      title: 'Dashboard Navigation',
-      content: 'Use these tabs to navigate between different admin sections: Users, Verifications, Agents, Financial reports, and more.',
-      position: 'bottom',
-    },
-    {
-      target: '[value="overview"]',
-      title: 'Overview Tab',
-      content: 'See key metrics at a glance - total users, businesses, and verification status.',
-      position: 'bottom',
-    },
-    {
-      target: '[value="users"]',
-      title: 'User Management',
-      content: 'View and manage all registered users. Search, filter, and take actions on user accounts.',
-      position: 'bottom',
-    },
-    {
-      target: '[value="verifications"]',
-      title: 'Business Verifications',
-      content: 'Review and approve business verification requests. Ensure all businesses meet your standards.',
-      position: 'bottom',
-    },
-    {
-      target: '[value="agents"]',
-      title: 'Sales Agents',
-      content: 'Monitor agent performance, commissions, and referral statistics.',
-      position: 'bottom',
-    },
-    {
-      target: '[value="financial"]',
-      title: 'Financial Reports',
-      content: 'Track revenue, commissions, and financial health of the platform.',
-      position: 'bottom',
-    },
-    {
-      target: '[value="ai-tools"]',
-      title: 'AI Tools',
-      content: 'Access AI-powered analytics, insights, content moderation, and predictive tools.',
-      position: 'bottom',
-    },
+    { target: '[data-admin-search]', title: 'Find Any Tool', content: 'Search by tool name or section. Every existing admin tool remains available.', position: 'bottom' },
+    { target: '[data-sidebar="content"]', title: 'Organized Navigation', content: 'Today, Clinical & Pilots, Businesses & Partners, Revenue & Growth, Kayla and Administration use the same organization as the home screen.', position: 'right' },
+    { target: '[data-admin-tool="hub"]', title: 'Start with Today', content: 'Return to Today for review queues, the morning briefing, quick access and the revenue snapshot.', position: 'right' },
   ];
 
   useEffect(() => {

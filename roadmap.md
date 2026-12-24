@@ -150,3 +150,9 @@
 - [x] Prepare confidential clinic authorization, patient-information, consent-review, incident and stop-pilot drafts plus a blank results scorecard in Files.
 - [x] 96 tests across 10 files pass; browser-checked published application, empty-form refusal and private entry without Sentry/PostHog traffic. Signed-in and physical-device flows unavailable, explicitly documented.
 - [ ] Clinic-specific activation — held: actual clinic authorization, applicable requirements and separate live-launch approval are unconfirmed. No real-patient access changes authorized.
+
+# Admin Dashboard organization — December 24, 2026
+- [x] Share six navigation groups across the sidebar, section views and tool search; retain all existing destinations and guards.
+- [x] Replace the long home catalogue with daily priorities, briefing, quick access and revenue snapshot; preserve address-based navigation.
+- [x] Verify search, section navigation, refresh and compact layout with real controls in a network-stubbed browser; four focused tests passed.
+- [ ] Signed-in live Admin Dashboard verification — unavailable: external Supabase accounts cannot receive a testing session here.

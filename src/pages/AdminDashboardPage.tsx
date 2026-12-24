@@ -29,6 +29,8 @@ const DatabasePerformanceMonitor = React.lazy(() => import('@/components/admin/D
 const UserImpersonation = React.lazy(() => import('@/components/admin/UserImpersonation'));
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminHub from '@/components/admin/AdminHub';
+import AdminToolSearch from '@/components/admin/AdminToolSearch';
+import { adminLocation } from '@/components/admin/admin-navigation';
 const LegalIPDocuments = React.lazy(() => import('@/components/admin/LegalIPDocuments'));
 const PartnerApplicationsManager = React.lazy(() => import('@/components/admin/PartnerApplicationsManager'));
 const GrowthDashboard = React.lazy(() => import('@/components/admin/GrowthDashboard'));
@@ -64,7 +66,7 @@ const ModelCheck = React.lazy(() => import('@/components/admin/ModelCheck'));
 const MorningBriefing = React.lazy(() => import('@/components/admin/MorningBriefing'));
 const FoundingClinicsList = React.lazy(() => import('@/components/admin/FoundingClinicsList'));
 import { Button } from '@/components/ui/button';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { PlayCircle, Home, Activity, ExternalLink, Stethoscope } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -75,11 +77,20 @@ const AdminDashboardPage: React.FC = () => {
   // sign-in re-check, or Back/Forward returns to the same section instead of Hub.
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'hub';
+  const activeGroup = searchParams.get('section') || undefined;
+  const currentLocation = adminLocation(activeTab, activeGroup);
+  const setGroup = (group?: string) => setSearchParams(prev => {
+    const next = new URLSearchParams(prev);
+    next.delete('tab');
+    if (group && group !== 'today') next.set('section', group); else next.delete('section');
+    return next;
+  });
   const setActiveTab = useCallback(
     (tab: string) => {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
+          next.delete('section');
           if (!tab || tab === 'hub') next.delete('tab');
           else next.set('tab', tab);
           return next;
@@ -104,7 +115,7 @@ const AdminDashboardPage: React.FC = () => {
   const renderContent = () => {
     switch (activeTab) {
       case 'hub':
-        return <AdminHub onNavigate={setActiveTab} />;
+        return <AdminHub onNavigate={setActiveTab} groupId={activeGroup} onGroupChange={setGroup} />;
       case 'briefing':
         return <MorningBriefing />;
       case 'client-drafts':
@@ -233,96 +244,34 @@ const AdminDashboardPage: React.FC = () => {
       <AdminIdleLock />
       <SidebarProvider defaultOpen={true}>
         <div className="dark min-h-screen flex w-full bg-gradient-to-br from-[#000000] via-[#050a18] to-[#030712] relative overflow-hidden">
-          {/* Animated gradient orbs */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute -top-40 -right-40 w-[500px] h-[500px] bg-mansagold/20 rounded-full blur-[120px] animate-pulse" />
-            <div className="absolute top-1/4 -left-32 w-[400px] h-[400px] bg-blue-500/20 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: '1s', animationDuration: '4s' }} />
-            <div className="absolute bottom-20 right-1/4 w-[350px] h-[350px] bg-mansagold/15 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: '2s', animationDuration: '5s' }} />
-            <div className="absolute top-1/2 left-1/3 w-[300px] h-[300px] bg-blue-600/10 rounded-full blur-[80px] animate-pulse" style={{ animationDelay: '3s', animationDuration: '6s' }} />
-            <div className="absolute bottom-1/3 -right-20 w-[250px] h-[250px] bg-amber-500/10 rounded-full blur-[80px] animate-pulse" style={{ animationDelay: '1.5s', animationDuration: '4.5s' }} />
-          </div>
-
-          {/* Grid overlay */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px] pointer-events-none" />
-
           {/* Sidebar */}
-          <AdminSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+          <AdminSidebar activeTab={activeTab} activeGroup={activeGroup} onTabChange={setActiveTab} onGroupChange={setGroup} />
 
           {/* Main Content */}
-          <SidebarInset className="bg-transparent">
-            <div className="relative z-10 flex-1 p-6">
-              {/* Header */}
-              <div className="mb-6">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                  <div>
-                    <h1 style={{ color: '#ffffff' }} className="text-2xl md:text-3xl font-bold mb-1">
-                      Admin <span className="text-mansagold">Dashboard</span>
-                    </h1>
-                    <p style={{ color: 'rgba(191, 219, 254, 0.7)' }} className="text-sm">
-                      Complete control center for managing your platform.
-                    </p>
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="mt-3 h-auto min-h-11 max-w-full justify-start whitespace-normal border-primary text-primary hover:bg-accent hover:text-accent-foreground"
-                    >
-                      <a href="https://health.1325.ai/" target="_blank" rel="noopener noreferrer">
-                        <Activity className="h-4 w-4 shrink-0" />
-                        <span className="text-left">1325 Clinical EMR / EHR — health.1325.ai</span>
-                        <ExternalLink className="h-4 w-4 shrink-0" />
-                      </a>
-                    </Button>
-                    <Button
-                      asChild
-                      className="mt-3 ml-0 md:ml-3 h-auto min-h-11 max-w-full justify-start whitespace-normal"
-                    >
-                      <Link to="/health/app?view=pilot">
-                        <Stethoscope className="h-4 w-4 shrink-0" />
-                        <span className="text-left">Open 1325 Clinical Pilot</span>
-                      </Link>
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="mt-3 ml-0 md:ml-3 h-auto min-h-11 max-w-full justify-start whitespace-normal border-primary text-primary hover:bg-accent hover:text-accent-foreground"
-                    >
-                      <a href="/os-dashboard" target="_blank" rel="noopener noreferrer">
-                        <Activity className="h-4 w-4 shrink-0" />
-                        <span className="text-left">1325 OS Dashboard</span>
-                        <ExternalLink className="h-4 w-4 shrink-0" />
-                      </a>
-                    </Button>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {activeTab !== 'hub' && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setActiveTab('hub')}
-                        className="flex items-center gap-2 border-white/20 text-white hover:bg-white/10 hover:text-white bg-white/5 backdrop-blur-sm"
-                      >
-                        <Home className="h-4 w-4" />
-                        Hub
-                      </Button>
-                    )}
-                    <HelpPanel />
-                    <DashboardAIAssistant activeTab={activeTab} />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowTour(true)}
-                      className="flex items-center gap-2 border-mansagold/40 text-mansagold hover:bg-mansagold/10 hover:border-mansagold bg-white/5 backdrop-blur-sm"
-                    >
-                      <PlayCircle className="h-4 w-4" />
-                      Tour
-                    </Button>
+          <SidebarInset className="bg-transparent min-w-0">
+            <div className="relative z-10 flex-1 min-w-0 p-4 md:p-6">
+              <header className="mb-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                  <div className="flex items-center gap-3"><SidebarTrigger className="text-white" /><span className="text-sm text-slate-300">1325.AI <span className="text-slate-500">/ Administration</span></span></div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AdminToolSearch onNavigate={setActiveTab} />
+                    <HelpPanel /><DashboardAIAssistant activeTab={activeTab} />
+                    <Button variant="ghost" size="sm" onClick={() => setShowTour(true)} className="text-slate-300"><PlayCircle className="h-4 w-4 mr-2" />Tour</Button>
                     <AdminShadowModeToggle />
-                    <div style={{ color: 'rgba(191, 219, 254, 0.9)' }} className="text-sm backdrop-blur-xl bg-white/5 border border-white/10 px-4 py-2 rounded-full shadow-lg">
-                      <span className="text-mansagold">●</span> {user?.email}
-                    </div>
                   </div>
                 </div>
-              </div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-mansagold mb-2">{currentLocation.group?.label || 'Today'}{activeTab !== 'hub' ? ` → ${currentLocation.title}` : ' / Admin Dashboard'}</p>
+                    <h1 className="text-2xl md:text-3xl font-semibold text-white">{currentLocation.title === 'Geographic' ? 'Geographic Analytics' : currentLocation.title}</h1>
+                    <p className="text-sm text-slate-300 mt-2">{activeTab === 'hub' && !activeGroup ? 'Your priorities first. Every tool is still within reach.' : 'Use the menu or search to move between tools.'}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2 min-w-0">
+                    <span className="text-xs text-slate-400 max-w-60 truncate">{user?.email}</span>
+                    {(activeTab !== 'hub' || activeGroup) && <Button variant="outline" size="sm" onClick={() => setGroup()} className="border-white/15 text-white bg-white/5"><Home className="h-4 w-4 mr-2" />Today</Button>}
+                  </div>
+                </div>
+              </header>
 
               {/* Main Content Card - Glass morphism */}
               <div className="backdrop-blur-xl bg-white/5 rounded-2xl p-4 md:p-6 border border-white/10 shadow-2xl shadow-black/20 admin-dark-theme">
