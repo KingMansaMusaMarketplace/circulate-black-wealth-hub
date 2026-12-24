@@ -56,11 +56,9 @@ export const useBusinessInvitations = () => {
   const sendOneInvitation = async ({
       email, 
       businessName, 
-      message 
     }: { 
       email: string; 
       businessName?: string; 
-      message?: string;
     }) => {
       if (!user) throw new Error('Must be logged in to send invitations');
 
@@ -70,7 +68,6 @@ export const useBusinessInvitations = () => {
           inviter_user_id: user.id,
           invitee_email: email,
           invitee_business_name: businessName || null,
-          message: message || null,
         })
         .select()
         .single();
@@ -78,13 +75,8 @@ export const useBusinessInvitations = () => {
       if (error) throw error;
 
       const { data: result, error: sendError } = await supabase.functions.invoke('send-business-invitation', {
-          body: {
-            invitationId: data.id,
-            email,
-            businessName,
-            message,
-            inviterName: user.user_metadata?.full_name || user.email,
-          }
+          // The server sends fixed 1325.AI wording to the saved address; nothing typed here is emailed.
+          body: { invitationId: data.id }
       });
       if (sendError) {
         let reason = 'The email could not be sent. Please try again.';

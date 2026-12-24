@@ -1,0 +1,62 @@
+/**
+ * The invitation email uses fixed 1325.AI wording only. Nothing a member typed
+ * (personal note, business name, their own display name) is ever placed in the
+ * email, so the feature cannot be used to deliver someone's own message under
+ * the 1325.AI name. The only variable part is the server-made signup link.
+ */
+export const INVITATION_SUBJECT = "You're Invited to Join 1325.AI";
+
+export const invitationSignupUrl = (siteUrl: string | undefined, token: string) =>
+  `${siteUrl || "https://1325.ai"}/business-signup?invite=${encodeURIComponent(token)}`;
+
+export const invitationHtml = (signupUrl: string) => `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          
+          <div style="text-align: center; margin-bottom: 30px;">
+            <h1 style="color: #1a365d; margin-bottom: 10px;">🏛️ 1325.AI</h1>
+            <p style="color: #666; font-size: 14px;">The Premier Directory for Community Businesses</p>
+          </div>
+
+          <div style="background: linear-gradient(135deg, #1a365d 0%, #2d4a6f 100%); color: white; padding: 30px; border-radius: 12px; text-align: center; margin-bottom: 30px;">
+            <h2 style="margin: 0 0 10px 0; font-size: 24px;">You're Invited! 🎉</h2>
+          </div>
+
+          <p>Hello,</p>
+
+          <p>A 1325.AI member thinks your business would be a great addition to <strong>1325.AI</strong> - the growing platform connecting customers with community businesses across the country.</p>
+
+          <h3 style="color: #1a365d;">Why Join Our Platform?</h3>
+          <ul style="padding-left: 20px;">
+            <li>📈 <strong>Increase Visibility</strong> - Get discovered by customers actively seeking community businesses</li>
+            <li>🤝 <strong>B2B Connections</strong> - Network with other businesses for partnerships and suppliers</li>
+            <li>⭐ <strong>Build Trust</strong> - Verified business badges and customer reviews</li>
+            <li>💰 <strong>Loyalty Programs</strong> - Tools to retain customers and grow revenue</li>
+            <li>🌍 <strong>Join a Community</strong> - Be part of a supportive network of entrepreneurs</li>
+          </ul>
+
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${signupUrl}" style="display: inline-block; background: linear-gradient(135deg, #d4a017 0%, #f5c842 100%); color: #1a365d; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">
+              Claim Your Free Listing →
+            </a>
+          </div>
+
+          <p style="text-align: center; color: #666; font-size: 14px;">
+            It only takes 5 minutes to set up your business profile.
+          </p>
+
+          <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
+
+          <p style="color: #888; font-size: 12px; text-align: center;">
+            This invitation was sent at the request of a 1325.AI member.<br/>
+            If you believe this was sent in error, you can safely ignore this email.
+          </p>
+
+        </body>
+        </html>
+      `;
