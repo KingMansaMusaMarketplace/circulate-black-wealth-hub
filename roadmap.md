@@ -178,5 +178,5 @@
 - [x] Prepared and visually inspected sixteen title/context cards; verified the 256-, 12- and 375-day timeline intervals.
 - [x] Both HeyGen takes completed and downloaded; sampled host frames inspected. Source durations: 18:10.68 and 18:00.08. Never resubmit to check progress.
 - [x] Final edits completed and saved in Files: each is 22:00 (1320.021 seconds container duration), 1080p H.264/AAC, with 20:00 host dialogue and 2:00 title/evidence cards. Inspected every section midpoint, opening and closing frames; all fifteen sections have aligned audio/video durations.
-- [ ] Complete audio/video decode verification is running; full human listening and independent factual/legal review remain separate from these technical checks.
+- [x] Complete audio/video decode verification passed for both episodes with no reported errors; full human listening and independent factual/legal review remain separate from these technical checks.
 - [ ] Public release remains separate: requires Thomas's approval, independent counsel review and fair response opportunity; no original Amazon notification or verified sales/loss records supplied.
