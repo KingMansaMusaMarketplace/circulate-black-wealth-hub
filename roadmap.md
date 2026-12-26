@@ -176,6 +176,6 @@
 ## Approved HeyGen talking-host episodes — December 26, 2026
 - [x] Thomas approved the talking-host sample, studio and Wade/Janet voices, then requested rendering both expanded 22-minute episodes; submitted each once with the reviewed dialogue and private settlement correspondence excluded.
 - [x] Prepared and visually inspected sixteen title/context cards; verified the 256-, 12- and 375-day timeline intervals.
-- [ ] Download both completed HeyGen takes — waiting on provider processing; saved existing job references in private Files metadata. Never resubmit to check progress.
-- [ ] Edit each to exactly 22:00 with purposeful reading holds, readable labels and natural dialogue; verify both complete files and deliver in Files after the takes complete.
+- [x] Both HeyGen takes completed and downloaded; sampled host frames inspected. Source durations: 18:10.68 and 18:00.08. Never resubmit to check progress.
+- [ ] Final edits are running: retain all dialogue, gently slow each host take to 20:00 and add 2:00 of title/evidence-reading cards. Verify complete playback, timing and cuts, then deliver both 22:00 files.
 - [ ] Public release remains separate: requires Thomas's approval, independent counsel review and fair response opportunity; no original Amazon notification or verified sales/loss records supplied.
