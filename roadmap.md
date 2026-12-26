@@ -172,3 +172,10 @@
 ## No Green Thumb visual podcast sample — December 26, 2026
 - [x] Rendered and verified the two-minute 1080p private preview with African American fictional co-host portraits, original two-voice audio and qualified evidence graphics; frame grid inspected, complete decode passed and audio checksum matched by the renderer. Added to the case collection (ready). Still portraits, no lip sync; source claims and abrupt excerpt ending require review before a full cut. No HeyGen generation or public release.
 - [ ] Full two-part visual podcast and public release: held for sample approval, review of unsupported audio claims, independent counsel review and separate release approval.
+
+## Approved HeyGen talking-host episodes — December 26, 2026
+- [x] Thomas approved the talking-host sample, studio and Wade/Janet voices, then requested rendering both expanded 22-minute episodes; submitted each once with the reviewed dialogue and private settlement correspondence excluded.
+- [x] Prepared and visually inspected sixteen title/context cards; verified the 256-, 12- and 375-day timeline intervals.
+- [ ] Download both completed HeyGen takes — waiting on provider processing; saved existing job references in private Files metadata. Never resubmit to check progress.
+- [ ] Edit each to exactly 22:00 with purposeful reading holds, readable labels and natural dialogue; verify both complete files and deliver in Files after the takes complete.
+- [ ] Public release remains separate: requires Thomas's approval, independent counsel review and fair response opportunity; no original Amazon notification or verified sales/loss records supplied.
