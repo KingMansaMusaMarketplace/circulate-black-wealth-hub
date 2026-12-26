@@ -159,4 +159,4 @@
 
 ## No Green Thumb documentary opening — December 26, 2026
 - [x] Thomas approved the opening script and the voice used in “1325.ai: Ultimate Deep Dive (Founder Intro Edition)”; located its existing scene voice reference.
-- [ ] One short HeyGen video-workflow voice test — held for spending approval: standalone voice lookup does not recognize the historical reference; the video workflow has not been exercised and the tool provides no exact upfront price. Do not substitute voices or create another clone.
+- [x] One short HeyGen video-workflow voice test — Thomas approved one attempt; completed with the exact selected voice reference, a neutral title card and “My name is Thomas D. Bowling.” Transcript and playable audio/video checked; saved in Files. HeyGen balance changed from 3,547 to 3,546 credits. No replacement voice, new clone, retries or full-film generation. Thomas’s listening approval remains separate from successful rendering.
