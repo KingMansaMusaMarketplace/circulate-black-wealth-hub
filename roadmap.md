@@ -168,3 +168,7 @@
 - [x] Downloaded all four narration takes; subtitle words exactly match all four prepared scripts. HeyGen balance changed from 3,545 to 3,541.
 - [x] Completed all four chapter renders and two-part assembly; repaired zero-length provider subtitle cues without new narration. Inspected every chapter shot at start/middle/end, checked both complete files for decoding errors and verified 1080p H.264/AAC. Saved Part 1 (6:57), Part 2 (7:25) and the private review script in Files and added them to the existing case collection (collection indexing pending at addition). Total runtime 14:22. No further paid takes or public release authorized.
 - [ ] Public release remains held for Thomas's separate approval, independent counsel review and a fair opportunity for the other side to respond; the delivered cut is private review only.
+
+## No Green Thumb visual podcast sample — December 26, 2026
+- [ ] Render and verify the approved two-minute private preview with African American fictional co-host portraits, original two-voice audio and qualified evidence graphics; no HeyGen generation or public release.
+- [ ] Full two-part visual podcast and public release: held for sample approval, review of unsupported audio claims, independent counsel review and separate release approval.
