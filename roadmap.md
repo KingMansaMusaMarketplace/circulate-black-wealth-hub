@@ -170,5 +170,5 @@
 - [ ] Public release remains held for Thomas's separate approval, independent counsel review and a fair opportunity for the other side to respond; the delivered cut is private review only.
 
 ## No Green Thumb visual podcast sample — December 26, 2026
-- [ ] Render and verify the approved two-minute private preview with African American fictional co-host portraits, original two-voice audio and qualified evidence graphics; no HeyGen generation or public release.
+- [x] Rendered and verified the two-minute 1080p private preview with African American fictional co-host portraits, original two-voice audio and qualified evidence graphics; frame grid inspected, complete decode passed and audio checksum matched by the renderer. Added to the case collection (ready). Still portraits, no lip sync; source claims and abrupt excerpt ending require review before a full cut. No HeyGen generation or public release.
 - [ ] Full two-part visual podcast and public release: held for sample approval, review of unsupported audio claims, independent counsel review and separate release approval.
