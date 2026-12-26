@@ -177,5 +177,6 @@
 - [x] Thomas approved the talking-host sample, studio and Wade/Janet voices, then requested rendering both expanded 22-minute episodes; submitted each once with the reviewed dialogue and private settlement correspondence excluded.
 - [x] Prepared and visually inspected sixteen title/context cards; verified the 256-, 12- and 375-day timeline intervals.
 - [x] Both HeyGen takes completed and downloaded; sampled host frames inspected. Source durations: 18:10.68 and 18:00.08. Never resubmit to check progress.
-- [ ] Final edits are running: retain all dialogue, gently slow each host take to 20:00 and add 2:00 of title/evidence-reading cards. Verify complete playback, timing and cuts, then deliver both 22:00 files.
+- [x] Final edits completed and saved in Files: each is 22:00 (1320.021 seconds container duration), 1080p H.264/AAC, with 20:00 host dialogue and 2:00 title/evidence cards. Inspected every section midpoint, opening and closing frames; all fifteen sections have aligned audio/video durations.
+- [ ] Complete audio/video decode verification is running; full human listening and independent factual/legal review remain separate from these technical checks.
 - [ ] Public release remains separate: requires Thomas's approval, independent counsel review and fair response opportunity; no original Amazon notification or verified sales/loss records supplied.
