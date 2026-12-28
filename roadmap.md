@@ -182,4 +182,5 @@
 - [ ] Public release remains separate: requires Thomas's approval, independent counsel review and fair response opportunity; no original Amazon notification or verified sales/loss records supplied.
 
 ## Patent claim gap audit v2 — December 28, 2026
-- [ ] Four investigators reviewing work built after Nov 11, 2026 (Clinical pilot, Clinical AI/billing, Kayla and AI employees, marketplace/platform); then build the v2 supplement PDF in Files (never in the project), double-verify, and draft the reply to Ms. Allgaier.
+- [x] v2 supplement PDF built from four investigator reviews and saved in Files (not in the project).
+- [ ] Waiting on Thomas: send the supplement and reply to Ms. Allgaier.
