@@ -180,3 +180,6 @@
 - [x] Final edits completed and saved in Files: each is 22:00 (1320.021 seconds container duration), 1080p H.264/AAC, with 20:00 host dialogue and 2:00 title/evidence cards. Inspected every section midpoint, opening and closing frames; all fifteen sections have aligned audio/video durations.
 - [x] Complete audio/video decode verification passed for both episodes with no reported errors; full human listening and independent factual/legal review remain separate from these technical checks.
 - [ ] Public release remains separate: requires Thomas's approval, independent counsel review and fair response opportunity; no original Amazon notification or verified sales/loss records supplied.
+
+## Patent claim gap audit v2 — December 28, 2026
+- [ ] Four investigators reviewing work built after Nov 11, 2026 (Clinical pilot, Clinical AI/billing, Kayla and AI employees, marketplace/platform); then build the v2 supplement PDF in Files (never in the project), double-verify, and draft the reply to Ms. Allgaier.
