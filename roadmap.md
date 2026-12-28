@@ -184,3 +184,5 @@
 ## Patent claim gap audit v2 — December 28, 2026
 - [x] v2 supplement PDF built from four investigator reviews and saved in Files (not in the project).
 - [ ] Waiting on Thomas: send the supplement and reply to Ms. Allgaier.
+- [x] Patent Portfolio Master Dossier (364 pages, both provisionals A to Z with Exhibits A–L) saved in Files (not in the project).
+- [ ] Waiting on Thomas: find counsel's September 2, 2026 email attachments (the submitted files) or obtain the as-filed 64/146,603 documents from counsel; the board then compares them with the draft copies.
