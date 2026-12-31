@@ -186,3 +186,10 @@
 - [ ] Waiting on Thomas: send the supplement and reply to Ms. Allgaier.
 - [x] Patent Portfolio Master Dossier (367 pages after the Dec 28 recheck, both provisionals A to Z with Exhibits A–L) saved in Files (not in the project).
 - [ ] Waiting on Thomas: find counsel's September 2, 2026 email attachments (the submitted files) or obtain the as-filed 64/146,603 documents from counsel; the board then compares them with the draft copies.
+
+# International Pilot Program — pre-launch test (December 30, 2026)
+- [x] Automatic checks (780), live page checks, anonymous-denial checks, a cancelled dry run of the 30-day access rules and of a new doctor's whole journey (clinic, samples, patient, note sign/lock, visit, prescription, lab, claim, expiry) — all passed; nothing was saved.
+- [ ] Thomas: morning rehearsal with his own second email (sign up → approve with the 30-day button in the Admin Dashboard → open link → Open Pilot Patients → emailed code → clinic → sample patients). Signed-in screens, real email delivery, microphone and video could not be exercised by the build tool; Thomas declined a self-approved test doctor.
+- [ ] Offer to Thomas (needs his go): the Approve button inside the request email gives a Pilot Doctor only forty minutes and cannot be raised to 30 days until that visit ends — add a 30-day reminder to that email and allow raising an approved Pilot Doctor to 30 days at any time.
+- [ ] Offer to Thomas: wording clean-ups a pilot doctor sees — "INVESTOR DEMO" banner on the first screen, "29 days left" on day one, "about 15 minutes" on the signup page, and the staff-invite confidentiality screen still mentioning a name watermark.
+- [ ] Thomas: Partner@1325.AI is on the email service's blocked list, so Kayla's Morning Briefing has not been delivered since at least December 9; the Weekly Health email also bounces. Not part of the pilot path (pilot mail uses Thomas@1325.ai, last delivered December 8).
