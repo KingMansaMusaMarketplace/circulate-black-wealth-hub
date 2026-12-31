@@ -194,3 +194,7 @@
 - [ ] Offer to Thomas (needs his go): the Approve button inside the request email gives a Pilot Doctor only forty minutes and cannot be raised to 30 days until that visit ends — add a 30-day reminder to that email and allow raising an approved Pilot Doctor to 30 days at any time.
 - [ ] Offer to Thomas: wording clean-ups a pilot doctor sees — "INVESTOR DEMO" banner on the first screen, "29 days left" on day one, "about 15 minutes" on the signup page, and the staff-invite confidentiality screen still mentioning a name watermark.
 - [ ] Thomas: Partner@1325.AI is on the email service's blocked list, so Kayla's Morning Briefing has not been delivered since at least December 9; the Weekly Health email also bounces. Not part of the pilot path (pilot mail uses Thomas@1325.ai, last delivered December 8).
+
+# No Green Thumb — financial document update (December 31, 2026)
+- [x] Update investor dossier, all financial exhibits and supplier RFQ using $8,000 per 1,000 liters; distinguish production cost from delivered cost and full profit.
+- [x] Double-check calculations and visually inspect every revised PDF page; save new versions and add them to the existing executive collection.
