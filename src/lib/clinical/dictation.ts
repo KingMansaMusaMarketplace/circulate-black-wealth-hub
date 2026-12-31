@@ -20,6 +20,12 @@ export const KAYLA_QUESTION_MAX_SECONDS = 30;
 /** Ask Kayla question box limit; spoken words are cut to fit it. */
 export const KAYLA_QUESTION_MAX_CHARS = 600;
 export const KAYLA_MIC_REMINDER = "Ask about features only. Don't say patient names or details.";
+export const DICTATION_NO_SPEECH_MESSAGE = "We didn't catch any words. Check your microphone, then try again or type your text.";
+
+/** Also accepts the older deployed service's 422 while an update rolls out. */
+export function isNoSpeechResponse(status: number, payload: { code?: unknown; text?: unknown }): boolean {
+  return status === 422 || (status === 200 && (payload.code === 'no_speech' || (typeof payload.text === 'string' && !payload.text.trim())));
+}
 
 /** Average neighbouring samples down to the target rate (mono). */
 export function downsample(chunks: readonly Float32Array[], fromRate: number, toRate = DICTATION_SAMPLE_RATE): Float32Array {

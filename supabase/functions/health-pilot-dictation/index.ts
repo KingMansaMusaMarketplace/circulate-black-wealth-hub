@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders as sdkCorsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeClinicalPreview } from '../_shared/clinical-preview-auth.ts';
-import { MAX_BYTES, canRecordVisit, checkWav, isTestPatient, makeRateLimiter, needsTestPatient, openAiHeaders, parsePurpose } from './rules.ts';
+import { MAX_BYTES, canRecordVisit, checkWav, isTestPatient, makeRateLimiter, needsTestPatient, openAiHeaders, parsePurpose, transcriptionResult } from './rules.ts';
 
 const corsHeaders = { ...sdkCorsHeaders, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-csrf-token, x-hc-preview-token, x-hc-preview-device' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -74,9 +74,8 @@ Deno.serve(async (req) => {
       return json({ error: 'Talk-to-type is not available right now. You can still type the note.' }, 503);
     }
     const result = await response.json().catch(() => null);
-    const text = typeof result?.text === 'string' ? result.text.trim() : '';
-    if (!text) return json({ error: "We didn't catch any words. Please try again a little closer to the microphone." }, 422);
-    return json({ text });
+    const outcome = transcriptionResult(result);
+    return json(outcome.body, outcome.status);
   } catch (error) {
     console.error('pilot dictation failed', error instanceof Error ? error.name : 'unknown');
     return json({ error: 'Talk-to-type is not available right now. You can still type the note.' }, 500);

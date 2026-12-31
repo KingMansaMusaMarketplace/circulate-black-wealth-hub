@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { clinicalRequestHeaders } from '../clinical-request';
 import {
-  DICTATION_MAX_SECONDS, DICTATION_MIN_SECONDS, DICTATION_SAMPLE_RATE, dictationErrorMessage, downsample, encodeWav, wavSeconds,
+  DICTATION_MAX_SECONDS, DICTATION_MIN_SECONDS, DICTATION_SAMPLE_RATE, DICTATION_NO_SPEECH_MESSAGE, dictationErrorMessage, downsample, encodeWav, isNoSpeechResponse, wavSeconds,
 } from '@/lib/clinical/dictation';
 
 type Recorder = { stream: MediaStream; context: AudioContext; source: MediaStreamAudioSourceNode; node: ScriptProcessorNode; chunks: Float32Array[] };
@@ -68,6 +68,10 @@ export default function DictationButton({ clinicId, sectionLabel, disabled, onTe
         headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, 'x-csrf-token': 'clinical-pilot-dictation', ...clinicalRequestHeaders() },
       });
       const payload = await res.json().catch(() => ({}));
+      if (isNoSpeechResponse(res.status, payload)) {
+        if (alive.current) latest.current.onError(DICTATION_NO_SPEECH_MESSAGE);
+        return;
+      }
       if (!res.ok || typeof payload.text !== 'string') throw new Error(dictationErrorMessage(res.status, typeof payload.error === 'string' ? payload.error : undefined));
       if (alive.current) latest.current.onText(payload.text);
     } catch (e) {

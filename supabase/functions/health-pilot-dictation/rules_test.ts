@@ -1,5 +1,17 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { MAX_SECONDS, QUESTION_MAX_SECONDS, SAMPLE_RATE, canRecordVisit, checkWav, isTestPatient, makeRateLimiter, needsTestPatient, openAiHeaders, parsePurpose } from './rules.ts';
+import { MAX_SECONDS, QUESTION_MAX_SECONDS, SAMPLE_RATE, canRecordVisit, checkWav, isTestPatient, makeRateLimiter, needsTestPatient, openAiHeaders, parsePurpose, transcriptionResult } from './rules.ts';
+
+Deno.test('empty recognized speech is a normal retryable outcome, without inventing words', () => {
+  const result = transcriptionResult({ text: '   ' });
+  assertEquals(result.status, 200);
+  assertEquals(result.body.text, '');
+  assertEquals(result.body.code, 'no_speech');
+});
+Deno.test('valid speech is trimmed and malformed service responses remain failures', () => {
+  assertEquals(transcriptionResult({ text: ' Open Doctor Day ' }), { status: 200, body: { text: 'Open Doctor Day' } });
+  assertEquals(transcriptionResult(null).status, 502);
+  assertEquals(transcriptionResult({}).status, 502);
+});
 
 function wav(seconds: number, rate = SAMPLE_RATE): Uint8Array {
   const samples = Math.round(seconds * rate);

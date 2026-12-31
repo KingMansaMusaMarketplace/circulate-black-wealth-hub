@@ -1,5 +1,15 @@
 // Pure checks for pilot talk-to-type. Mirrors src/lib/clinical/dictation.ts limits.
 export const SAMPLE_RATE = 16000;
+/** An understood request with no recognized speech is retryable, not a server failure. */
+export function transcriptionResult(result: unknown) {
+  if (!result || typeof (result as { text?: unknown }).text !== 'string') {
+    return { status: 502, body: { error: 'The voice service returned an incomplete response. Please try again.' } };
+  }
+  const text = (result as { text: string }).text.trim();
+  return text
+    ? { status: 200, body: { text } }
+    : { status: 200, body: { text: '', code: 'no_speech', message: "We didn't catch any words. Check your microphone, then try again or type your text." } };
+}
 export const MAX_SECONDS = 120;
 /** Spoken Ask Kayla questions are short product questions, never dictated cases. */
 export const QUESTION_MAX_SECONDS = 30;

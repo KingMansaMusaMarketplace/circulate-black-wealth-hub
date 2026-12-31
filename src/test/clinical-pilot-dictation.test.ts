@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DICTATION_MAX_BYTES, DICTATION_MAX_SECONDS, DICTATION_SAMPLE_RATE, appendDictation, dictationErrorMessage, downsample, encodeWav,
+  DICTATION_MAX_BYTES, DICTATION_MAX_SECONDS, DICTATION_SAMPLE_RATE, appendDictation, dictationErrorMessage, downsample, encodeWav, isNoSpeechResponse,
 } from '@/lib/clinical/dictation';
 
 describe('pilot talk-to-type', () => {
+  it('recognizes retryable silence without treating access or service failures as silence', () => {
+    expect(isNoSpeechResponse(200, { code: 'no_speech', text: '' })).toBe(true);
+    expect(isNoSpeechResponse(200, { text: '  ' })).toBe(true);
+    expect(isNoSpeechResponse(422, {})).toBe(true);
+    expect(isNoSpeechResponse(200, { text: 'Open Doctor Day' })).toBe(false);
+    expect(isNoSpeechResponse(200, {})).toBe(false);
+    expect(isNoSpeechResponse(403, { code: 'no_speech' })).toBe(false);
+    expect(isNoSpeechResponse(503, { text: '' })).toBe(false);
+  });
   it('limits one recording to 2 minutes', () => {
     expect(DICTATION_MAX_SECONDS).toBe(120);
     const twoMinutes = encodeWav(new Float32Array(DICTATION_MAX_SECONDS * DICTATION_SAMPLE_RATE));

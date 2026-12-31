@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { clinicalRequestHeaders } from '../clinical-request';
-import { DICTATION_MIN_SECONDS, DICTATION_SAMPLE_RATE, dictationErrorMessage, downsample, encodeWav, wavSeconds } from '@/lib/clinical/dictation';
+import { DICTATION_MIN_SECONDS, DICTATION_SAMPLE_RATE, dictationErrorMessage, downsample, encodeWav, isNoSpeechResponse, wavSeconds } from '@/lib/clinical/dictation';
 import { NOTE_SECTIONS, type NoteSectionKey } from '@/lib/clinical/pilot-visit-notes';
 import {
   SCRIBE_CONSENT, SCRIBE_MAX_SECONDS, SCRIBE_PIECE_SECONDS, SCRIBE_REMINDER, chosenLines, draftLineCount, joinPieces, lineId, scribeErrorMessage, transcriptProblem,
@@ -84,7 +84,7 @@ export default function VisitScribe({ clinicId, patientId, disabled, onBusyChang
         body.append('file', new Blob([encodeWav(samples)], { type: 'audio/wav' }), 'visit.wav');
         const res = await fetch(`${FN}/health-pilot-dictation`, { method: 'POST', body, signal, headers: await authHeaders() });
         const payload = await res.json().catch(() => ({}));
-        if (res.status === 422) return; // nobody spoke during this piece
+        if (isNoSpeechResponse(res.status, payload)) return; // nobody spoke during this piece
         if (!res.ok || typeof payload.text !== 'string') throw new Error(dictationErrorMessage(res.status, typeof payload.error === 'string' ? payload.error : undefined));
         pieces.current[index] = payload.text;
       } catch (e) {
