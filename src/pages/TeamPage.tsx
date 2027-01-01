@@ -75,7 +75,7 @@ export const leadership: Member[] = [
   { name: 'James Carson, M.D.', title: 'Chief Social Media Officer', photo: james, photoScale: 1.3, photoOffsetY: '12%' },
   { name: 'Dakarai Mosley', title: 'VP of Entertainment', photo: dakarai },
   { name: 'Stephen Hughes', title: 'VP of Marketing', photo: stephen },
-  { name: 'Nikki McCreary', title: 'VP of Public Relations', photo: nikki, bio: 'Leads 1325.AI\'s public narrative — media relations, press materials, and brand messaging across the marketplace, 1325 Clinical EMR / EHR, and SkyWatch.' },
+  { name: 'Nikki McCreary', title: 'VP of Public Relations', photo: nikki, photoScale: 0.82, photoOffsetY: '5%', fixedPhotoBackground: true },
   { name: 'Napoleon Paul', title: 'VP of Media Production & Content Strategy', photo: napoleon },
   { name: 'Brandon Jones, Ph.D.', title: 'Chief Grants Officer', photo: brandon },
   { name: 'Vaughn Hester', title: 'Senior Director of Veteran Affairs', photo: vaughn },
