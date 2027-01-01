@@ -36,7 +36,8 @@ import charlotte from '@/assets/team/navy_bg/Charlotte_Farmer_v2.jpg';
 import joseph from '@/assets/team/navy_bg/Joseph_Weaver.jpg';
 import johnClyburn from '@/assets/team/navy_bg/John_Clyburn.jpg';
 import jayRoberson from '@/assets/team/navy_bg/Jay_Roberson_v2.jpg';
-import nikki from '@/assets/team/navy_bg/Nikki_McCreary.jpg';
+import nikkiPortrait from '@/assets/team/navy_bg/nikki-natural-skin.jpg.asset.json';
+const nikki = nikkiPortrait.url;
 
 
 type Member = {
